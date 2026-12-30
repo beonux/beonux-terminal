@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! The part of a window that shows a program.
 //!
-//! Everything is drawn once for each picture of the screen: [`frame`] makes the picture while the
+//! Everything is drawn once for each picture of the screen: `frame` makes the picture while the
 //! terminal is held for a moment, and GTK only shows it.
 
 mod blocks;

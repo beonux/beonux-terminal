@@ -20,7 +20,7 @@ All notable changes to this project will be documented in this file.
 - Draw the logo of Beonux itself, so that no other system puts its own in that place.
 - Give Control and Shift with A, C, F, S, V, X and Z to an editor that sets the variable `beonux_editor`.
 - Keep each line of the history in less memory: its colours take a third of the room.
-- Mark text with a finger: rest on a word, and move on to take more. A tap reaches a program that asks for the mouse.
+- Mark text with a finger: rest on a word, and move on to take more. One that swipes only scrolls. A tap reaches a program that asks for the mouse.
 - Keep the prompt whole in zsh and bash after a program was killed, and show blocks in a restricted bash too.
 - Let Control and C stop a program also when a script has started the terminal in the background.
 - Draw the sign of a terminal (U+F489) that some prompts and bars use, which only fonts for programmers have.

@@ -10,6 +10,9 @@ use gtk::subclass::prelude::*;
 
 use super::View;
 
+/// A finger that taps does not stay quite still, but moves no further than this.
+const STILL: f64 = 8.0;
+
 /// All of these see the same finger, together with the gesture that hears of a click.
 pub fn connect(view: &View, click: &gtk::GestureClick) {
     let drag = gtk::GestureDrag::builder().touch_only(true).build();
@@ -46,6 +49,7 @@ impl View {
         let place = self.place_at(point).map(|(place, _)| place);
         self.with(|state| {
             (state.pressed, state.pointer) = (place, None);
+            (state.touched, state.hovered) = (point, point);
             state.selection = None;
         });
         self.draw_soon();
@@ -72,28 +76,37 @@ impl View {
         if self.is_marking() {
             self.mark_to(point);
         } else {
+            self.with(|state| {
+                let (x, y) = state.touched;
+                if (point.0 - x).hypot(point.1 - y) > STILL {
+                    state.pressed = None;
+                }
+            });
             self.turn(by, 0);
         }
     }
 
-    /// A finger that has not moved leaves this point.
-    pub fn finger_up(&self, point: (f64, f64)) {
-        // It has told nothing before, as it could have begun to scroll.
-        if self.is_theirs(0) && !self.is_marking() {
-            self.report(Deed::Press(Button::Left), point, 0);
-        }
+    /// A finger leaves this point. Says whether it was a tap: it has neither moved nor marked.
+    pub fn finger_up(&self, point: (f64, f64)) -> bool {
         if self.is_marking() {
             self.keep_marked();
-        } else {
-            self.button_up(Some(Button::Left), point, 0);
+            return false;
         }
+        if self.with(|state| state.pressed.is_some()) != Some(true) {
+            return false;
+        }
+        // It has told nothing before, as it could have begun to scroll.
+        if self.is_theirs(0) {
+            self.report(Deed::Press(Button::Left), point, 0);
+        }
+        self.button_up(Some(Button::Left), point, 0);
+        true
     }
 
     /// Asks for the keyboard on the screen, if this point is where a person types. They may have
     /// closed it before.
     pub(super) fn ask_for_keyboard(&self, point: (f64, f64), event: Option<gdk::Event>) {
-        let is_marked = self.with(|state| state.selection.is_some()) == Some(true);
-        if self.is_for_program(point) && !is_marked {
+        if self.is_for_program(point) {
             self.imp().method.activate_osk(event);
         }
     }

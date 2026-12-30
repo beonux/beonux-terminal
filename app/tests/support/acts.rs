@@ -314,6 +314,12 @@ pub fn marks_with_a_finger() {
     view.finger_up(at(7.0));
     act(&stage, "copy");
     assert_eq!(copied(&stage), "alpha beta gamma");
+    // One that moves on scrolls. It does not tap, so the block stays chosen.
+    view.finger_down(at(7.0));
+    view.finger_moved((start.0, start.1 + 30.0), 30.0);
+    view.finger_up((start.0, start.1 + 30.0));
+    act(&stage, "copy-command");
+    assert_eq!(copied(&stage), "echo alpha beta gamma");
 }
 
 pub fn taps_in_a_program() {
@@ -324,6 +330,11 @@ pub fn taps_in_a_program() {
         stage.wait("the program", |stage| stage.text().contains("\nready"));
         point(&stage, "\nready")
     };
+    // The program hears nothing of a finger that has moved, but all of a tap.
+    let aside = (place.0 + 40.0, place.1);
+    stage.view().finger_down(place);
+    stage.view().finger_moved(aside, 0.0);
+    stage.view().finger_up(aside);
     stage.view().finger_down(place);
     stage.view().finger_up(place);
     stage.wait("both halves of a tap", |stage| {

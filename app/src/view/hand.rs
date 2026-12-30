@@ -61,8 +61,9 @@ fn connect_click(view: &View) -> gtk::GestureClick {
     click.connect_released(move |click, _, x, y| {
         let Some(view) = weak.upgrade() else { return };
         if is_finger(click) {
-            view.finger_up((x, y));
-            view.ask_for_keyboard((x, y), click.current_event());
+            if view.finger_up((x, y)) {
+                view.ask_for_keyboard((x, y), click.current_event());
+            }
         } else {
             let keys = holding(click.current_event_state());
             view.button_up(button(click.current_button()), (x, y), keys);

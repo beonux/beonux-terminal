@@ -121,6 +121,8 @@ pub struct State {
     pub acted_at: Option<Instant>,
     /// Where a finger or button went down, until it goes up.
     pub pressed: Option<Place>,
+    /// Where on the view a finger went down.
+    pub touched: (f64, f64),
     /// Where the pointer is, for a program that hears the wheel.
     pub hovered: (f64, f64),
 }
@@ -151,6 +153,7 @@ impl State {
             drawn_at: None,
             acted_at: None,
             pressed: None,
+            touched: (0.0, 0.0),
             hovered: (0.0, 0.0),
         }
     }
