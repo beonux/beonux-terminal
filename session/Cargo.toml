@@ -10,6 +10,10 @@ keywords = ["beonux", "terminal", "pty", "shell"]
 categories = ["command-line-interface", "os::unix-apis"]
 publish = false
 
+# All tests are in `tests`: a second copy with tests inside would confuse the coverage.
+[lib]
+test = false
+
 [[bin]]
 name = "beonux-terminal-start"
 path = "src/main.rs"

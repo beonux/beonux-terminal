@@ -48,8 +48,9 @@ impl Line {
         started.spawn().map(|child| (line, child))
     }
 
-    /// The line of which this is our end, and its other end.
-    fn connected(ours: OwnedFd, size: Size) -> Result<(Self, File)> {
+    /// The line of which this is our end, and its other end. It fails for all but the first end of a
+    /// terminal line, such as `/dev/ptmx` gives it.
+    pub fn connected(ours: OwnedFd, size: Size) -> Result<(Self, File)> {
         let line = Self { ours: ours.into() };
         line.resize(size)?;
         let ready = grantpt(&line.ours).and_then(|()| unlockpt(&line.ours));
@@ -175,24 +176,5 @@ impl io::Write for Line {
 
     fn flush(&mut self) -> Result<()> {
         self.ours.flush()
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{File, Line, Size};
-
-    #[test]
-    fn only_a_terminal_line_can_be_connected() {
-        let paper = File::open("/dev/null").unwrap();
-        assert!(Line::connected(paper.into(), Size::default()).is_err());
-        // The other end is a terminal as well, but has no end of its own.
-        let ours = File::options()
-            .read(true)
-            .write(true)
-            .open("/dev/ptmx")
-            .unwrap();
-        let (_line, theirs) = Line::connected(ours.into(), Size::default()).unwrap();
-        assert!(Line::connected(theirs.into(), Size::default()).is_err());
     }
 }
