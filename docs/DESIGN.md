@@ -101,6 +101,17 @@ Pasted text loses the signs that would end the paste early, so it cannot run by 
 
 One file has them, and the app only reads it, so a tool for dotfiles can own it. A line that makes no sense changes nothing else: a mistake never costs a person their terminal. More history for a tab means more memory; 100,000 lines are the limit.
 
+## What is proved
+
+`proofs/` has models of four rules, written by hand, and Lean checks what they say. The theorems hold for the models; the tests hold the program to the same rules.
+
+| Rule | What is proved |
+|---|---|
+| The history | It never holds two pages of 256 lines more than was asked for, and never fewer once so many have come. A line never changes its number. |
+| The budget | Whenever nothing is owed, drawing was charged for less than 5 percent of the time since the start. A picture that took longer than 20 ms is charged for 20 ms. Nobody waits longer than their patience. |
+| A new width | Cutting a line into another width loses, doubles and moves no character. |
+| Pasted text | No escape is left in it, so no text can end the frame that says it was pasted. |
+
 ## Small computers
 
 The engine and the session build for 64-bit ARM, as in a Raspberry Pi 4 or 5, and the CI runs their tests on ARM. The budget holds the share of the processor the same on a slow computer; there are only fewer pictures. **It has not been tried on a real Raspberry Pi yet.** On such a chip GTK may take another way to the graphics chip (OpenGL), which took 30 MB in place of 15 MB on the computer where this was measured.

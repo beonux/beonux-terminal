@@ -23,4 +23,5 @@ All notable changes to this project will be documented in this file.
 - Mark text with a finger: rest on a word, and move on to take more. One that swipes only scrolls. A tap reaches a program that asks for the mouse.
 - Keep the prompt whole in zsh and bash after a program was killed, and show blocks in a restricted bash too.
 - Let Control and C stop a program also when a script has started the terminal in the background.
+- Prove four rules with Lean: the length of the history, the time for drawing, lines in a new width, and pasted text.
 - Draw the sign of a terminal (U+F489) that some prompts and bars use, which only fonts for programmers have.

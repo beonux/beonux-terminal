@@ -1,0 +1,6 @@
+name = "beonuxterminalproofs"
+version = "0.0.1"
+defaultTargets = ["BeonuxTerminalProofs"]
+
+[[lean_lib]]
+name = "BeonuxTerminalProofs"
