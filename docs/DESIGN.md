@@ -86,6 +86,8 @@ A reader wakes up for each piece that a program writes. When the program pauses 
 
 A second small program, `beonux-terminal-start`, takes the new terminal as its own and then becomes the shell. So neither the engine, the session nor the window needs unsafe code.
 
+bash and zsh read a small file of ours first. A package puts these files under `/usr/share`. Where none did, as after `cargo install`, the window carries them itself: at its start it puts them into the data folder of the person, `~/.local/share/beonux-terminal/shell`, and replaces them when they differ. If that fails, the shell starts as it always does, without blocks. The window looks for `beonux-terminal-start` in its own folder first, so both programs have to be installed.
+
 ### What a program may ask
 
 | It may | It may not |

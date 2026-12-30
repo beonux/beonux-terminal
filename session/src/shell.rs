@@ -5,8 +5,36 @@
 //! small file of ours first, which then reads the files of the person as always. Any other program starts as it is, without blocks.
 
 use std::ffi::{OsStr, OsString};
+use std::io;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+
+/// Our files for the shells, for a computer on which no package has put them.
+const FILES: [(&str, &str); 2] = [
+    ("bashrc", include_str!("../shell/bashrc")),
+    ("zsh/.zshenv", include_str!("../shell/zsh/.zshenv")),
+];
+
+/// Puts our files for the shells into this folder, unless they are there already.
+///
+/// A shell may read them at the same moment, so each file appears whole or not at all.
+///
+/// # Errors
+///
+/// If the folder or a file cannot be written.
+pub fn put_files(folder: &Path) -> io::Result<()> {
+    for (name, text) in FILES {
+        let path = folder.join(name);
+        if std::fs::read(&path).is_ok_and(|found| found == text.as_bytes()) {
+            continue;
+        }
+        std::fs::create_dir_all(path.parent().unwrap_or(folder))?;
+        let fresh = path.with_extension(std::process::id().to_string());
+        std::fs::write(&fresh, text)?;
+        std::fs::rename(&fresh, &path)?;
+    }
+    Ok(())
+}
 
 /// The shell of the person, where `named` is what `SHELL` says.
 #[must_use]

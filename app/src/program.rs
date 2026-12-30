@@ -205,15 +205,23 @@ fn prepare(command: &mut Command, folder: Option<PathBuf>) {
     command.current_dir(folder);
 }
 
-/// The files for the shells: those of a package, or those beside the source after a build.
+/// The files for the shells: those beside the source after a build, those of a package, or else our
+/// own copy in the data folder of the person, as after `cargo install`.
 fn files() -> PathBuf {
     let own = Path::new(env!("CARGO_MANIFEST_DIR")).join("../session/shell");
     let is_built_here = std::env::current_exe().is_ok_and(|here| !here.starts_with("/usr"));
     if is_built_here && own.is_dir() {
-        own
-    } else {
-        INSTALLED.into()
+        return own;
     }
+    let installed = PathBuf::from(INSTALLED);
+    if installed.is_dir() {
+        return installed;
+    }
+    let kept = glib::user_data_dir().join("beonux-terminal/shell");
+    if let Err(error) = shell::put_files(&kept) {
+        eprintln!("beonux-terminal: no blocks, {}: {error}", kept.display());
+    }
+    kept
 }
 
 /// The program that takes the terminal line and becomes the shell: beside this one after a build,

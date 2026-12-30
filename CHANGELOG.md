@@ -25,3 +25,4 @@ All notable changes to this project will be documented in this file.
 - Let Control and C stop a program also when a script has started the terminal in the background.
 - Prove four rules with Lean: the length of the history, the time for drawing, lines in a new width, and pasted text.
 - Draw the sign of a terminal (U+F489) that some prompts and bars use, which only fonts for programmers have.
+- Mark the commands of bash and zsh also where no package has put the files for them.
