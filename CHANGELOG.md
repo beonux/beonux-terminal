@@ -14,6 +14,8 @@ All notable changes to this project will be documented in this file.
 - Keep the window open after its program has ended with `--hold`, until a key is pressed.
 - Tell a program when the theme changes between light and dark, if it asks (mode 2031).
 - Answer a key within a few milliseconds also in a window that the desktop does not yet call the one in use.
+- Show letters whole on screens of double density, where GTK cut off the upper row of some.
+- Let tabs shrink in a narrow window, so that the button to close them stays in reach.
 - Draw the logo of Beonux itself, so that no other system puts its own in that place.
 - Give Control and Shift with A, C, F, S, V, X and Z to an editor that sets the variable `beonux_editor`.
 - Keep each line of the history in less memory: its colours take a third of the room.

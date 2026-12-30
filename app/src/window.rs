@@ -9,9 +9,8 @@ use beonux_look::{button, menu};
 use gtk::prelude::*;
 use gtk::{gio, glib};
 
-use crate::logo::Logo;
 use crate::program::{Program, SHORTCUTS};
-use crate::tab::{Tab, TAB};
+use crate::tab::{self, Tab};
 use crate::texts::say;
 use crate::view::Notice;
 use beonux_terminal::settings::{Settings, LETTERS};
@@ -98,7 +97,18 @@ impl Window {
         made.return_after(&menu);
         made.open(command);
         made.window.present();
+        made.follow_width();
         made
+    }
+
+    /// The tabs grow and shrink with the window.
+    fn follow_width(self: &Rc<Self>) {
+        let weak = Rc::downgrade(self);
+        self.window.surface().inspect(|surface| {
+            surface.connect_layout(move |_, _, _| {
+                weak.upgrade().inspect(|window| window.share_bar());
+            });
+        });
     }
 
     /// What is typed goes to the program again once this menu is closed.
@@ -120,6 +130,15 @@ impl Window {
         self.connect_tab(&tab);
         self.tabs.borrow_mut().push(tab);
         self.choose(self.count() - 1);
+        self.share_bar();
+    }
+
+    /// Gives each tab its part of the bar.
+    fn share_bar(&self) {
+        let width = tab::width(self.window.width(), self.count());
+        for tab in self.tabs.borrow().iter() {
+            tab.head.set_width_request(width);
+        }
     }
 
     /// Finds the place of a tab each time, because it changes when others close.
@@ -159,6 +178,7 @@ impl Window {
 
     /// Scrolls the bar until this tab is seen, once it has its place.
     fn uncover(&self, at: usize) {
+        let width = f64::from(tab::width(self.window.width(), self.count()));
         let (bar, wanted) = (self.bar.downgrade(), at as f64);
         glib::idle_add_local_once(move || {
             let view = bar
@@ -168,8 +188,8 @@ impl Window {
             let Some(place) = view.and_then(|view| view.hadjustment()) else {
                 return;
             };
-            let start = wanted * f64::from(TAB);
-            place.clamp_page(start, start + f64::from(TAB));
+            let start = wanted * width;
+            place.clamp_page(start, start + width);
         });
     }
 
@@ -243,6 +263,7 @@ impl Window {
             seen.min(self.count() - 1)
         };
         self.choose(next);
+        self.share_bar();
     }
 
     /// Closes a tab, or the window, after a question if a command still runs.
@@ -433,7 +454,5 @@ fn main_menu() -> gtk::MenuButton {
             action,
         })
         .collect();
-    let button = menu::of(&say("Menu"), &lines);
-    button.set_child(Some(&Logo::default()));
-    button
+    menu::of(&say("Menu"), &lines)
 }

@@ -56,10 +56,12 @@ def used(process: int) -> float:
 
 
 def own_memory(process: int) -> float:
-    """Megabytes that no other program shares."""
-    for line in open(f"/proc/{process}/smaps_rollup"):
-        if line.startswith("Private_Dirty:"):
-            return int(line.split()[1]) / 1024
+    """Megabytes that no other program shares, also those that a busy computer has put aside."""
+    parts = {"Private_Dirty:", "SwapPss:"}
+    lines = [line.split() for line in open(f"/proc/{process}/smaps_rollup")]
+    found = [int(words[1]) for words in lines if words[0] in parts]
+    if len(found) == len(parts):
+        return sum(found) / 1024
     raise SystemExit("the kernel does not say how much memory is used")
 
 

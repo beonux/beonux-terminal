@@ -6,6 +6,7 @@ use std::collections::HashMap;
 
 use beonux_terminal::settings::Settings;
 use beonux_terminal::style::{attribute, Style};
+use gtk::glib;
 use gtk::pango::{self, Font, GlyphString, Item, SCALE};
 use gtk::prelude::*;
 
@@ -126,6 +127,32 @@ impl Fonts {
             .entry((face, letter.into()))
             .or_insert_with(shape)
             .clone()
+    }
+}
+
+/// Letters of these sizes in pixels are crisper with hinting, and GTK shows them whole.
+const HINTED: std::ops::RangeInclusive<f64> = 9.0..=16.0;
+
+/// Sees to it that letters of this size in pixels are shown whole. Hinting can make a letter taller
+/// than GTK believes, which then cuts off its upper row: so at 26, which is 13 on a screen of
+/// double density. The setting is that of the whole program.
+pub fn keep_whole(pixels: f64) {
+    const MODE: &str = "gtk-font-rendering";
+    let Some(settings) = gtk::Settings::default() else {
+        return;
+    };
+    let wanted = i32::from(HINTED.contains(&pixels));
+    if settings.property::<i32>("gtk-xft-hinting") == wanted {
+        return;
+    }
+    settings.set_property("gtk-xft-hinting", wanted);
+    settings.set_property("gtk-xft-hintstyle", "hintslight");
+    // From GTK 4.16 on the setting only counts if this one says so.
+    let class = settings
+        .find_property(MODE)
+        .and_then(|mode| glib::EnumClass::with_type(mode.value_type()));
+    if let Some(manual) = class.and_then(|class| class.to_value_by_nick("manual")) {
+        settings.set_property_from_value(MODE, &manual);
     }
 }
 

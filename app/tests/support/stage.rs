@@ -143,7 +143,8 @@ fn save(widget: &(impl IsA<gtk::Widget> + IsA<gtk::Native>), name: &str) {
     };
     let paintable = gtk::WidgetPaintable::new(Some(widget));
     let snapshot = gtk::Snapshot::new();
-    snapshot.scale(2.0, 2.0);
+    let by: f32 = std::env::var("BY").map_or(2.0, |by| by.parse().unwrap());
+    snapshot.scale(by, by);
     paintable.snapshot(&snapshot, widget.width().into(), widget.height().into());
     let node = snapshot.to_node().unwrap();
     let texture = widget.renderer().unwrap().render_texture(node, None);

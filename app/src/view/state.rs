@@ -18,7 +18,7 @@ use gtk::subclass::prelude::*;
 use gtk::{gdk, glib};
 
 use super::ending::Hold;
-use super::glyphs::Fonts;
+use super::glyphs::{self, Fonts};
 use super::paint::Drawn;
 use super::Notice;
 use crate::session::Session;
@@ -64,6 +64,8 @@ impl WidgetImpl for Imp {
             .native()
             .and_then(|native| native.surface())
             .map_or(1.0, |surface| surface.scale());
+        let letters = view.with(|state| state.settings.letters);
+        letters.inspect(|letters| glyphs::keep_whole(letters * scale));
         let context = view.pango_context();
         let size = view.with(|state| {
             let size = state.fit(&context, scale, width.into(), height.into());

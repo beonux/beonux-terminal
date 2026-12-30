@@ -14,7 +14,24 @@ use crate::theme::Palette;
 use crate::view::{Notice, View};
 
 /// The width of a tab in the bar, a golden step.
-pub const TAB: i32 = 144;
+const TAB: i32 = 144;
+/// The least width: some letters of the name, and room for a finger on the button that closes it.
+const NARROWEST: i32 = 89;
+/// What else is in the left half of the bar: its edge, the menu, and the button for a new tab.
+const BESIDE: i32 = 5 + 44 + 44;
+
+/// How wide each of so many tabs is, in a window of this width. A window that has none yet gets
+/// the usual tabs.
+#[must_use]
+pub fn width(window: i32, count: usize) -> i32 {
+    let count = i32::try_from(count).unwrap_or(i32::MAX).max(1);
+    let room = if window > 0 {
+        window / 2 - BESIDE
+    } else {
+        i32::MAX
+    };
+    (room / count).clamp(NARROWEST, TAB)
+}
 
 /// A tab of a window.
 #[derive(Clone, Debug)]
