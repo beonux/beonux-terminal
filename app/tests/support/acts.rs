@@ -70,6 +70,24 @@ pub fn stops_with_control() {
     assert!(stage.view().is_busy());
     press(&stage.view(), Key::c, ModifierType::CONTROL_MASK);
     stage.wait("a calm tab", |stage| !stage.view().is_busy());
+    // The person stopped it: that is no failure.
+    let note = |stage: &Stage| {
+        let last = |terminal: &beonux_terminal::terminal::Terminal| {
+            terminal.blocks().last()?.number.checked_sub(1)
+        };
+        stage
+            .view()
+            .note(stage.view().with_terminal(last).flatten()?)
+    };
+    stage.wait("the note", |stage| note(stage).is_some());
+    let (text, has_failed) = note(&stage).expect("a note");
+    assert!(text.starts_with("Stopped after ") && !has_failed, "{text}");
+    stage.run("sh -c 'sleep 0.02; exit 3'");
+    let (text, has_failed) = note(&stage).expect("a note");
+    assert!(
+        text.starts_with("Failed after ") && text.ends_with("(code 3)") && has_failed,
+        "{text}"
+    );
 }
 
 pub fn marks_and_copies() {
@@ -103,6 +121,30 @@ pub fn chooses_a_block() {
     stage.wait("the same output again", |stage| {
         stage.text().matches("\nfirst\nmore\n").count() == 2
     });
+    // Escape lets go of the block, and the shell does not see it: an Escape before a letter
+    // would be Alt and that letter there.
+    view.button_down(Some(Button::Left), 1, place, 0);
+    view.button_up(Some(Button::Left), place, 0);
+    act(&stage, "copy");
+    press(&view, Key::Escape, NONE);
+    act(&stage, "copy-command");
+    assert_eq!(
+        copied(&stage),
+        "first\nmore",
+        "no block is chosen, so no command is copied"
+    );
+    stage.run("echo ok");
+    assert!(
+        stage.text().contains("\nok\n"),
+        "the shell saw Escape, then e"
+    );
+    // With no block chosen, a program has its Escape.
+    press(&view, Key::Escape, NONE);
+    stage.run("echo there");
+    assert!(
+        !stage.text().contains("\nthere\n"),
+        "the shell had no Escape"
+    );
 }
 
 pub fn walks_over_blocks() {

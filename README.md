@@ -221,6 +221,7 @@ A line that makes no sense is named in the journal and changes nothing. These ke
 | Ctrl Shift C, V | Copy, paste |
 | Ctrl Tab, Ctrl Shift Tab | Next tab, the one before |
 | Ctrl Shift ↑, ↓ | Choose the block above, below |
+| Esc | Let go of the chosen block |
 | Ctrl Shift Enter | The menu of the block |
 | Ctrl Shift R | Run the block again |
 | Ctrl +, Ctrl −, Ctrl 0 | Larger, smaller, usual letters |

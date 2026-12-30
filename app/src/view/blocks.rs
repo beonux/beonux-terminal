@@ -5,6 +5,7 @@ use std::time::Duration;
 
 use beonux_terminal::block::{Block, Stage};
 use beonux_terminal::layout::Placed;
+use beonux_terminal::terminal::Terminal;
 use gtk::gsk::RenderNode;
 use gtk::pango;
 use gtk::prelude::*;
@@ -13,7 +14,11 @@ use super::frame::{at, Scene};
 use super::glyphs::Fonts;
 use super::paint::fill;
 use super::state::{State, SIDE};
+use super::View;
 use crate::texts::say;
+
+/// What a shell says of a command that the person stopped with Control and C. That is no failure.
+const STOPPED: i32 = 130;
 
 /// A command that is faster has no note.
 const NOTED: Duration = Duration::from_millis(10);
@@ -113,6 +118,22 @@ impl State {
     }
 }
 
+impl View {
+    /// What the note of a block says, and whether its command failed. Nothing for a command that
+    /// has not ended, or was fast and went well.
+    #[must_use]
+    pub fn note(&self, block: u32) -> Option<(String, bool)> {
+        let note = |terminal: &Terminal| {
+            let block = terminal.blocks().numbered(block)?;
+            let Stage::Ended { exit, time } = block.stage else {
+                return None;
+            };
+            Some((words(exit, time)?, has_failed(block)))
+        };
+        self.with_terminal(note).flatten()
+    }
+}
+
 impl Scene<'_> {
     fn block_of(&self, line: u64) -> Option<&Block> {
         self.terminal
@@ -125,6 +146,8 @@ impl Scene<'_> {
 fn words(exit: Option<i32>, time: Duration) -> Option<String> {
     let is_noted = time >= NOTED;
     match exit.filter(|&exit| exit != 0) {
+        Some(STOPPED) if is_noted => Some(say(&format!("Stopped after {}", lasted(time)))),
+        Some(STOPPED) => Some(say("Stopped")),
         Some(exit) if is_noted => {
             Some(say(&format!("Failed after {} (code {exit})", lasted(time))))
         }
@@ -144,7 +167,7 @@ fn small_text(fonts: &Fonts, text: &str) -> pango::Layout {
 }
 
 fn has_failed(block: &Block) -> bool {
-    matches!(block.stage, Stage::Ended { exit: Some(exit), .. } if exit != 0)
+    matches!(block.stage, Stage::Ended { exit: Some(exit), .. } if exit != 0 && exit != STOPPED)
 }
 
 pub fn lasted(time: Duration) -> String {

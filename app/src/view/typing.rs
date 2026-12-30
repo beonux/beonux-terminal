@@ -129,6 +129,18 @@ impl View {
         event.is_some_and(|event| method.filter_keypress(event))
     }
 
+    /// Lets go of the chosen block. Whether there was one: then Escape is not for the shell, which
+    /// would take it and the next letter for Alt and that letter. A program that fills the
+    /// screen has its Escape always.
+    fn lets_go(&self) -> bool {
+        let is_shell = self.with_terminal(|terminal| !terminal.is_alternate()) == Some(true);
+        let had_one = is_shell && self.with(|state| state.chosen).flatten().is_some();
+        if had_one {
+            self.choose(None);
+        }
+        had_one
+    }
+
     /// Does what a key asks. `event` is what an input method reads.
     pub fn press(
         &self,
@@ -137,6 +149,9 @@ impl View {
         state: gdk::ModifierType,
     ) -> Propagation {
         if self.ends_with(key) || (is_kept(key, state) && !self.has_editor()) {
+            return Propagation::Stop;
+        }
+        if key == gdk::Key::Escape && self.lets_go() {
             return Propagation::Stop;
         }
         let own = input::key(key, state);

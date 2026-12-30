@@ -9,6 +9,7 @@ All notable changes to this project will be documented in this file.
 - Add the session: it starts a program in a terminal of its own, and teaches bash and zsh to mark their commands. fish and Nushell do so by themselves.
 - Add the window, Beonux Terminal: tabs, a search, light and dark, English and French, by mouse, touch and keyboard.
 - Show each command with its output as one block, with its result and its time, and copy it or run it again from there.
+- Say "Stopped", not "Failed", of a command that you end with Control and C, and let go of a chosen block with Escape.
 - Keep every text readable: at least 7 to 1 in contrast, whatever colours a program chooses from the usual ones.
 - Hold the work of all windows together below 5 percent of one processor core. Windows in the background are drawn less often.
 - Read a file with settings, `~/.config/beonux-terminal/settings`, and take each change at once: letters, font, lines and theme.
