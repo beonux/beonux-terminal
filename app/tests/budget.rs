@@ -77,3 +77,16 @@ fn the_time_of_a_thread_goes_on_while_it_works() {
     while start.elapsed() < Duration::from_millis(30) {}
     assert!(thread_time().unwrap() > before);
 }
+
+#[test]
+fn who_types_in_a_window_is_there_whatever_the_desktop_says() {
+    let ago = |millis| Some(Duration::from_millis(millis));
+    for is_elsewhere in [false, true] {
+        assert_eq!(Watcher::of(ago(0), is_elsewhere), Watcher::Acting);
+        assert_eq!(Watcher::of(ago(376), is_elsewhere), Watcher::Acting);
+    }
+    assert_eq!(Watcher::of(ago(377), false), Watcher::Reading);
+    assert_eq!(Watcher::of(None, false), Watcher::Reading);
+    assert_eq!(Watcher::of(ago(377), true), Watcher::Elsewhere);
+    assert_eq!(Watcher::of(None, true), Watcher::Elsewhere);
+}

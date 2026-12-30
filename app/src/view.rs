@@ -56,9 +56,6 @@ glib::wrapper! {
         @implements gtk::Accessible, gtk::Buildable, gtk::ConstraintTarget;
 }
 
-/// For so long after a key, a person waits for the answer.
-const ACTING: Duration = Duration::from_millis(377);
-
 thread_local! {
     /// All views draw in one thread, so one budget holds them all.
     static BUDGET: Cell<Budget> = Cell::new(Budget::new(Instant::now()));
@@ -201,13 +198,8 @@ impl View {
         let (drawn, acted) = self
             .with(|state| (state.drawn_at, state.acted_at))
             .unwrap_or_default();
-        let watcher = if self.is_elsewhere() {
-            Watcher::Elsewhere
-        } else if acted.is_some_and(|acted| now - acted < ACTING) {
-            Watcher::Acting
-        } else {
-            Watcher::Reading
-        };
+        let ago = acted.map(|acted| now.saturating_duration_since(acted));
+        let watcher = Watcher::of(ago, self.is_elsewhere());
         BUDGET.with(|budget| budget.get().wait(now, drawn, watcher))
     }
 

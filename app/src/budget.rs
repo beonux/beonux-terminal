@@ -2,9 +2,9 @@
 //! How much of the processor drawing may take: a fixed share of one core for the whole program,
 //! however many windows there are and however slow the computer is.
 //!
-//! Each picture pays for the work since the last one. The next one waits until the time in between makes up for it, so a fast
-//! computer draws every picture and a Raspberry Pi draws as many as it can afford. A picture is
-//! never left out for good: the last one always comes.
+//! Each picture pays for the work since the last one. The next one waits until the time in between
+//! makes up for it, so a fast computer draws every picture and a Raspberry Pi draws as many as it
+//! can afford. A picture is never left out for good: the last one always comes.
 
 use std::time::{Duration, Instant};
 
@@ -12,6 +12,9 @@ use std::time::{Duration, Instant};
 const PARTS: u32 = 34;
 /// A picture that took longer was held up by something else, such as the start of the program.
 const DEAREST: Duration = Duration::from_millis(20);
+
+/// So long after a key somebody still waits for what it does.
+const ACTING: Duration = Duration::from_millis(377);
 
 /// Who waits for a picture, and so how long it may wait at most.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -25,6 +28,20 @@ pub enum Watcher {
 }
 
 impl Watcher {
+    /// Who waits, if somebody typed or scrolled in this window so long ago, and if the desktop says
+    /// that another window is in use. Whoever acts in a window looks at it, and the desktop may
+    /// say so late.
+    #[must_use]
+    pub fn of(acted: Option<Duration>, is_elsewhere: bool) -> Self {
+        if acted.is_some_and(|ago| ago < ACTING) {
+            Self::Acting
+        } else if is_elsewhere {
+            Self::Elsewhere
+        } else {
+            Self::Reading
+        }
+    }
+
     /// The longest time from one picture to the next.
     #[must_use]
     pub const fn patience(self) -> Duration {
