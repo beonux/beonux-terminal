@@ -5,7 +5,7 @@
 
 mod support;
 
-use beonux_terminal::colours::{contrast, read, readable, Name};
+use beonux_terminal::colours::{contrast, read, readable, Colours, Name, Theme};
 use beonux_terminal::style::{attribute, Colour, Style, Underline};
 use support::after;
 
@@ -194,4 +194,44 @@ fn an_unknown_number_or_colour_changes_nothing() {
         "\x1b]4;x;#010203\x07\x1b]4;300;#010203\x07\x1b]4;1;red\x07",
     );
     assert_eq!(terminal.colours().named(Name::Numbered(1)), [4; 3]);
+}
+
+/// Dark letters on a light page, and numbered colours between both.
+const PAGE: Theme = Theme {
+    text: [20; 3],
+    ground: [250; 3],
+    cursor: [20; 3],
+    numbered: [[200; 3]; 16],
+};
+
+fn seen(order: &str, is_picture: bool) -> ([u8; 3], Option<[u8; 3]>) {
+    Colours::new(PAGE).pair(&style(order), is_picture)
+}
+
+#[test]
+fn letters_are_seen_on_every_colour_of_the_theme() {
+    assert_eq!(seen("0", false), ([20; 3], None));
+    let (letters, ground) = seen("31", false);
+    assert_eq!(ground, None);
+    assert!(contrast(letters, PAGE.ground) >= 7.0, "{letters:?}");
+    let (letters, ground) = seen("37;41", false);
+    assert_eq!(ground, Some([200; 3]));
+    assert!(contrast(letters, [200; 3]) >= 7.0, "{letters:?}");
+}
+
+#[test]
+fn colours_that_a_program_has_chosen_exactly_stay() {
+    let chosen = "38;2;90;90;90;48;2;80;80;80";
+    assert_eq!(seen(chosen, false), ([90; 3], Some([80; 3])));
+    // Without a colour for the letters, the better one of the two usual ones.
+    assert_eq!(seen("48;2;0;0;0", false), ([250; 3], Some([0; 3])));
+    assert_eq!(seen("48;2;255;255;255", false), ([20; 3], Some([255; 3])));
+}
+
+#[test]
+fn a_picture_keeps_its_colours_and_faint_letters_are_nearer_to_the_ground() {
+    assert_eq!(seen("31", true), ([200; 3], None));
+    assert_eq!(seen("2", false), ([112; 3], None));
+    assert_eq!(seen("7", false), ([250; 3], Some([20; 3])));
+    assert_eq!(seen("2;7", false), ([158; 3], Some([20; 3])));
 }

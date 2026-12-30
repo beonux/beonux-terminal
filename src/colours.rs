@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! The colours that the theme and the programs choose.
 
-use crate::style::{Colour, Kind};
+use crate::style::{attribute, Colour, Kind, Style};
 
 /// Red, green and blue.
 pub type Exact = [u8; 3];
@@ -79,6 +79,48 @@ impl Colours {
         }
     }
 
+    /// The colours in which this style is seen: that of the letters, and that of the ground if it is
+    /// not the usual one. A picture, such as a smiley, keeps its own colours.
+    #[must_use]
+    pub fn pair(&self, style: &Style, is_picture: bool) -> (Exact, Option<Exact>) {
+        let mut text = self.letters_on(style, is_picture);
+        let mut ground = self.exact(style.ground, Name::Ground);
+        let is_inverse = style.has(attribute::INVERSE);
+        if is_inverse {
+            std::mem::swap(&mut text, &mut ground);
+        }
+        if style.has(attribute::FAINT) {
+            text = faint(text, ground);
+        }
+        let is_seen = is_inverse || style.ground != Colour::USUAL;
+        (text, is_seen.then_some(ground))
+    }
+
+    /// The colour of the letters, which can always be read on a colour of the theme. A program that
+    /// names such a colour cannot know how dark it is. Where it has chosen both exactly, they stay.
+    fn letters_on(&self, style: &Style, is_picture: bool) -> Exact {
+        let text = self.exact(style.text, Name::Text);
+        if is_picture || (style.text, style.ground) == (Colour::USUAL, Colour::USUAL) {
+            return text;
+        }
+        let ground = self.exact(style.ground, Name::Ground);
+        match style.ground.kind() {
+            Kind::Usual | Kind::Numbered(0..=15) => readable(text, ground, self.best_on(ground)),
+            _ if style.text == Colour::USUAL => self.best_on(ground),
+            _ => text,
+        }
+    }
+
+    /// The colour of usual text or that of the page, whichever can be read better here.
+    fn best_on(&self, ground: Exact) -> Exact {
+        let (text, page) = (self.named(Name::Text), self.named(Name::Ground));
+        if contrast(page, ground) > contrast(text, ground) {
+            page
+        } else {
+            text
+        }
+    }
+
     /// Changes a colour until [`Self::reset`].
     pub fn set(&mut self, name: Name, colour: Exact) {
         self.reset(name);
@@ -132,6 +174,12 @@ pub fn readable(colour: Exact, ground: Exact, strongest: Exact) -> Exact {
     steps
         .find(|&colour| contrast(colour, ground) >= 7.0)
         .unwrap_or(strongest)
+}
+
+/// Three fifths of the way from the ground to the letters.
+fn faint(text: Exact, ground: Exact) -> Exact {
+    let part = |at: usize| ((3 * u16::from(text[at]) + 2 * u16::from(ground[at])) / 5) as u8;
+    [part(0), part(1), part(2)]
 }
 
 /// The colour cube of xterm: six steps for each of red, green and blue.

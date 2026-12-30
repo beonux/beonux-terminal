@@ -6,7 +6,7 @@
 mod support;
 
 use beonux_terminal::layout::{Measures, Position};
-use beonux_terminal::shapes::{shape, Shape};
+use beonux_terminal::shapes::{shape, Shape, SIGN};
 use beonux_terminal::terminal::Terminal;
 use support::after;
 
@@ -255,4 +255,21 @@ fn round_corners_and_points_are_shapes_of_their_own() {
         Some(Shape::Corners(vec![[8.0, 0.0], [0.0, 8.0], [8.0, 16.0]]))
     );
     assert_eq!([of('a'), of('╱'), of('┄')], [None, None, None]);
+}
+
+#[test]
+fn the_sign_of_a_terminal_stays_in_its_room() {
+    for (size, pixel) in [([16.0, 21.0], 1.0), ([33.0, 42.0], 0.5), ([8.0, 12.0], 1.0)] {
+        let Some(Shape::Strokes(lines, thickness)) = shape(SIGN, size, pixel) else {
+            panic!("no sign");
+        };
+        assert_eq!(lines.len(), 3, "a frame, a prompt and a line");
+        assert_eq!(lines[0].first(), lines[0].last());
+        assert!(thickness >= pixel);
+        let half = thickness / 2.0;
+        for [x, y] in lines.into_iter().flatten() {
+            assert!(x >= half && x + half <= size[0], "{x} in {size:?}");
+            assert!(y >= half && y + half <= size[1], "{y} in {size:?}");
+        }
+    }
 }

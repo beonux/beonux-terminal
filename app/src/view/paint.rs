@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! One line of text as GTK draws it.
 
-use beonux_terminal::colours::{contrast, readable, Colours, Exact, Name};
+use beonux_terminal::colours::{Colours, Name};
 use beonux_terminal::line::{Line, Run};
-use beonux_terminal::shapes::{shape, Shape};
-use beonux_terminal::style::{attribute, Colour, Kind, Style, Underline};
+use beonux_terminal::shapes::{shape, Shape, SIGN};
+use beonux_terminal::style::{attribute, Colour, Style, Underline};
 use beonux_terminal::width::width;
 use gtk::gdk::RGBA;
 use gtk::graphene::{Point, Rect};
@@ -74,7 +74,8 @@ pub fn line(line: &Line, fonts: &Fonts, colours: &Colours, only: Option<RGBA>) -
 impl Painter<'_> {
     fn run(&mut self, run: &Run, text: &str, column: usize) {
         let style = &run.style;
-        let (letters, ground) = self.pair(style, is_picture(text));
+        let (letters, ground) = self.colours.pair(style, is_picture(text));
+        let (letters, ground) = (drawn(letters), ground.map(drawn));
         let left = column as f32 * self.fonts.width;
         let width = run.columns as f32 * self.fonts.width;
         if let Some(ground) = ground {
@@ -89,53 +90,6 @@ impl Painter<'_> {
         self.lines(style, left, width, &colour);
     }
 
-    /// The colour of the letters, and that of the ground if it is not the usual one.
-    fn pair(&self, style: &Style, is_picture: bool) -> (RGBA, Option<RGBA>) {
-        let text = drawn(self.letters_on(style, is_picture));
-        let ground = drawn(self.colours.exact(style.ground, Name::Ground));
-        let is_inverse = style.has(attribute::INVERSE);
-        let (text, ground) = if is_inverse {
-            (ground, text)
-        } else {
-            (text, ground)
-        };
-        let is_seen = is_inverse || style.ground != Colour::USUAL;
-        let text = if style.has(attribute::FAINT) {
-            mixed(&text, &ground)
-        } else {
-            text
-        };
-        (text, is_seen.then_some(ground))
-    }
-
-    /// The colour of the letters, which can always be read on a colour of the theme. A program that
-    /// names such a colour cannot know how dark it is. Where it has chosen both exactly, they stay.
-    fn letters_on(&self, style: &Style, is_picture: bool) -> Exact {
-        let text = self.colours.exact(style.text, Name::Text);
-        if is_picture || (style.text, style.ground) == (Colour::USUAL, Colour::USUAL) {
-            return text;
-        }
-        let ground = self.colours.exact(style.ground, Name::Ground);
-        match style.ground.kind() {
-            Kind::Usual | Kind::Numbered(0..=15) => readable(text, ground, self.best_on(ground)),
-            _ if style.text == Colour::USUAL => self.best_on(ground),
-            _ => text,
-        }
-    }
-
-    /// The colour of usual text or that of the page, whichever can be read better here.
-    fn best_on(&self, ground: Exact) -> Exact {
-        let (text, page) = (
-            self.colours.named(Name::Text),
-            self.colours.named(Name::Ground),
-        );
-        if contrast(page, ground) > contrast(text, ground) {
-            page
-        } else {
-            text
-        }
-    }
-
     fn letters(&mut self, text: &str, style: &Style, mut column: usize, colour: &RGBA) {
         let mut rest = text;
         while !rest.is_empty() {
@@ -148,7 +102,7 @@ impl Painter<'_> {
             }
             let end = letter(rest);
             let character = rest.chars().next().unwrap_or(' ');
-            self.other(&rest[..end], character, style, column, colour);
+            self.other(rest, end, style, column, colour);
             column += width(character);
             rest = &rest[end..];
         }
@@ -172,15 +126,13 @@ impl Painter<'_> {
         }
     }
 
-    fn other(
-        &mut self,
-        letter: &str,
-        character: char,
-        style: &Style,
-        column: usize,
-        colour: &RGBA,
-    ) {
-        let size = [self.fonts.width, self.fonts.height];
+    /// The first letter of this text, which ends there.
+    fn other(&mut self, text: &str, end: usize, style: &Style, column: usize, colour: &RGBA) {
+        let (letter, after) = text.split_at(end);
+        let character = letter.chars().next().unwrap_or(' ');
+        let is_wide = character == SIGN && after.starts_with(' ');
+        let cells = if is_wide { 2.0 } else { 1.0 };
+        let size = [cells * self.fonts.width, self.fonts.height];
         if let Some(shape) = shape(character, size, self.fonts.pixel) {
             self.shape(shape, column, colour);
             return;
@@ -214,11 +166,7 @@ impl Painter<'_> {
             }
             Shape::Corners(corners) => {
                 let path = gsk::PathBuilder::new();
-                corners.first().inspect(|[x, y]| path.move_to(left + x, *y));
-                corners
-                    .iter()
-                    .skip(1)
-                    .for_each(|[x, y]| path.line_to(left + x, *y));
+                draw_to(&path, left, &corners);
                 path.close();
                 let ground = self.cell(left, colour);
                 let node = gsk::FillNode::new(&ground, &path.to_path(), gsk::FillRule::Winding);
@@ -230,6 +178,17 @@ impl Painter<'_> {
                 let stroke = gsk::Stroke::new(thickness);
                 self.text
                     .push(gsk::StrokeNode::new(&ground, &path, &stroke).upcast());
+            }
+            Shape::Strokes(lines, thickness) => {
+                let path = gsk::PathBuilder::new();
+                lines.iter().for_each(|line| draw_to(&path, left, line));
+                let [width, height] = [2.0 * self.fonts.width, self.fonts.height];
+                let ground = fill(colour, [left, 0.0, width, height]);
+                let stroke = gsk::Stroke::new(thickness);
+                stroke.set_line_join(gsk::LineJoin::Round);
+                stroke.set_line_cap(gsk::LineCap::Round);
+                self.text
+                    .push(gsk::StrokeNode::new(&ground, &path.to_path(), &stroke).upcast());
             }
         }
     }
@@ -273,6 +232,13 @@ impl Painter<'_> {
     }
 }
 
+/// Adds a line through these points, this far from the left.
+fn draw_to(path: &gsk::PathBuilder, left: f32, points: &[[f32; 2]]) {
+    points.first().inspect(|[x, y]| path.move_to(left + x, *y));
+    let others = points.iter().skip(1);
+    others.for_each(|[x, y]| path.line_to(left + x, *y));
+}
+
 /// Whether this is drawn with whole blocks, or with the signs of prompts that touch the next ground.
 /// Their exact colour matters, and nobody has to read them.
 fn is_picture(text: &str) -> bool {
@@ -303,17 +269,6 @@ fn underline(kind: Underline, width: f32) -> Vec<[f32; 3]> {
                 .collect()
         }
     }
-}
-
-/// Three fifths of the way from the ground to the letters.
-fn mixed(text: &RGBA, ground: &RGBA) -> RGBA {
-    let mix = |text: f32, ground: f32| ground + (text - ground) * 0.6;
-    RGBA::new(
-        mix(text.red(), ground.red()),
-        mix(text.green(), ground.green()),
-        mix(text.blue(), ground.blue()),
-        1.0,
-    )
 }
 
 /// How many letters are plain ASCII, without a mark on the last one.

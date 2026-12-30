@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Characters that are drawn and not written, so that they meet the next cell without a gap: the
-//! lines of boxes, blocks, and the pointed ends that some prompts use.
+//! lines of boxes, blocks, and the pointed ends that some prompts use. The sign of a terminal is here
+//! too, as only fonts for programmers have it.
 
 mod table;
 
@@ -19,7 +20,12 @@ pub enum Shape {
     /// A line from the middle of one side to that of another, round the middle of the cell. Its
     /// start, the point it bends to, its end, and how thick it is.
     Bend([[f32; 2]; 3], f32),
+    /// Lines of this thickness, each through these points.
+    Strokes(Vec<Vec<[f32; 2]>>, f32),
 }
+
+/// A window with a prompt, as in the fonts of programmers. It is drawn over the blank after it too.
+pub const SIGN: char = '\u{F489}';
 
 /// The shape of a character in a cell of this width and height, if it is one that is drawn.
 /// `pixel` is the thickness of a thin line.
@@ -30,6 +36,7 @@ pub fn shape(character: char, size: [f32; 2], pixel: f32) -> Option<Shape> {
         code @ 0x2500..=0x257F => lines(ARMS[code as usize - 0x2500], size, pixel),
         code @ 0x2580..=0x259F => Some(block(code, size)),
         code @ (0xE0B0 | 0xE0B2) => Some(point(code == 0xE0B0, size)),
+        0xF489 => Some(sign(size, pixel)),
         _ => None,
     }
 }
@@ -51,6 +58,26 @@ fn bend(character: char, [width, height]: [f32; 2], pixel: f32) -> Shape {
         _ => (width, 0.0),
     };
     Shape::Bend([[x, centre[1]], centre, [centre[0], y]], pixel)
+}
+
+/// The sign in a cell of this size, about as high as a capital letter.
+fn sign([width, height]: [f32; 2], pixel: f32) -> Shape {
+    let thickness = (height / 16.0 / pixel).round().max(1.0) * pixel;
+    let [top, bottom] = [height * 0.24, height * 0.76];
+    // The root of the golden ratio leaves a little room before the next letter.
+    let left = thickness;
+    let right = (left + (bottom - top) * 1.272).min(width - thickness);
+    let at = |x: f32, y: f32| [left + (right - left) * x, top + (bottom - top) * y];
+    let frame = vec![
+        at(0.0, 0.0),
+        at(1.0, 0.0),
+        at(1.0, 1.0),
+        at(0.0, 1.0),
+        at(0.0, 0.0),
+    ];
+    let prompt = vec![at(0.22, 0.26), at(0.44, 0.5), at(0.22, 0.74)];
+    let line = vec![at(0.54, 0.74), at(0.8, 0.74)];
+    Shape::Strokes(vec![frame, prompt, line], thickness)
 }
 
 fn point(is_right: bool, [width, height]: [f32; 2]) -> Shape {
