@@ -12,6 +12,9 @@ if [[ -z "${BEONUX_HIDDEN:-}" ]]; then
   export XDG_RUNTIME_DIR="$BEONUX_HIDDEN"
   # The style that a person has chosen for GTK has no say in a test.
   export XDG_CONFIG_HOME="$BEONUX_HIDDEN/config"
+  # What the command leaves in its folder for a while is gone at the end, also when it fails.
+  export TMPDIR="$BEONUX_HIDDEN/tmp"
+  mkdir -- "$TMPDIR"
   dbus-run-session -- "${BASH_SOURCE[0]}" "$@"
   exit
 fi
