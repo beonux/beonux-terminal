@@ -1,0 +1,40 @@
+[package]
+name = "beonux-terminal-fuzz"
+version = "0.0.0"
+edition = "2021"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+beonux-terminal = { path = ".." }
+libfuzzer-sys = "=0.4.13"
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[[bin]]
+name = "stream"
+path = "fuzz_targets/stream.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "window"
+path = "fuzz_targets/window.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "paste"
+path = "fuzz_targets/paste.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]

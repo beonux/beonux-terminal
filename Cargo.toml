@@ -1,0 +1,37 @@
+[workspace]
+members = ["app", "session"]
+# Neither needs a window system.
+default-members = [".", "session"]
+resolver = "2"
+
+[package]
+name = "beonux-terminal"
+version = "0.0.1"
+edition = "2021"
+rust-version = "1.85"
+description = "The engine of the Beonux terminal: escape sequences, the screen, its history and blocks"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/beonux/beonux-terminal"
+keywords = ["beonux", "terminal", "vt", "xterm"]
+categories = ["command-line-interface"]
+publish = false
+
+[lib]
+name = "beonux_terminal"
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[[bench]]
+name = "reading"
+harness = false

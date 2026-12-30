@@ -1,0 +1,397 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//! A window: the "b" with its menu, the tabs, and the program of one of them.
+
+use std::cell::{Cell, RefCell};
+use std::process::Command;
+use std::rc::Rc;
+
+use beonux_look::{button, menu};
+use gtk::prelude::*;
+use gtk::{gio, glib};
+
+use crate::program::{Program, SHORTCUTS};
+use crate::tab::{Tab, TAB};
+use crate::texts::say;
+use crate::view::{Notice, SIZES};
+
+/// The rules that only this app has.
+pub const STYLE: &str = include_str!("style.css");
+/// One step of the size of letters.
+const STEP: f64 = 1.0;
+
+type ForTab = fn(&Tab);
+/// Work for a window and the place of one of its tabs.
+type ForPlace<'w> = dyn Fn(&Rc<Window>, usize) + 'w;
+
+/// What a tab does on request.
+const FOR_TABS: [(&str, ForTab); 11] = [
+    ("find", Tab::find),
+    ("copy", |tab| tab.view.copy()),
+    ("copy-command", |tab| tab.view.copy_command()),
+    ("run-again", |tab| tab.view.run_again()),
+    ("paste", |tab| tab.view.paste(false)),
+    ("block-above", |tab| tab.view.choose_next(true)),
+    ("block-below", |tab| tab.view.choose_next(false)),
+    ("block-menu", Tab::open_menu),
+    ("window-up", |tab| tab.view.scroll_window(true)),
+    ("window-down", |tab| tab.view.scroll_window(false)),
+    ("end", |tab| tab.view.scroll_to_end()),
+];
+
+/// What a window is made of.
+#[derive(Debug)]
+pub struct Window {
+    /// The window of GTK.
+    pub window: gtk::ApplicationWindow,
+    program: Rc<Program>,
+    tabs: RefCell<Vec<Tab>>,
+    seen: Cell<usize>,
+    letters: Cell<f64>,
+    bar: gtk::Box,
+    stack: gtk::Stack,
+    /// A person has said that what still runs may stop.
+    may_close: Cell<bool>,
+}
+
+impl Window {
+    /// A window with one tab that runs this program.
+    #[must_use]
+    pub fn new(app: &gtk::Application, program: &Rc<Program>, command: Command) -> Rc<Self> {
+        let window = gtk::ApplicationWindow::builder()
+            .application(app)
+            .title(say("Terminal"))
+            .default_width(987)
+            .default_height(610)
+            .css_classes(["beonux"])
+            .build();
+        let stack = gtk::Stack::new();
+        window.set_child(Some(&stack));
+        let bar = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        let menu = main_menu();
+        window.set_titlebar(Some(&head(&menu, &bar, program.has_buttons)));
+        let made = Rc::new(Self {
+            window,
+            program: Rc::clone(program),
+            tabs: RefCell::default(),
+            seen: Cell::new(0),
+            letters: Cell::new(SIZES.2),
+            bar,
+            stack,
+            may_close: Cell::new(false),
+        });
+        made.add_actions();
+        made.connect_closing();
+        made.return_after(&menu);
+        made.open(command);
+        made.window.present();
+        made
+    }
+
+    /// What is typed goes to the program again once this menu is closed.
+    fn return_after(self: &Rc<Self>, menu: &gtk::MenuButton) {
+        let weak = Rc::downgrade(self);
+        menu.popover().inspect(|popover| {
+            popover.connect_closed(move |_| {
+                let tab = weak.upgrade().and_then(|window| window.tab());
+                tab.inspect(|tab| tab.view.focus_soon());
+            });
+        });
+    }
+
+    /// Opens another tab with this program.
+    pub fn open(self: &Rc<Self>, command: Command) {
+        let tab = Tab::new(command, self.program.palette.get(), self.letters.get());
+        self.stack.add_child(&tab.page);
+        self.bar.append(&tab.head);
+        self.connect_tab(&tab);
+        self.tabs.borrow_mut().push(tab);
+        self.choose(self.count() - 1);
+    }
+
+    /// Finds the place of a tab each time, because it changes when others close.
+    fn connect_tab(self: &Rc<Self>, tab: &Tab) {
+        let with = self.finder(tab);
+        let (choose, close, hear) = (with.clone(), with.clone(), with);
+        tab.connect(
+            move || choose(&|window, at| window.choose(at)),
+            move || close(&|window, at| window.ask_to_close(Some(at))),
+            move |notice| hear(&|window, at| window.hear(at, notice.clone())),
+        );
+    }
+
+    fn finder(self: &Rc<Self>, tab: &Tab) -> impl Fn(&ForPlace) + Clone + 'static {
+        let (weak, view) = (Rc::downgrade(self), tab.view.downgrade());
+        move |work| {
+            if let Some((window, view)) = weak.upgrade().zip(view.upgrade()) {
+                let at = window.tabs.borrow().iter().position(|tab| tab.view == view);
+                at.into_iter().for_each(|at| work(&window, at));
+            }
+        }
+    }
+
+    /// Shows this tab.
+    pub fn choose(&self, at: usize) {
+        let tabs = self.tabs.borrow();
+        let Some(tab) = tabs.get(at) else { return };
+        self.seen.set(at);
+        self.stack.set_visible_child(&tab.page);
+        for (other, tab) in tabs.iter().enumerate() {
+            tab.mark(other == at);
+        }
+        self.window.set_title(Some(&tab.rename()));
+        tab.view.grab_focus();
+        self.uncover(at);
+    }
+
+    /// Scrolls the bar until this tab is seen, once it has its place.
+    fn uncover(&self, at: usize) {
+        let (bar, wanted) = (self.bar.downgrade(), at as f64);
+        glib::idle_add_local_once(move || {
+            let view = bar
+                .upgrade()
+                .and_then(|bar| bar.parent())
+                .and_downcast::<gtk::Viewport>();
+            let Some(place) = view.and_then(|view| view.hadjustment()) else {
+                return;
+            };
+            let start = wanted * f64::from(TAB);
+            place.clamp_page(start, start + f64::from(TAB));
+        });
+    }
+
+    /// The tab that is seen.
+    #[must_use]
+    pub fn tab(&self) -> Option<Tab> {
+        self.tabs.borrow().get(self.seen.get()).cloned()
+    }
+
+    /// How many tabs there are.
+    #[must_use]
+    pub fn count(&self) -> usize {
+        self.tabs.borrow().len()
+    }
+
+    fn hear(self: &Rc<Self>, at: usize, notice: Notice) {
+        match notice {
+            Notice::Title => {
+                let name = self.tabs.borrow().get(at).map(Tab::rename);
+                if let Some(name) = name.filter(|_| at == self.seen.get()) {
+                    self.window.set_title(Some(&name));
+                }
+            }
+            Notice::Bell => {
+                WidgetExt::display(&self.window).beep();
+            }
+            Notice::Ended => self.close(at),
+            Notice::Failed(error) => self.say_failure(at, &error),
+            Notice::Chosen(_) => {}
+        }
+    }
+
+    fn say_failure(self: &Rc<Self>, at: usize, error: &str) {
+        let dialog = gtk::AlertDialog::builder()
+            .message(say(&format!("This program cannot start: {error}")))
+            .buttons([say("Close")])
+            .modal(true)
+            .build();
+        let weak = Rc::downgrade(self);
+        dialog.choose(Some(&self.window), gio::Cancellable::NONE, move |_| {
+            weak.upgrade().inspect(|window| window.close(at));
+        });
+    }
+
+    /// Closes a tab, and the window with the last one.
+    fn close(self: &Rc<Self>, at: usize) {
+        if at >= self.count() {
+            return;
+        }
+        let tab = self.tabs.borrow_mut().remove(at);
+        self.bar.remove(&tab.head);
+        self.stack.remove(&tab.page);
+        if self.count() == 0 {
+            self.may_close.set(true);
+            self.window.close();
+            return;
+        }
+        let seen = self.seen.get();
+        let next = if at < seen {
+            seen - 1
+        } else {
+            seen.min(self.count() - 1)
+        };
+        self.choose(next);
+    }
+
+    /// Closes a tab, or the window, after a question if a command still runs.
+    fn ask_to_close(self: &Rc<Self>, at: Option<usize>) {
+        let is_busy = {
+            let tabs = self.tabs.borrow();
+            let wanted = |(place, _): &(usize, &Tab)| at.is_none_or(|at| at == *place);
+            let busy = tabs
+                .iter()
+                .enumerate()
+                .filter(wanted)
+                .any(|(_, tab)| tab.view.is_busy());
+            busy
+        };
+        let weak = Rc::downgrade(self);
+        let close = move || {
+            let Some(window) = weak.upgrade() else { return };
+            match at {
+                Some(at) => window.close(at),
+                None => {
+                    window.may_close.set(true);
+                    window.window.close();
+                }
+            }
+        };
+        if !is_busy {
+            close();
+            return;
+        }
+        let dialog = gtk::AlertDialog::builder()
+            .message(say("A command is still running."))
+            .detail(say("It stops if you close it."))
+            .buttons([say("Cancel"), say("Close")])
+            .cancel_button(0)
+            .default_button(0)
+            .modal(true)
+            .build();
+        dialog.choose(Some(&self.window), gio::Cancellable::NONE, move |answer| {
+            if answer == Ok(1) {
+                close();
+            }
+        });
+    }
+
+    fn connect_closing(self: &Rc<Self>) {
+        // The window keeps this, and so all of it lives as long as the window.
+        let own = RefCell::new(Some(Rc::clone(self)));
+        let weak = Rc::downgrade(self);
+        self.window.connect_close_request(move |_| {
+            let Some(window) = weak.upgrade() else {
+                return glib::Propagation::Proceed;
+            };
+            let is_busy = window.tabs.borrow().iter().any(|tab| tab.view.is_busy());
+            if window.may_close.get() || !is_busy {
+                window.tabs.borrow_mut().clear();
+                own.take();
+                return glib::Propagation::Proceed;
+            }
+            window.ask_to_close(None);
+            glib::Propagation::Stop
+        });
+    }
+
+    fn resize_letters(&self, by: f64) {
+        let size = if by == 0.0 {
+            SIZES.2
+        } else {
+            self.letters.get() + by
+        };
+        let size = size.clamp(SIZES.0, SIZES.1);
+        self.letters.set(size);
+        for tab in self.tabs.borrow().iter() {
+            tab.view.set_letters(size);
+        }
+    }
+
+    /// Takes the colours of another theme.
+    pub fn renew_colours(&self) {
+        for tab in self.tabs.borrow().iter() {
+            tab.view.set_palette(self.program.palette.get());
+        }
+    }
+
+    fn step(&self, by: isize) {
+        let count = self.count().cast_signed();
+        self.choose(
+            (self.seen.get().cast_signed() + by)
+                .rem_euclid(count.max(1))
+                .cast_unsigned(),
+        );
+    }
+
+    fn add_actions(self: &Rc<Self>) {
+        self.add("new-tab", |window| {
+            let folder = window.tab().and_then(|tab| tab.view.folder());
+            window.open(window.program.shell(folder));
+        });
+        self.add("close-tab", |window| {
+            window.ask_to_close(Some(window.seen.get()))
+        });
+        for (name, by) in [("next-tab", 1), ("previous-tab", -1)] {
+            self.add(name, move |window| window.step(by));
+        }
+        for (name, by) in [("larger", STEP), ("smaller", -STEP), ("usual-size", 0.0)] {
+            self.add(name, move |window| window.resize_letters(by));
+        }
+        for (name, work) in FOR_TABS {
+            self.add(name, move |window| {
+                window.tab().inspect(work);
+            });
+        }
+    }
+
+    fn add(self: &Rc<Self>, name: &str, work: impl Fn(&Rc<Self>) + 'static) {
+        let action = gio::SimpleAction::new(name, None);
+        let weak = Rc::downgrade(self);
+        action.connect_activate(move |_, _| {
+            weak.upgrade().inspect(|window| work(window));
+        });
+        self.window.add_action(&action);
+    }
+}
+
+/// The bar at the top. The tabs stay in its left half, because Beonux has a control in the middle
+/// of the upper edge of every window.
+fn head(menu: &gtk::MenuButton, tabs: &gtk::Box, has_buttons: bool) -> gtk::WindowHandle {
+    let half = |align| gtk::Box::builder().hexpand(true).halign(align).build();
+    let (left, right) = (half(gtk::Align::Fill), half(gtk::Align::End));
+    left.append(menu);
+    let scroller = gtk::ScrolledWindow::builder()
+        .child(tabs)
+        .vscrollbar_policy(gtk::PolicyType::Never)
+        .hscrollbar_policy(gtk::PolicyType::External)
+        .propagate_natural_width(true)
+        .build();
+    left.append(&scroller);
+    let more = button::round("list-add-symbolic", &say("New tab"));
+    more.set_action_name(Some("win.new-tab"));
+    left.append(&more);
+    if has_buttons {
+        right.append(&gtk::WindowControls::new(gtk::PackType::End));
+    }
+    let bar = gtk::Box::builder()
+        .homogeneous(true)
+        .css_classes(["bar"])
+        .build();
+    bar.append(&left);
+    bar.append(&right);
+    gtk::WindowHandle::builder().child(&bar).build()
+}
+
+fn main_menu() -> gtk::MenuButton {
+    let lines = [
+        ("tab-new-symbolic", "New tab", "win.new-tab"),
+        ("window-new-symbolic", "New window", "app.new-window"),
+        ("edit-find-symbolic", "Find", "win.find"),
+        ("zoom-in-symbolic", "Larger text", "win.larger"),
+        ("zoom-out-symbolic", "Smaller text", "win.smaller"),
+    ];
+    let texts = lines.map(|(_, name, action)| {
+        let keys = SHORTCUTS.iter().find(|(own, _, _)| *own == action);
+        (say(name), keys.map_or("", |(_, _, shown)| shown))
+    });
+    let lines: Vec<menu::Line<'_>> = lines
+        .iter()
+        .zip(&texts)
+        .map(|(&(symbol, _, action), (name, keys))| menu::Line {
+            symbol,
+            name,
+            keys,
+            action,
+        })
+        .collect();
+    menu::of(&say("Menu"), &lines)
+}

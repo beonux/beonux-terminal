@@ -1,0 +1,70 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//! The real window with real shells, on a screen that nobody sees.
+//!
+//! With `SHOTS=FOLDER` some steps also save what the window looks like.
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
+#[path = "support/acts.rs"]
+mod acts;
+#[path = "support/looks.rs"]
+mod looks;
+#[path = "support/stage.rs"]
+mod stage;
+
+const TRIES: [(&str, fn()); 15] = [
+    (
+        "a prompt that moves is still tapped",
+        acts::taps_while_the_window_changes,
+    ),
+    ("the window looks as it was drawn", looks::as_drawn),
+    ("a person types and pastes", acts::types),
+    ("control and c stops a command", acts::stops_with_control),
+    ("marked text is copied", acts::marks_and_copies),
+    (
+        "a tapped block is copied and runs again",
+        acts::chooses_a_block,
+    ),
+    (
+        "the keyboard walks over the blocks",
+        acts::walks_over_blocks,
+    ),
+    ("a text is found and shown", acts::finds),
+    ("typing returns to the end", acts::scrolls_and_returns),
+    (
+        "a new tab begins in the same folder",
+        acts::opens_and_closes_tabs,
+    ),
+    (
+        "a busy tab asks before it closes",
+        acts::asks_before_it_stops_a_command,
+    ),
+    ("letters grow and shrink", acts::changes_the_size_of_letters),
+    (
+        "only the prompt opens the keyboard",
+        acts::knows_what_a_finger_means,
+    ),
+    (
+        "the keyboard returns after a menu",
+        acts::types_on_after_a_menu,
+    ),
+    (
+        "a program has the mouse if it asks",
+        acts::gives_the_mouse_to_a_program,
+    ),
+];
+
+fn main() {
+    let wanted: Vec<String> = std::env::args()
+        .skip(1)
+        .filter(|word| !word.starts_with('-'))
+        .collect();
+    gtk::init().expect("a screen, such as that of scripts/hidden_screen.sh");
+    for (name, run) in TRIES {
+        if wanted.is_empty() || wanted.iter().any(|word| name.contains(word.as_str())) {
+            let start = std::time::Instant::now();
+            run();
+            println!("ok  {name} ({} ms)", start.elapsed().as_millis());
+        }
+    }
+}

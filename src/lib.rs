@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//! The engine of the Beonux terminal. It has no window and uses no other crate.
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
+mod base64;
+pub mod block;
+pub mod colours;
+pub mod history;
+pub mod keys;
+pub mod layout;
+pub mod line;
+mod looks;
+pub mod mouse;
+pub mod reader;
+pub mod screen;
+pub mod selection;
+pub mod shapes;
+pub mod style;
+pub mod terminal;
+pub mod width;

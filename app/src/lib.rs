@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//! The window of the Beonux terminal: tabs, and in each one the blocks of a shell.
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
+pub mod budget;
+pub mod input;
+pub mod options;
+pub mod program;
+pub mod search;
+pub mod session;
+pub mod tab;
+pub mod texts;
+pub mod theme;
+pub mod view;
+pub mod window;

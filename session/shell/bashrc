@@ -1,0 +1,38 @@
+# shellcheck shell=bash
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# Beonux Terminal starts bash with this file. It reads the files of the system and of the person as
+# always, and then marks where a prompt, a command and its output begin.
+
+for _beonux_file in /etc/bash.bashrc /etc/bashrc "$HOME/.bashrc"; do
+  if [[ -r "$_beonux_file" ]]; then
+    # shellcheck source=/dev/null
+    source "$_beonux_file"
+  fi
+done
+unset _beonux_file
+
+_beonux_ran=0
+_beonux_none=""
+
+_beonux_before() {
+  local exit_code=$? folder
+  if ((_beonux_ran)); then
+    printf '\e]133;D;%s\a' "$exit_code"
+  fi
+  _beonux_ran=0
+  folder="${PWD//[[:cntrl:]]/?}"
+  printf '\e]7;file://%s%s\a' "$HOSTNAME" "${folder//%/%25}"
+  return "$exit_code"
+}
+
+# Some prompts are made anew each time, so this runs after everything else.
+_beonux_after() {
+  if [[ "$PS1" != *'133;A'* ]]; then
+    PS1='\[\e]133;A\a\]'"$PS1"'\[\e]133;B\a\]'
+  fi
+}
+
+PROMPT_COMMAND=(_beonux_before "${PROMPT_COMMAND[@]}" _beonux_after)
+# The empty text is there for its arithmetic, which notes that a command runs.
+# shellcheck disable=SC2016
+PS0='${_beonux_none:$((_beonux_ran = 1)):0}\e]133;C\a'"${PS0-}"

@@ -1,0 +1,176 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//! A program at work. One thread reads what it writes, another writes what is typed, so that the
+//! window never waits for a program that is slow.
+
+use std::io::{Read, Write};
+use std::path::Path;
+use std::process::{Child, Command};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{channel, Sender};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, Instant};
+
+use beonux_terminal::colours::Theme;
+use beonux_terminal::terminal::Terminal;
+use beonux_terminal_session::{Line, Size};
+
+/// How many lines above the screen are kept.
+const KEPT_LINES: usize = 10_000;
+/// Enough for the few calls of a thread, and little of the memory.
+const STACK: usize = 128 * 1024;
+
+/// A program that lets the reader wait for so long is not in a hurry.
+const PAUSE: Duration = Duration::from_millis(1);
+/// How long the reader collects small pieces while the window has not drawn the last one. It is
+/// shorter than the time between two pictures, so nobody sees it.
+const COLLECTING: Duration = Duration::from_millis(13);
+
+/// What the window and the reader share.
+struct Shared {
+    terminal: Mutex<Terminal>,
+    /// The window wants the terminal now, so the reader lets it go first.
+    is_wanted: AtomicBool,
+    /// The window has been told of a change and has not looked yet.
+    is_told: AtomicBool,
+    /// Nobody looks any more, so what a program still writes is lost.
+    is_closed: AtomicBool,
+}
+
+/// A program and its terminal.
+pub struct Session {
+    shared: Arc<Shared>,
+    line: Line,
+    typed: Sender<Vec<u8>>,
+    child: Child,
+}
+
+impl std::fmt::Debug for Session {
+    fn fmt(&self, form: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        form.debug_struct("Session")
+            .field("child", &self.child)
+            .finish_non_exhaustive()
+    }
+}
+
+fn thread(name: &str, work: impl FnOnce() + Send + 'static) -> std::io::Result<()> {
+    std::thread::Builder::new()
+        .name(name.to_owned())
+        .stack_size(STACK)
+        .spawn(work)?;
+    Ok(())
+}
+
+impl Session {
+    /// Starts a program. `starter` is the path of `beonux-terminal-start`. `tell` is called in another thread after a change, once until the next
+    /// [`Self::look`].
+    pub fn start(
+        starter: &Path,
+        command: &Command,
+        size: Size,
+        theme: Theme,
+        tell: impl Fn() + Send + 'static,
+    ) -> std::io::Result<Self> {
+        let (line, child) = Line::start(starter, command, size)?;
+        let terminal = Terminal::new(size.rows.into(), size.columns.into(), KEPT_LINES, theme);
+        let shared = Arc::new(Shared {
+            terminal: Mutex::new(terminal),
+            is_wanted: AtomicBool::new(false),
+            is_told: AtomicBool::new(false),
+            is_closed: AtomicBool::new(false),
+        });
+        let (typed, to_write) = channel::<Vec<u8>>();
+        let mut writer = line.try_clone()?;
+        thread("write", move || {
+            while let Ok(bytes) = to_write.recv() {
+                if writer.write_all(&bytes).is_err() {
+                    break;
+                }
+            }
+        })?;
+        let (reader, answers, own) = (line.try_clone()?, typed.clone(), Arc::clone(&shared));
+        thread("read", move || read(reader, &own, &answers, tell))?;
+        Ok(Self {
+            shared,
+            line,
+            typed,
+            child,
+        })
+    }
+
+    /// The terminal. The reader waits meanwhile, so let it go soon.
+    pub fn terminal(&self) -> MutexGuard<'_, Terminal> {
+        self.shared.is_wanted.store(true, Ordering::Release);
+        let terminal = self
+            .shared
+            .terminal
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        self.shared.is_wanted.store(false, Ordering::Release);
+        terminal
+    }
+
+    /// The terminal, to show it. The next change is told again.
+    pub fn look(&self) -> MutexGuard<'_, Terminal> {
+        self.shared.is_told.store(false, Ordering::Release);
+        self.terminal()
+    }
+
+    /// Writes to the program, without waiting for it.
+    pub fn write(&self, bytes: Vec<u8>) {
+        // It fails when the program has ended, and then nobody reads.
+        let _ = self.typed.send(bytes);
+    }
+
+    /// Tells the program and the terminal a new size.
+    pub fn resize(&self, size: Size) {
+        self.terminal()
+            .resize(size.rows.into(), size.columns.into());
+        // It fails when the program has ended.
+        let _ = self.line.resize(size);
+    }
+
+    /// The number of the process, to wait for its end.
+    pub fn process_number(&self) -> u32 {
+        self.child.id()
+    }
+}
+
+impl Drop for Session {
+    /// Closes the terminal of the program, as when a window is closed.
+    fn drop(&mut self) {
+        self.shared.is_closed.store(true, Ordering::Release);
+        self.line.hang_up(&self.child);
+    }
+}
+
+fn read(mut line: Line, shared: &Shared, answers: &Sender<Vec<u8>>, tell: impl Fn()) {
+    let mut bytes = vec![0; 1 << 16];
+    let mut asked = Instant::now();
+    while let Ok(length @ 1..) = line.read(&mut bytes) {
+        let has_paused = asked.elapsed() > PAUSE;
+        if shared.is_closed.load(Ordering::Acquire) {
+            break;
+        }
+        while shared.is_wanted.load(Ordering::Acquire) {
+            std::thread::yield_now();
+        }
+        let mut terminal = shared
+            .terminal
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        terminal.write(&bytes[..length]);
+        let answer = terminal.take_answers();
+        drop(terminal);
+        // A program that asks something waits for more answers, so it is not held up.
+        let is_asking = !answer.is_empty();
+        if is_asking {
+            let _ = answers.send(answer);
+        }
+        if !shared.is_told.swap(true, Ordering::AcqRel) {
+            tell();
+        } else if has_paused && !is_asking {
+            std::thread::sleep(COLLECTING);
+        }
+        asked = Instant::now();
+    }
+}

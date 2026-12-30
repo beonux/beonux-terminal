@@ -1,0 +1,198 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//! Operating system commands: titles, colours, links, the clipboard, and the marks of the shell.
+
+use super::{Event, State};
+use crate::base64;
+use crate::block::Stage;
+use crate::colours::{read, written, Name};
+use crate::line::Marks;
+use crate::selection::text_of;
+use std::time::Instant;
+
+/// The most characters of a title.
+const LONGEST_TITLE: usize = 256;
+/// The most bytes of a folder.
+const LONGEST_FOLDER: usize = 4096;
+
+impl State {
+    pub(super) fn obey_command(&mut self, bytes: &[u8]) {
+        let text = String::from_utf8_lossy(bytes);
+        let (number, rest) = text.split_once(';').unwrap_or((&text, ""));
+        match number {
+            "0" | "2" => self.set_title(rest.to_owned()),
+            "4" => self.obey_numbered_colours(rest),
+            "7" => self.set_folder(rest),
+            "8" => self.set_link(rest),
+            "10" | "11" | "12" => {
+                let names = [Name::Text, Name::Ground, Name::Cursor];
+                self.obey_colour(names[usize::from(bytes[1] - b'0')], number, rest);
+            }
+            "52" => self.copy(rest),
+            "133" => self.obey_mark(rest),
+            _ => self.reset_colours(number, rest),
+        }
+    }
+
+    pub(super) fn set_title(&mut self, title: String) {
+        let clean = title
+            .chars()
+            .filter(|one| !one.is_control())
+            .take(LONGEST_TITLE)
+            .collect();
+        if self.title != clean {
+            self.title = clean;
+            self.tell(Event::Title);
+        }
+    }
+
+    /// Pairs of a number and a colour, or a question mark to ask for it.
+    fn obey_numbered_colours(&mut self, rest: &str) {
+        let mut parts = rest.split(';');
+        while let (Some(number), Some(value)) = (parts.next(), parts.next()) {
+            if let Ok(place) = number.parse() {
+                self.obey_colour(Name::Numbered(place), &format!("4;{number}"), value);
+            }
+        }
+    }
+
+    fn obey_colour(&mut self, name: Name, order: &str, value: &str) {
+        if value == "?" {
+            let colour = written(self.colours.named(name));
+            self.answer(&format!("\x1b]{order};{colour}\x1b\\"));
+        } else if let Some(colour) = read(value) {
+            self.colours.set(name, colour);
+        }
+    }
+
+    fn reset_colours(&mut self, number: &str, rest: &str) {
+        match number {
+            "104" if rest.is_empty() => self.colours.reset_numbered(),
+            "104" => {
+                let numbers = rest.split(';').filter_map(|number| number.parse().ok());
+                numbers.for_each(|number| self.colours.reset(Name::Numbered(number)));
+            }
+            "110" => self.colours.reset(Name::Text),
+            "111" => self.colours.reset(Name::Ground),
+            "112" => self.colours.reset(Name::Cursor),
+            _ => {}
+        }
+    }
+
+    /// `file://computer/folder`, with `%20` and the like for some characters.
+    fn set_folder(&mut self, address: &str) {
+        let Some(rest) = address.strip_prefix("file://") else {
+            return;
+        };
+        let Some(start) = rest.find('/') else { return };
+        let folder = without_percent(&rest[start..]);
+        self.folder = folder
+            .filter(|folder| folder.len() <= LONGEST_FOLDER && !folder.contains(char::is_control));
+    }
+
+    fn set_link(&mut self, rest: &str) {
+        let address = rest.split_once(';').map_or("", |(_, address)| address);
+        let number = self.links.number(address);
+        self.screen().style_mut().link = number;
+    }
+
+    /// Text for the clipboard. A question for its content gets no answer: it may be a password.
+    fn copy(&mut self, rest: &str) {
+        let content = rest.split_once(';').map_or("", |(_, content)| content);
+        if content == "?" || content.is_empty() {
+            return;
+        }
+        let text = base64::decoded(content.as_bytes()).map(String::from_utf8);
+        if let Some(Ok(text)) = text {
+            self.tell(Event::Copy(text));
+        }
+    }
+
+    /// `A` before the prompt, `B` before what is typed, `C` before the output, `D` at the end.
+    fn obey_mark(&mut self, rest: &str) {
+        let mut parts = rest.split(';');
+        let mark = parts.next();
+        if self.alternate.is_some() && !self.leaves_program(mark) {
+            return;
+        }
+        match mark {
+            Some("A") => {
+                self.modes.take_back();
+                self.begin_block();
+            }
+            Some("B") => {
+                let cursor = self.main.cursor();
+                self.typed_from = Some((self.main.top() + cursor.row as u64, cursor.column));
+            }
+            Some("C") => {
+                let told = parts.find_map(|part| part.strip_prefix("cmdline_url="));
+                self.run_block(told.and_then(without_percent));
+            }
+            Some("D") => {
+                let exit = parts.next().and_then(|number| number.parse().ok());
+                self.blocks.end(exit, Instant::now());
+                self.tell(Event::Block);
+            }
+            _ => {}
+        }
+    }
+
+    /// Goes back to the main screen if this mark shows that the program there has ended. Only the
+    /// shell that started it says so. Other marks come from inside of the program, which has no
+    /// blocks.
+    fn leaves_program(&mut self, mark: Option<&str>) -> bool {
+        let last = self.blocks.last();
+        let is_running = last.is_some_and(|block| matches!(block.stage, Stage::Running(_)));
+        let is_over = is_running && matches!(mark, Some("A" | "D"));
+        if is_over {
+            self.set_alternate(1049, false);
+        }
+        is_over
+    }
+
+    fn begin_block(&mut self) {
+        let block = self.blocks.begin(self.folder.clone());
+        self.main.current_row().marks = Marks {
+            block,
+            is_output: false,
+        };
+        self.typed_from = None;
+        self.tell(Event::Block);
+    }
+
+    /// The shell may tell the command. Otherwise it is read from the screen, where a prompt at the
+    /// right side would be part of it.
+    fn run_block(&mut self, told: Option<String>) {
+        let from = self.typed_from.take();
+        let command = told.or_else(|| from.map(|from| self.typed_text(from)));
+        self.blocks
+            .run(command.unwrap_or_default().trim(), Instant::now());
+        self.main.current_row().marks.is_output = true;
+        self.tell(Event::Block);
+    }
+}
+
+impl State {
+    /// The text from this line and column to the cursor.
+    fn typed_text(&self, (first, column): (u64, usize)) -> String {
+        let last = self.main.top() + self.main.cursor().row as u64;
+        let from = |number| if number == first { column } else { 0 };
+        text_of(&self.main, first..=last, |number, _| {
+            from(number)..usize::MAX
+        })
+    }
+}
+
+/// Puts back the bytes that `%` and two digits stand for.
+fn without_percent(text: &str) -> Option<String> {
+    let mut parts = text.split('%');
+    let mut bytes = parts.next().unwrap_or_default().as_bytes().to_vec();
+    for part in parts {
+        let digits = part.get(..2)?;
+        let byte = digits.chars().try_fold(0, |byte, digit| {
+            digit.to_digit(16).map(|digit| byte * 16 + digit)
+        });
+        bytes.push(byte? as u8);
+        bytes.extend_from_slice(&part.as_bytes()[2..]);
+    }
+    String::from_utf8(bytes).ok()
+}

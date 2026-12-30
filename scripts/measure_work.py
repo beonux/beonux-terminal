@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors
+# SPDX-License-Identifier: MIT OR Apache-2.0
+"""Measures the work and the memory of the terminal with busy windows, and holds its limits.
+
+Run it on a screen that nobody sees:
+
+    scripts/hidden_screen.sh python3 -I scripts/measure_work.py target/release/beonux-terminal
+
+Each case opens windows of one process. In each window runs a program that behaves like an AI
+agent (9,000 lines, then a box that it draws anew 12 times a second) or like a build (three lines
+60 times a second). Work is the time on a processor as a share of one core. Memory is what the
+process has for itself alone (Private_Dirty).
+"""
+
+import os
+import subprocess
+import sys
+import tempfile
+import time
+
+AGENT = r"""
+import sys, time
+for i in range(9000):
+    print(f"\x1b[3{i % 8}mline {i}\x1b[m of an answer, with some \x1b[1mbold\x1b[m words")
+bar = "─" * 70
+i = 0
+while True:
+    i += 1
+    print(f"\x1b[?2026h\x1b[4A\r\x1b[J╭{bar}╮\n│ {'⠋⠙⠹⠸⠼⠴'[i % 6]} Thinking {i:<59}│\n│ >{' ' * 68}│\n╰{bar}╯\n\x1b[?2026l", end="", flush=True)
+    time.sleep(0.08)
+"""
+BUILD = r"""
+import time
+i = 0
+while True:
+    for _ in range(3):
+        i += 1
+        print(f"\x1b[32m{i:6}\x1b[m \x1b[1msrc/file.rs\x1b[m: a line that a build writes")
+    time.sleep(1 / 60)
+"""
+# Name, program, windows, most work in percent of one core, most memory in MB.
+CASES = [
+    ("one agent", AGENT, 1, 5.0, 20.0),
+    ("eight agents", AGENT, 8, 5.0, 40.0),
+    ("one build", BUILD, 1, 5.0, 20.0),
+    ("eight builds", BUILD, 8, 5.0, 40.0),
+]
+QUIET = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+
+
+def used(process: int) -> float:
+    """Seconds on a processor."""
+    fields = open(f"/proc/{process}/stat").read().rsplit(")", 1)[1].split()
+    return (int(fields[11]) + int(fields[12])) / os.sysconf("SC_CLK_TCK")
+
+
+def own_memory(process: int) -> float:
+    """Megabytes that no other program shares."""
+    for line in open(f"/proc/{process}/smaps_rollup"):
+        if line.startswith("Private_Dirty:"):
+            return int(line.split()[1]) / 1024
+    raise SystemExit("the kernel does not say how much memory is used")
+
+
+def measured(terminal: str, script: str, windows: int) -> tuple[float, float]:
+    """Work and memory of the first process, which holds all windows."""
+    words = [terminal, "-e", "python3", script]
+    first = subprocess.Popen(words, **QUIET)
+    try:
+        time.sleep(2)
+        for _ in range(windows - 1):
+            subprocess.Popen(words, **QUIET)
+        time.sleep(3)
+        start, before = time.monotonic(), used(first.pid)
+        time.sleep(6)
+        share = (used(first.pid) - before) / (time.monotonic() - start) * 100
+        return share, own_memory(first.pid)
+    finally:
+        first.terminate()
+        first.wait()
+
+
+def main() -> int:
+    terminal = os.path.abspath(sys.argv[1])
+    wanted = sys.argv[2:]
+    broken = 0
+    with tempfile.TemporaryDirectory() as folder:
+        for name, program, windows, most_work, most_memory in CASES:
+            if wanted and name not in wanted:
+                continue
+            script = os.path.join(folder, "program.py")
+            with open(script, "w", encoding="utf-8") as file:
+                file.write(program)
+            work, memory = measured(terminal, script, windows)
+            is_kept = work <= most_work and memory <= most_memory
+            broken += not is_kept
+            print(
+                f"{name:13} {work:4.1f} % of a core (at most {most_work:.0f}), "
+                f"{memory:5.1f} MB (at most {most_memory:.0f}){'' if is_kept else '  TOO MUCH'}",
+                flush=True,
+            )
+    return 1 if broken else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,34 @@
+[package]
+name = "beonux-terminal-app"
+version = "0.0.1"
+edition = "2021"
+# As gtk4 asks for it. The rest of the terminal stays on Debian Stable's 1.85.
+rust-version = "1.92"
+description = "The window of the Beonux terminal"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/beonux/beonux-terminal"
+keywords = ["beonux", "gtk4", "shell", "terminal"]
+categories = ["command-line-interface"]
+publish = false
+
+[[bin]]
+name = "beonux-terminal"
+path = "src/main.rs"
+
+[dependencies]
+beonux-look = { git = "https://github.com/beonux/beonux-common", rev = "b2481d7e03d91a7a32b1a30cb87f2e62fc4eadac" }
+beonux-terminal = { path = ".." }
+beonux-terminal-session = { path = "../session" }
+beonux-texts = { git = "https://github.com/beonux/beonux-common", rev = "b2481d7e03d91a7a32b1a30cb87f2e62fc4eadac" }
+gtk = { package = "gtk4", version = "=0.11.5", features = ["v4_14"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+
+[[test]]
+name = "hidden"
+harness = false

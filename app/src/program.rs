@@ -1,0 +1,232 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//! The program: one process for all windows, so that the second one opens at once.
+
+use std::cell::{Cell, RefCell};
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::rc::{Rc, Weak};
+
+use beonux_terminal_session::shell;
+use gtk::prelude::*;
+use gtk::{gio, glib};
+
+use crate::options::{self, Options, APP};
+use crate::theme::{self, Palette};
+use crate::window::{Window, STYLE};
+
+/// Every shortcut: what it does, its keys, and how the menu shows them.
+///
+/// In Beonux, Super and a letter reaches a terminal as Control, Shift and that letter, because
+/// Control and a letter belongs to the programs in it.
+pub const SHORTCUTS: [(&str, &[&str], &str); 19] = [
+    ("win.new-tab", &["<Ctrl><Shift>t"], "Super T"),
+    ("app.new-window", &["<Ctrl><Shift>n"], "Super N"),
+    ("win.close-tab", &["<Ctrl><Shift>w"], "Super W"),
+    ("win.find", &["<Ctrl><Shift>f"], "Super F"),
+    ("win.copy", &["<Ctrl><Shift>c"], "Super C"),
+    ("win.paste", &["<Ctrl><Shift>v", "<Shift>Insert"], "Super V"),
+    (
+        "win.larger",
+        &[
+            "<Ctrl><Shift>plus",
+            "<Ctrl><Shift>equal",
+            "<Ctrl>plus",
+            "<Ctrl>equal",
+        ],
+        "Super +",
+    ),
+    (
+        "win.smaller",
+        &[
+            "<Ctrl><Shift>minus",
+            "<Ctrl><Shift>underscore",
+            "<Ctrl>minus",
+        ],
+        "Super −",
+    ),
+    ("win.usual-size", &["<Ctrl><Shift>0", "<Ctrl>0"], "Ctrl 0"),
+    (
+        "win.next-tab",
+        &["<Ctrl>Tab", "<Ctrl>Page_Down"],
+        "Ctrl Tab",
+    ),
+    (
+        "win.previous-tab",
+        &["<Ctrl><Shift>Tab", "<Ctrl>Page_Up"],
+        "Ctrl Shift Tab",
+    ),
+    ("win.block-above", &["<Ctrl><Shift>Up"], "Ctrl Shift ↑"),
+    ("win.block-below", &["<Ctrl><Shift>Down"], "Ctrl Shift ↓"),
+    (
+        "win.block-menu",
+        &["<Ctrl><Shift>Return", "Menu"],
+        "Ctrl Shift Enter",
+    ),
+    ("win.run-again", &["<Ctrl><Shift>r"], "Ctrl Shift R"),
+    ("win.window-up", &["<Shift>Page_Up"], "Shift Page Up"),
+    ("win.window-down", &["<Shift>Page_Down"], "Shift Page Down"),
+    ("win.end", &["<Shift>End"], "Shift End"),
+    ("win.copy-command", &[], ""),
+];
+
+/// Where a package puts the files for the shells.
+const INSTALLED: &str = "/usr/share/beonux-terminal/shell";
+
+/// Where a package puts the program that starts the shell.
+const STARTER: &str = "/usr/lib/beonux-terminal/beonux-terminal-start";
+
+/// What all windows share.
+#[derive(Debug)]
+pub struct Program {
+    /// The colours now.
+    pub palette: Cell<Palette>,
+    /// Whether the window needs buttons of its own. In Beonux the desktop has them.
+    pub has_buttons: bool,
+    files: PathBuf,
+    windows: RefCell<Vec<Weak<Window>>>,
+}
+
+impl Program {
+    /// What windows share, before there are any.
+    #[must_use]
+    pub fn new(has_buttons: bool, files: PathBuf) -> Rc<Self> {
+        Rc::new(Self {
+            palette: Cell::new(theme::palette(true)),
+            has_buttons,
+            files,
+            windows: RefCell::default(),
+        })
+    }
+
+    /// The shell of the person, in this folder or in the home folder.
+    #[must_use]
+    pub fn shell(&self, folder: Option<PathBuf>) -> Command {
+        let own = std::env::var_os("ZDOTDIR");
+        let mut command = shell::command(
+            &shell::usual(std::env::var_os("SHELL")),
+            &self.files,
+            own.as_deref(),
+        );
+        prepare(&mut command, folder);
+        command
+    }
+
+    fn command(&self, options: Options, folder: Option<PathBuf>) -> Command {
+        let folder = options.folder.or(folder);
+        let mut words = options.program.into_iter();
+        let Some(program) = words.next() else {
+            return self.shell(folder);
+        };
+        let mut command = Command::new(program);
+        command.args(words);
+        prepare(&mut command, folder);
+        command
+    }
+
+    /// Opens a window with this program.
+    pub fn open(self: &Rc<Self>, app: &gtk::Application, command: Command) -> Rc<Window> {
+        let window = Window::new(app, self, command);
+        let mut windows = self.windows.borrow_mut();
+        windows.retain(|window| window.strong_count() > 0);
+        windows.push(Rc::downgrade(&window));
+        window
+    }
+
+    fn change(&self, is_dark: bool) {
+        self.palette.set(theme::palette(is_dark));
+        for window in self.windows.borrow().iter().filter_map(Weak::upgrade) {
+            window.renew_colours();
+        }
+    }
+
+    /// Colours, shortcuts and what the app can do. Call it once, when GTK has started.
+    pub fn begin(self: &Rc<Self>, app: &gtk::Application) {
+        beonux_look::style::install(STYLE);
+        let settings = theme::setting();
+        self.change(theme::is_dark(settings.as_ref()));
+        if let Some(settings) = settings {
+            let own = Rc::clone(self);
+            theme::follow(&settings, move |is_dark| own.change(is_dark));
+            // The signal lasts as long as the object, so keep it for the whole run.
+            std::mem::forget(settings);
+        }
+        for (action, keys, _) in SHORTCUTS {
+            app.set_accels_for_action(action, keys);
+        }
+        let action = gio::SimpleAction::new("new-window", None);
+        let (own, weak) = (Rc::clone(self), app.downgrade());
+        action.connect_activate(move |_, _| {
+            if let Some(app) = weak.upgrade() {
+                own.open(&app, own.shell(None));
+            }
+        });
+        app.add_action(&action);
+    }
+}
+
+fn prepare(command: &mut Command, folder: Option<PathBuf>) {
+    shell::introduce(command);
+    let folder = folder
+        .filter(|folder| folder.is_dir())
+        .unwrap_or_else(glib::home_dir);
+    command.current_dir(folder);
+}
+
+/// The files for the shells: those of a package, or those beside the source after a build.
+fn files() -> PathBuf {
+    let own = Path::new(env!("CARGO_MANIFEST_DIR")).join("../session/shell");
+    let is_built_here = std::env::current_exe().is_ok_and(|here| !here.starts_with("/usr"));
+    if is_built_here && own.is_dir() {
+        own
+    } else {
+        INSTALLED.into()
+    }
+}
+
+/// The program that takes the terminal line and becomes the shell: beside this one after a build,
+/// and in a folder of its own on a computer where it is installed.
+#[must_use]
+pub fn starter() -> PathBuf {
+    let here = std::env::current_exe().unwrap_or_default();
+    // Tests lie some folders deeper.
+    let depth = if cfg!(debug_assertions) { 6 } else { 1 };
+    let folders = here.ancestors().skip(1).take(depth);
+    let mut beside = folders.map(|folder| folder.join("beonux-terminal-start"));
+    beside
+        .find(|path| path.is_file())
+        .unwrap_or_else(|| STARTER.into())
+}
+
+/// Runs the program with the words of the command line.
+#[must_use]
+pub fn run(words: Vec<OsString>) -> glib::ExitCode {
+    let options = match options::read(words.iter().skip(1).cloned()) {
+        Ok(options) => options,
+        Err(word) => {
+            eprint!("beonux-terminal: what is {word}?\n\n{}", options::HELP);
+            return glib::ExitCode::from(2);
+        }
+    };
+    if let Some(text) = options.says {
+        print!("{text}");
+        return glib::ExitCode::SUCCESS;
+    }
+    let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default();
+    let program = Program::new(!desktop.to_lowercase().contains("beonux"), files());
+    let app = gtk::Application::builder()
+        .application_id(options.class.as_deref().unwrap_or(APP))
+        .flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE)
+        .build();
+    let own = Rc::clone(&program);
+    app.connect_startup(move |app| own.begin(app));
+    app.connect_command_line(move |app, line| {
+        let Ok(options) = options::read(line.arguments().into_iter().skip(1)) else {
+            return glib::ExitCode::from(2);
+        };
+        let command = program.command(options, line.cwd());
+        program.open(app, command);
+        glib::ExitCode::SUCCESS
+    });
+    app.run_with_args_os(&words)
+}

@@ -1,0 +1,136 @@
+name: CI
+
+on:
+  push:
+    branches: ["main", "feat/*", "night/*"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    # On ARM as well, as in a Raspberry Pi.
+    name: make test (${{ matrix.system }})
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [ubuntu-26.04, ubuntu-26.04-arm]
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      # The tests start the real shells; fish 4 marks its commands itself.
+      - name: Shells
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends bash fish shellcheck zsh
+      - run: cargo install --locked rust-code-analysis-cli --version =0.0.25
+      - run: cargo install --locked cargo-deny --version =0.22.3
+      - run: make test
+
+  # Every line, function and region of the engine and the session is reached by a test.
+  coverage:
+    name: make coverage
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          components: llvm-tools
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Shells
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends bash fish zsh
+      - run: cargo install --locked cargo-llvm-cov --version =0.9.4
+      - run: make coverage
+
+  # The window, on a screen that nobody sees. Needs GTK 4.14 and mutter.
+  app:
+    name: make window (${{ matrix.system }})
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [ubuntu-26.04, ubuntu-26.04-arm]
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: GTK, a hidden screen and shells
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            bash dbus-daemon fish fonts-dejavu-core libgtk-4-dev mesa-vulkan-drivers mutter zsh
+      - run: make window
+      - run: make verify-install
+      - name: Rust 1.92.0, the oldest that the window promises
+        run: |
+          rustup toolchain install 1.92.0 --profile minimal
+          cargo +1.92.0 build --locked -p beonux-terminal-app
+
+  # The numbers of a shared runner say nothing; that every benchmark runs does.
+  bench:
+    name: make bench
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+      - run: make bench
+
+  # The oldest Rust that Cargo.toml promises: that of Debian Stable.
+  oldest:
+    name: Oldest Rust
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      RUSTUP_TOOLCHAIN: "1.85.1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: "1.85.1"
+      - run: rustc --version | grep -F 'rustc 1.85.1 '
+      - run: cargo build --locked
+      - run: cargo test --locked -p beonux-terminal
+
+  licences:
+    name: make licences
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: pipx install reuse==6.3.0
+      - run: pipx inject reuse chardet==7.8.0
+      - run: make licences

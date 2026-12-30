@@ -1,0 +1,108 @@
+<!-- SPDX-License-Identifier: MIT OR Apache-2.0 -->
+
+# Design of beonux-terminal
+
+Beonux Terminal is the place for commands in Beonux. It is made for many windows and tabs with programs that never rest, such as AI agents in tmux, and for small computers.
+
+This page says what is built, and at its end what is not.
+
+## What must hold
+
+1. A program that writes without end never stops the window from answering.
+2. All windows together take at most 5 percent of one processor core. Large outputs are the exception: they may take more for a moment.
+3. What a program writes can never run a command, read a file or read the clipboard.
+4. Nothing that a person typed or saw is lost when the window changes its size.
+5. Text has a contrast of at least 7 to 1 on the page, in light and in dark.
+6. Everything works by mouse, by touch and by keyboard. Each control is at least 44 by 44 pixels.
+7. The app sends nothing to the internet.
+
+## How it is built
+
+```mermaid
+%%{init: {"flowchart": {"nodeSpacing": 48, "rankSpacing": 76}}}%%
+flowchart TB
+    SHELL["<b>Shell or program</b><br/>bash, zsh, fish, tmux"]:::control
+    SESSION["<b>Session</b><br/>starts it, reads and writes"]:::ingress
+    ENGINE["<b>Engine</b><br/>screen, history, blocks"]:::storage
+    BUDGET["<b>Budget</b><br/>says when a picture is due"]:::security
+    WINDOW["<b>Window</b><br/>GTK 4, tabs, menu, search"]:::ingress
+    CHIP["<b>Graphics chip</b>"]:::control
+    SHELL -->|"text and orders"| SESSION
+    SESSION -->|"what was typed"| SHELL
+    SESSION --> ENGINE
+    ENGINE -->|"changed lines"| WINDOW
+    BUDGET --> WINDOW
+    WINDOW --> CHIP
+    classDef ingress fill:#E8F0FE,stroke:#1D4ED8,stroke-width:2px,color:#0F172A
+    classDef control fill:#FEF3E2,stroke:#9A4A00,stroke-width:2px,color:#0F172A
+    classDef security fill:#E7F6EC,stroke:#166534,stroke-width:2px,color:#0F172A
+    classDef storage fill:#EEF2F6,stroke:#334155,stroke-width:2px,color:#0F172A
+```
+
+Figure 1. How text reaches the screen - a thread for each tab reads what the
+program writes and gives it to the engine, and the window draws the lines that
+changed when the budget allows it.
+
+**Legend:** blue is ours and talks to a person or a program, grey keeps the
+text, green sets the limit, amber belongs to the system. A solid line shows who
+hands what to whom.
+
+**Terms & units:** GTK 4: the parts that draw a window. tmux: a program that
+keeps several terminals in one.
+
+### The engine
+
+The engine has no window, no thread and no other crate. It gets bytes and keeps three things: the screen, the lines above it, and the commands. Bytes in any order are allowed: what makes no sense is left out, and nothing makes it stop. Every number from a program has a limit.
+
+A line of the history keeps its text as UTF-8 and one entry of 8 bytes for each change of colour. Lines lie in pages of 256. When 10,000 lines are full, the oldest page is used for the next one, so a program that writes for days takes no more memory.
+
+When the window gets narrower or wider, long lines are broken anew, and the cursor stays at its letter.
+
+### The commands
+
+The shell marks where its question, the command and the output begin, with the marks known as OSC 133. zsh and bash learn them when they start, and the files of the person are read as always. A block is a command with its output, its result and its time. A shell without marks works too, only without blocks.
+
+### Drawing
+
+GTK draws on the graphics chip. There is one way of drawing, and each line that has not changed is used again. A program can say that its picture is not finished; then the window waits, at most 150 milliseconds.
+
+### The budget
+
+The kernel says how much of the processor the drawing thread has used. After each picture the thread waits until this is one part in 34. A fast computer therefore draws every picture of the screen, and a slow one draws as many as it can afford. No picture waits longer than this:
+
+| Who looks | Longest wait |
+| :--- | ---: |
+| A person who has just typed | 34 ms |
+| A person who reads | 89 ms |
+| Another window is in use | 610 ms |
+
+A tab behind another one is not drawn at all. All these numbers are from the Fibonacci series, so each step is close to a power of the golden ratio.
+
+A reader wakes up for each piece that a program writes. When the program pauses between them and the window has not drawn the last one yet, the reader collects for 13 milliseconds. A program that writes without a pause is read at full speed.
+
+### Starting a program
+
+A second small program, `beonux-terminal-start`, takes the new terminal as its own and then becomes the shell. So no crate needs unsafe code.
+
+### What a program may ask
+
+| It may | It may not |
+| :--- | :--- |
+| Set the title, the folder and the colours | Read the title back |
+| Put text on the clipboard | Read the clipboard |
+| Mark a link | Open one: only a person does, with Ctrl and a click |
+| Ask for the mouse and for the whole screen | Keep them when the shell asks for the next command |
+
+Pasted text loses the signs that would end the paste early, so it cannot run by itself in a shell that knows this.
+
+## Small computers
+
+The engine and the session build for 64-bit ARM, as in a Raspberry Pi 4 or 5, and the CI runs their tests on ARM. The budget holds the share of the processor the same on a slow computer; there are only fewer pictures. **It has not been tried on a real Raspberry Pi yet.** On such a chip GTK may take another way to the graphics chip (OpenGL), which took 30 MB in place of 15 MB on the computer where this was measured.
+
+## What is missing
+
+- A file with settings, and the size of letters is not remembered.
+- Several terminals side by side in one tab. tmux does this today.
+- Pictures inside the terminal.
+- The Mac app. The engine is ready for it, the border to Swift is not written.
+- When the terminal itself is started by a script in the background, Ctrl+C does nothing in it. Linux hands this on to every program, and there is no safe way to undo it.

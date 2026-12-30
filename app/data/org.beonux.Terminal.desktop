@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Name=Terminal
+Comment=Give commands to this computer
+Comment[fr]=Donner des commandes à cet ordinateur
+Exec=beonux-terminal
+Icon=org.beonux.Terminal
+Categories=System;TerminalEmulator;
+Keywords=Command;Prompt;Shell;
+Keywords[fr]=Commande;Invite;Shell;
+StartupNotify=true
+DBusActivatable=false
+Actions=new-window;
+
+[Desktop Action new-window]
+Name=New Window
+Name[fr]=Nouvelle fenêtre
+Exec=beonux-terminal

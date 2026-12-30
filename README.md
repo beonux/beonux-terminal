@@ -1,0 +1,271 @@
+<!-- SPDX-License-Identifier: MIT OR Apache-2.0 -->
+
+<p align="center">
+  <img src="https://cloudcdn.pro/beonux-icons/v1/logos/beonux-icons.svg" alt="Beonux b logo" width="128" />
+</p>
+
+<h1 align="center">beonux-terminal</h1>
+
+<p align="center">
+  The terminal of Beonux: small, quick, and each command a block. In preparation.
+</p>
+
+<p align="center">
+  <a href="https://github.com/beonux/beonux-terminal/actions"><img src="https://img.shields.io/github/actions/workflow/status/beonux/beonux-terminal/ci.yml?style=for-the-badge&amp;logo=github" alt="Build" height="28" /></a>
+  <a href="https://github.com/beonux/beonux-terminal/tree/main"><img src="https://img.shields.io/badge/source-v0.0.1-fc8d62?style=for-the-badge&amp;logo=github" alt="Source v0.0.1" height="28" /></a>
+  <a href="DEVELOPMENT.md"><img src="https://img.shields.io/badge/docs-guide-4349C8?style=for-the-badge&amp;labelColor=555555&amp;logo=readthedocs" alt="Docs" height="28" /></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/beonux/beonux-terminal"><img src="https://img.shields.io/ossf-scorecard/github.com/beonux/beonux-terminal?style=for-the-badge&amp;label=OpenSSF%20Scorecard&amp;logo=openssf" alt="OpenSSF Scorecard" height="28" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg?style=for-the-badge" alt="License: MIT OR Apache-2.0" height="28" /></a>
+  <a href="#requirements"><img src="https://img.shields.io/badge/Rust-1.85-93450a.svg?style=for-the-badge&amp;logo=rust" alt="Rust 1.85 or later" height="28" /></a>
+</p>
+
+<p align="center">
+  <img src="https://cloudcdn.pro/beonux-shell/v1/images/demo-1200-0.0.1.webp" alt="The Beonux desktop: the launcher and the control centre open, then the colours change from dark to light." width="100%" />
+</p>
+
+---
+
+## Contents
+
+**Getting started**
+
+- [Install](#install)
+- [Requirements](#requirements)
+- [Quick Start](#quick-start)
+
+**The beonux-terminal ecosystem**
+
+- [The beonux-terminal ecosystem](#the-beonux-terminal-ecosystem)
+
+**Reference**
+
+- [Capabilities at a glance](#capabilities-at-a-glance)
+- [Ecosystem comparison](#ecosystem-comparison)
+- [Benchmarks](#benchmarks)
+- [Features](#features)
+- [Configuration](#configuration)
+- [Examples](#examples)
+
+**Operational**
+
+- [When not to use beonux-terminal](#when-not-to-use-beonux-terminal)
+- [Development](#development)
+- [Security](#security)
+- [Documentation](#documentation)
+- [Stability guarantees](#stability-guarantees)
+- [License](#license)
+
+---
+
+## Install
+
+Nothing is released yet. Until then, build it yourself. [The design](docs/DESIGN.md) says what is built and what is not.
+
+```sh
+git clone --branch feat/v0.0.1 https://github.com/beonux/beonux-terminal.git
+cd beonux-terminal
+cargo build --release --workspace
+```
+
+---
+
+## Requirements
+
+Rust 1.92 or later, Git, and GTK 4.14 or later with its development files, on Linux with Wayland. The engine and the session need no GTK and build with Rust 1.85, the version of Debian Stable.
+
+---
+
+## Quick Start
+
+```sh
+cargo build --release --workspace
+target/release/beonux-terminal
+```
+
+A window opens with your shell. To run a program in the place of the shell:
+
+```sh
+target/release/beonux-terminal -e tmux new-session
+```
+
+---
+
+## The beonux-terminal ecosystem
+
+Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, or read the [USB guide](https://github.com/beonux/beonux-core/blob/main/docs/LIVE-ISO.md) to try it on your computer.
+
+| Component | Purpose | Use case |
+| :--- | :--- | :--- |
+| [beonux.github.io](https://github.com/beonux/beonux.github.io) | The website, beonux.com. | Discover |
+| [beonux-wiki](https://github.com/beonux/beonux-wiki) | The handbook, from the first start to troubleshooting. | Discover |
+| [beonux-typography](https://github.com/beonux/beonux-typography) | How Beonux uses type, as a website in English and French. | Discover |
+| [beonux-core](https://github.com/beonux/beonux-core) | The system image, its installer and its image tests. | Install |
+| [beonux-iso](https://github.com/beonux/beonux-iso) | The earlier builder of a live USB key. Archived: beonux-core does this now. | Install |
+| [beonux-calamares](https://github.com/beonux/beonux-calamares) | The earlier graphical installer. Archived: beonux-core does this now. | Install |
+| [beonux-shell](https://github.com/beonux/beonux-shell) | The top bar, dock, launcher, control centre and lock screen. | Desktop |
+| [beonux-makiniri](https://github.com/beonux/beonux-makiniri) | The window manager of Beonux, and a Mac app with the same layout. | Desktop |
+| [beonux-settings](https://github.com/beonux/beonux-settings) | System Settings, one app for every setting. | Desktop |
+| [beonux-ai](https://github.com/beonux/beonux-ai) | The offline assistant, off until you turn it on. | Desktop |
+| [beonux-fonts](https://github.com/beonux/beonux-fonts) | Beonux Sans, its terminal cut, and fonts for other languages. | Desktop |
+| [beonux-icons](https://github.com/beonux/beonux-icons) | The icons, for light and dark. | Desktop |
+| [beonux-wallpapers](https://github.com/beonux/beonux-wallpapers) | The wallpapers, each for light and dark. | Desktop |
+| [beonux-plymouth](https://github.com/beonux/beonux-plymouth) | The picture while the computer starts. | Desktop |
+| [beonux-common](https://github.com/beonux/beonux-common) | The code that the Beonux apps share. In preparation. | Apps |
+| [beonux-preview](https://github.com/beonux/beonux-preview) | Pictures and PDF files. In preparation. | Apps |
+| [beonux-video](https://github.com/beonux/beonux-video) | Video Player. In preparation. | Apps |
+| [beonux-music](https://github.com/beonux/beonux-music) | Audio Player. In preparation. | Apps |
+| [beonux-terminal](https://github.com/beonux/beonux-terminal) | The terminal. In preparation. | Apps |
+| [beonux-qr](https://github.com/beonux/beonux-qr) | QR codes, as a Rust library. | System |
+| [beonux-passkey](https://github.com/beonux/beonux-passkey) | Passkeys kept on the computer. In preparation. | System |
+| [beonux-decisions](https://github.com/beonux/beonux-decisions) | The rules for updates and for going back, with their proofs. | System |
+| [beonux-upgrade](https://github.com/beonux/beonux-upgrade) | Updates: look for one, try it, keep it or go back. | Maintenance |
+| [beonux-recovery](https://github.com/beonux/beonux-recovery) | Tools that repair a computer that does not start. | Maintenance |
+| [beonux-press](https://github.com/beonux/beonux-press) | Pictures, artwork and facts for reviewers. | Project |
+| [beonux-i18n](https://github.com/beonux/beonux-i18n) | The words of every translation, their style rules and one check. | Project |
+| [.github](https://github.com/beonux/.github) | The page of the organisation and the rules of the community. | Project |
+
+---
+
+## Capabilities at a glance
+
+| Area | Capability | Status |
+| :--- | :--- | :--- |
+| Commands | Each command is a block with its output, result and time, in bash, zsh and fish | Tested with real shells |
+| Commands | Copy a command, its output or both, or run it again | Tested in a real window |
+| Window | Tabs, each new one in the same folder | Tested in a real window |
+| Window | A search in everything that was written | Tested in a real window |
+| Window | Mouse, touch and keyboard | Tested in a real window |
+| Window | Light and dark, English and French | Tested in a real window |
+| Programs | Full-screen programs such as btm, with the mouse and 24-bit colours | Seen in a test machine |
+| Programs | Finished pictures only, for programs that announce them (mode 2026) | Tested without a window |
+| Work | At most 5 % of one processor core with eight busy windows | Measured |
+| Computers | 64-bit ARM, as in a Raspberry Pi | The code compiles; not tried on a real one |
+
+It has no pictures inside the terminal, no terminals side by side and no file with settings yet.
+
+---
+
+## Ecosystem comparison
+
+| Project | Start here for | What you get | What you need |
+| :--- | :---: | :---: | :---: |
+| beonux-terminal | Many busy windows in little memory | Tabs and blocks | GTK 4 |
+| Kitty | Pictures and many settings | Tabs and terminals side by side | OpenGL |
+| Alacritty | A plain window | One terminal | OpenGL |
+
+See [the comparison](docs/COMPARISON.md) for more projects.
+
+---
+
+## Benchmarks
+
+| Scenario | Result | Environment |
+| :--- | ---: | :--- |
+| Eight windows, each with a busy agent | 2.7 % of one core, 29 MB | Ryzen AI 9 HX 370, 30 December 2026 |
+| One window with a busy agent | 1.8 % of one core, 16 MB | The same |
+| Read plain text, engine alone | 380 to 460 MB/s | The same |
+
+Memory is what the app has for itself alone. See [every number, and those of others](docs/BENCHMARKS.md).
+
+---
+
+## Features
+
+### Each command is a block
+
+A command, its output, its result and its time belong together. Choose a block with the keyboard, the mouse or a finger, then copy it or run it again.
+
+### Made for programs that never rest
+
+All windows share one budget for drawing. The window that you use comes first, and the others are drawn less often. A tab that you do not see is not drawn at all.
+
+### Little memory
+
+Eight windows are one process. A line of the history takes its text and a few bytes for its colours, and old pages are used again. So a program that writes for days takes no more.
+
+### Text that you can read
+
+A program that writes white on a light page, or dark on dark, still gets a contrast of at least 7 to 1. This holds for the sixteen usual colours behind the text; a colour that a program chooses exactly stays as it is.
+
+### Nothing hidden in a paste
+
+Pasted text loses the signs that could end the paste early. No program can read your clipboard, and only you open a link.
+
+---
+
+## Configuration
+
+There is no file with settings yet. Light and dark follow the desktop. These keys work in every window; Super is the same as Ctrl and Shift together for T, N, W, F, C and V.
+
+| Keys | What they do |
+| :--- | :--- |
+| Ctrl Shift T, N, W | New tab, new window, close the tab |
+| Ctrl Shift F | Find |
+| Ctrl Shift C, V | Copy, paste |
+| Ctrl Tab, Ctrl Shift Tab | Next tab, the one before |
+| Ctrl Shift ↑, ↓ | Choose the block above, below |
+| Ctrl Shift Enter | The menu of the block |
+| Ctrl Shift R | Run the block again |
+| Ctrl +, Ctrl −, Ctrl 0 | Larger, smaller, usual letters |
+| Shift Page Up, Page Down, End | Back, forward, to the end |
+
+---
+
+## Examples
+
+```rust
+use beonux_terminal::colours::Theme;
+use beonux_terminal::terminal::Terminal;
+
+fn title(written: &[u8], theme: Theme) -> String {
+    let mut terminal = Terminal::new(24, 80, 1_000, theme);
+    terminal.write(written);
+    terminal.title().to_owned()
+}
+```
+
+[A complete example](examples/blocks.rs) prints each command with its result: `cargo run --example blocks`.
+
+---
+
+## When not to use beonux-terminal
+
+Do not use it yet when you need pictures in the terminal, several terminals side by side without tmux, or settings of your own.
+
+---
+
+## Development
+
+```sh
+make test
+make coverage
+```
+
+[The guide](DEVELOPMENT.md) lists every command and what it needs.
+
+---
+
+## Security
+
+No crate here has `unsafe` code. The app uses no network. Three fuzz targets send the engine whatever comes. Report a weakness [privately](SECURITY.md).
+
+---
+
+## Documentation
+
+- [The design](docs/DESIGN.md)
+- [Benchmarks](docs/BENCHMARKS.md)
+- [How to contribute](CONTRIBUTING.md)
+- [Beonux organisation](https://github.com/beonux)
+
+---
+
+## Stability guarantees
+
+None before the first release: everything can change.
+
+---
+
+## License
+
+[MIT or Apache 2.0](LICENSE), at your choice.

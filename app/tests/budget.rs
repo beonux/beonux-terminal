@@ -1,0 +1,79 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//! The share of the processor that drawing takes, tried with a clock that is only counted.
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
+use beonux_terminal_app::budget::{thread_time, Budget, Watcher};
+use std::time::{Duration, Instant};
+
+const SECOND: Duration = Duration::from_secs(1);
+
+/// Lets windows draw for ten seconds whenever they may, each picture at this cost. Says how many
+/// pictures each made, and the share of the time that drawing took.
+fn drawn(watchers: &[Watcher], cost: Duration) -> (Vec<u32>, f64) {
+    let start = Instant::now();
+    let (mut now, mut budget) = (start, Budget::new(start));
+    let mut used = Duration::ZERO;
+    let mut last = vec![None; watchers.len()];
+    let mut counts = vec![0; watchers.len()];
+    while now < start + 10 * SECOND {
+        for (at, &watcher) in watchers.iter().enumerate() {
+            if budget.wait(now, last[at], watcher).is_zero() {
+                last[at] = Some(now);
+                now += cost;
+                used += cost;
+                budget.pay(now, used);
+                counts[at] += 1;
+            }
+        }
+        now += Duration::from_micros(500);
+    }
+    let all: u32 = counts.iter().sum();
+    (counts, (cost * all).as_secs_f64() / 10.0)
+}
+
+#[test]
+fn one_window_stays_within_its_share() {
+    for micros in [100, 600, 1200, 3000] {
+        let (_, share) = drawn(&[Watcher::Reading], Duration::from_micros(micros));
+        assert!(share < 0.0415, "{micros}: {share}");
+    }
+}
+
+#[test]
+fn eight_windows_share_one_budget() {
+    let mut watchers = [Watcher::Elsewhere; 8];
+    watchers[0] = Watcher::Reading;
+    let (counts, share) = drawn(&watchers, Duration::from_micros(600));
+    assert!(share < 0.0415, "{share}");
+    // None starves: each makes three pictures in two seconds at least.
+    assert!(counts.iter().all(|&count| count >= 15), "{counts:?}");
+}
+
+#[test]
+fn a_person_who_types_waits_34_milliseconds_at_most() {
+    // Twenty times as slow as the computer on which this was written.
+    let (counts, _) = drawn(&[Watcher::Acting], Duration::from_millis(12));
+    assert!(counts[0] >= 200, "{counts:?}");
+}
+
+#[test]
+fn the_first_picture_after_a_rest_comes_at_once() {
+    let start = Instant::now();
+    let mut budget = Budget::new(start);
+    budget.pay(start, SECOND);
+    let later = start + SECOND;
+    assert_eq!(
+        budget.wait(later, Some(start), Watcher::Elsewhere),
+        Duration::ZERO
+    );
+    assert_eq!(budget.wait(start, None, Watcher::Elsewhere), Duration::ZERO);
+}
+
+#[test]
+fn the_time_of_a_thread_goes_on_while_it_works() {
+    let before = thread_time().unwrap();
+    let start = Instant::now();
+    while start.elapsed() < Duration::from_millis(30) {}
+    assert!(thread_time().unwrap() > before);
+}
