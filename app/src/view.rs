@@ -6,6 +6,7 @@
 
 mod blocks;
 mod cursor;
+mod ending;
 mod frame;
 pub mod glyphs;
 mod hand;
@@ -280,7 +281,12 @@ impl View {
         self.with(|state| {
             state.palette = palette;
             if let Some(session) = &state.session {
-                session.terminal().set_theme(palette.theme);
+                let mut terminal = session.terminal();
+                terminal.set_theme(palette.theme);
+                // A program may have asked to hear of it.
+                let news = terminal.take_answers();
+                drop(terminal);
+                session.write(news);
             }
             state.forget();
         });

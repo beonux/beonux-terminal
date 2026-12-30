@@ -256,8 +256,11 @@ pub fn run(words: Vec<OsString>) -> glib::ExitCode {
         let Ok(options) = options::read(line.arguments().into_iter().skip(1)) else {
             return glib::ExitCode::from(2);
         };
-        let command = program.command(options, line.cwd());
-        program.open(app, command);
+        let is_held = options.is_held;
+        let window = program.open(app, program.command(options, line.cwd()));
+        if is_held {
+            window.tab().inspect(|tab| tab.view.hold());
+        }
         glib::ExitCode::SUCCESS
     });
     app.run_with_args_os(&words)

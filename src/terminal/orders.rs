@@ -2,6 +2,7 @@
 //! Escape and control sequences.
 
 use super::{Shape, State};
+use crate::colours::{contrast, Name};
 use crate::reader::Sequence;
 use crate::screen::Part;
 
@@ -178,6 +179,7 @@ impl State {
                 self.answer(&format!("\x1b[?{flags}u"));
             }
             b'J' => self.erase_in_screen(sequence.numbers()[0]),
+            b'n' if sequence.numbers()[0] == 996 => self.answer_theme(),
             _ => {}
         }
     }
@@ -234,6 +236,21 @@ impl State {
             };
             self.answer(&format!("\x1b[{mode};{state}$y"));
         }
+    }
+
+    /// Whether the page is dark, as contrast sees it.
+    pub(super) fn is_dark(&self) -> bool {
+        let ground = self.colours.named(Name::Ground);
+        contrast(ground, [255; 3]) > contrast(ground, [0; 3])
+    }
+
+    /// 1 for a dark theme and 2 for a light one.
+    pub(super) fn answer_theme(&mut self) {
+        self.answer(if self.is_dark() {
+            "\x1b[?997;1n"
+        } else {
+            "\x1b[?997;2n"
+        });
     }
 
     fn answer_status(&mut self, question: u16) {

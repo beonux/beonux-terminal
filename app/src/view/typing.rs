@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Keys and input methods.
 
-use beonux_terminal::keys::{bytes, pasted};
+use beonux_terminal::keys::{bytes, pasted, Key};
 use beonux_terminal::layout::Position;
 use gtk::glib::Propagation;
 use gtk::prelude::*;
@@ -74,7 +74,7 @@ fn connect_focus(view: &View, method: &gtk::IMMulticontext) {
 }
 
 /// Beonux sends Super with these letters as Control and Shift: all, save, cut and undo. They mean
-/// nothing to a shell, which would take them for Control alone.
+/// something to an editor, but a shell would take them for Control alone.
 fn is_kept(key: gdk::Key, state: gdk::ModifierType) -> bool {
     let both = gdk::ModifierType::CONTROL_MASK | gdk::ModifierType::SHIFT_MASK;
     let letter = key.to_unicode().map(|letter| letter.to_ascii_lowercase());
@@ -116,6 +116,19 @@ impl View {
         });
     }
 
+    /// Lets the input method read a key that writes text. Whether it took the key.
+    fn is_for_method(&self, event: Option<gdk::Event>, own: Option<Key>) -> bool {
+        // An accent that waits for its letter has the next key, whatever it is.
+        let is_unfinished = self.with(|state| !state.unfinished.is_empty()) == Some(true);
+        if own.is_some() && !is_unfinished {
+            return false;
+        }
+        let method = &self.imp().method;
+        let cursor = self.with(|state| state.cursor).flatten();
+        cursor.inspect(|cursor| method.set_cursor_location(cursor));
+        event.is_some_and(|event| method.filter_keypress(event))
+    }
+
     /// Does what a key asks. `event` is what an input method reads.
     pub fn press(
         &self,
@@ -123,20 +136,12 @@ impl View {
         key: gdk::Key,
         state: gdk::ModifierType,
     ) -> Propagation {
-        if is_kept(key, state) {
+        if self.ends_with(key) || (is_kept(key, state) && !self.has_editor()) {
             return Propagation::Stop;
         }
-        let method = &self.imp().method;
         let own = input::key(key, state);
-        // An accent that waits for its letter has the next key, whatever it is.
-        let is_unfinished = self.with(|state| !state.unfinished.is_empty()) == Some(true);
-        if own.is_none() || is_unfinished {
-            let cursor = self.with(|state| state.cursor).flatten();
-            cursor.inspect(|cursor| method.set_cursor_location(cursor));
-            let is_taken = event.is_some_and(|event| method.filter_keypress(event));
-            if is_taken {
-                return Propagation::Stop;
-            }
+        if self.is_for_method(event, own) {
+            return Propagation::Stop;
         }
         let Some(own) = own else {
             return Propagation::Proceed;

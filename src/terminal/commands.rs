@@ -34,7 +34,16 @@ impl State {
             }
             "52" => self.copy(rest),
             "133" => self.obey_mark(rest),
+            "1337" => self.set_variable(rest),
             _ => self.reset_colours(number, rest),
+        }
+    }
+
+    /// `SetUserVar=NAME=VALUE`, with the value in base64. One name means something to us.
+    fn set_variable(&mut self, rest: &str) {
+        if let Some(value) = rest.strip_prefix("SetUserVar=beonux_editor=") {
+            let value = base64::decoded(value.as_bytes());
+            self.modes.has_editor = value.is_some_and(|value| !value.is_empty());
         }
     }
 

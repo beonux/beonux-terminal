@@ -17,6 +17,7 @@ use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use gtk::{gdk, glib};
 
+use super::ending::Hold;
 use super::glyphs::Fonts;
 use super::paint::Drawn;
 use super::Notice;
@@ -38,6 +39,7 @@ pub struct Imp {
     pub is_waiting: Cell<bool>,
     /// The program has written something that no picture shows yet.
     pub is_late: Cell<bool>,
+    pub hold: Cell<Hold>,
     pub method: gtk::IMMulticontext,
 }
 

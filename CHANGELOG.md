@@ -11,4 +11,7 @@ All notable changes to this project will be documented in this file.
 - Keep every text readable: at least 7 to 1 in contrast, whatever colours a program chooses from the usual ones.
 - Hold the work of all windows together below 5 percent of one processor core. Windows in the background are drawn less often.
 - Read a file with settings, `~/.config/beonux-terminal/settings`, and take each change at once: letters, font, lines and theme.
+- Keep the window open after its program has ended with `--hold`, until a key is pressed.
+- Tell a program when the theme changes between light and dark, if it asks (mode 2031).
+- Give Control and Shift with A, C, F, S, V, X and Z to an editor that sets the variable `beonux_editor`.
 - Keep each line of the history in less memory: its colours take a third of the room.

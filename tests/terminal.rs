@@ -5,6 +5,7 @@
 
 mod support;
 
+use beonux_terminal::colours::Theme;
 use beonux_terminal::style::Style;
 use beonux_terminal::terminal::{Event, Mouse, Shape};
 use support::{after, answer, rows};
@@ -256,4 +257,34 @@ fn the_same_title_twice_is_told_once() {
     assert_eq!(terminal.take_events(), [Event::Title]);
     terminal.write(b"\x1b]2;name\x07");
     assert!(terminal.take_events().is_empty());
+}
+
+#[test]
+fn a_program_hears_of_another_theme_if_it_asks() {
+    let light = Theme {
+        ground: [250; 3],
+        ..support::THEME
+    };
+    let mut terminal = after(2, 5, "");
+    terminal.set_theme(light);
+    assert_eq!(terminal.take_answers(), b"");
+    terminal.write(b"\x1b[?996n\x1b[?2031h\x1b[?2031$p");
+    assert_eq!(terminal.take_answers(), b"\x1b[?997;2n\x1b[?2031;1$y");
+    terminal.set_theme(support::THEME);
+    terminal.set_theme(support::THEME);
+    assert_eq!(terminal.take_answers(), b"\x1b[?997;1n");
+}
+
+#[test]
+fn an_editor_says_that_it_wants_the_letters_for_itself() {
+    let has_editor = |text: &str| after(2, 5, text).modes().has_editor;
+    let on = "\x1b]1337;SetUserVar=beonux_editor=MQ==\x07";
+    assert!(has_editor(on));
+    assert!(!has_editor(&format!(
+        "{on}\x1b]1337;SetUserVar=beonux_editor=\x07"
+    )));
+    assert!(!has_editor(&format!("{on}\x1b]133;A\x07")));
+    assert!(!has_editor(
+        "\x1b]1337;SetUserVar=other=MQ==\x07\x1b]1337;SetUserVar=beonux_editor=!\x07"
+    ));
 }

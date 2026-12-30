@@ -177,7 +177,11 @@ impl Terminal {
 
     /// Takes the colours of another theme.
     pub fn set_theme(&mut self, theme: Theme) {
+        let was_dark = self.state.is_dark();
         self.state.colours.set_theme(theme);
+        if self.state.modes.tells_theme && self.state.is_dark() != was_dark {
+            self.state.answer_theme();
+        }
     }
 
     /// The commands of this session.

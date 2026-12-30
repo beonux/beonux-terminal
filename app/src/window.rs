@@ -26,11 +26,23 @@ type ForPlace<'w> = dyn Fn(&Rc<Window>, usize) + 'w;
 
 /// What a tab does on request.
 const FOR_TABS: [(&str, ForTab); 11] = [
-    ("find", Tab::find),
-    ("copy", |tab| tab.view.copy()),
+    ("find", |tab| {
+        if !tab.view.passes(gtk::gdk::Key::F) {
+            tab.find();
+        }
+    }),
+    ("copy", |tab| {
+        if !tab.view.passes(gtk::gdk::Key::C) {
+            tab.view.copy();
+        }
+    }),
     ("copy-command", |tab| tab.view.copy_command()),
     ("run-again", |tab| tab.view.run_again()),
-    ("paste", |tab| tab.view.paste(false)),
+    ("paste", |tab| {
+        if !tab.view.passes(gtk::gdk::Key::V) {
+            tab.view.paste(false);
+        }
+    }),
     ("block-above", |tab| tab.view.choose_next(true)),
     ("block-below", |tab| tab.view.choose_next(false)),
     ("block-menu", Tab::open_menu),
@@ -183,7 +195,16 @@ impl Window {
             Notice::Bell => {
                 WidgetExt::display(&self.window).beep();
             }
-            Notice::Ended => self.close(at),
+            Notice::Ended => {
+                let stays = self
+                    .tabs
+                    .borrow()
+                    .get(at)
+                    .is_some_and(|tab| tab.view.stays());
+                if !stays {
+                    self.close(at);
+                }
+            }
             Notice::Failed(error) => self.say_failure(at, &error),
             Notice::Chosen(_) => {}
         }

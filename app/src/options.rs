@@ -12,6 +12,7 @@ pub const HELP: &str = "\
 Usage: beonux-terminal [OPTIONS] [-e PROGRAM [WORDS...]]
 
   -e PROGRAM [WORDS...]    run this program in the place of the shell
+  --hold                   keep the window after the program has ended, until a key is pressed
   --directory FOLDER       start in this folder
   --class NAME             the name of the window for the desktop
   --version                say the version
@@ -27,6 +28,8 @@ pub struct Options {
     pub folder: Option<PathBuf>,
     /// The name of the window for the desktop, if it is another one.
     pub class: Option<String>,
+    /// Whether the window stays after the program has ended, until a key is pressed.
+    pub is_held: bool,
     /// A text to print in the place of a window.
     pub says: Option<String>,
 }
@@ -65,6 +68,7 @@ fn read_word(
         "--version" => {
             options.says = Some(format!("beonux-terminal {}\n", env!("CARGO_PKG_VERSION")));
         }
+        "--hold" => options.is_held = true,
         "--help" | "-h" => options.says = Some(HELP.to_owned()),
         "--directory" | "--working-directory" | "--class" | "--app-id" => {
             let value = value.or_else(|| words.next()).ok_or(name)?;

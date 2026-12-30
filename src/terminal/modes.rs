@@ -37,6 +37,11 @@ pub struct Modes {
     pub frames_paste: bool,
     /// Whether the program is in the middle of a picture that should not be shown yet.
     pub is_drawing: bool,
+    /// Whether the program wants to know when the theme changes between light and dark.
+    pub tells_theme: bool,
+    /// Whether the program is an editor that wants the letters with Control and Shift for itself.
+    /// It says so with the variable `beonux_editor`.
+    pub has_editor: bool,
     /// Whether a line feed also goes to the first column.
     pub returns_on_feed: bool,
     /// The flags of the keyboard protocol, for the main and the alternate screen.
@@ -55,6 +60,8 @@ impl Default for Modes {
             reports_focus: false,
             frames_paste: false,
             is_drawing: false,
+            tells_theme: false,
+            has_editor: false,
             returns_on_feed: false,
             keyboards: Default::default(),
             other_keys: 0,
@@ -70,6 +77,7 @@ impl Modes {
         self.reports_focus = false;
         self.shows_cursor = true;
         self.is_drawing = false;
+        self.has_editor = false;
     }
 
     /// The flags of the Kitty keyboard protocol on this screen.
@@ -135,6 +143,7 @@ impl State {
             1004 => self.modes.reports_focus = is_on,
             2004 => self.modes.frames_paste = is_on,
             2026 => self.modes.is_drawing = is_on,
+            2031 => self.modes.tells_theme = is_on,
             _ => self.set_mouse_mode(mode, is_on),
         }
     }
@@ -219,6 +228,7 @@ impl State {
             47 | 1047 | 1049 => self.alternate.is_some(),
             2004 => self.modes.frames_paste,
             2026 => self.modes.is_drawing,
+            2031 => self.modes.tells_theme,
             _ => return 0,
         };
         2 - u8::from(is_on)

@@ -62,6 +62,8 @@ When the window gets narrower or wider, long lines are broken anew, and the curs
 
 The shell marks where its question, the command and the output begin, with the marks known as OSC 133. zsh and bash learn them when they start, and the files of the person are read as always. A block is a command with its output, its result and its time. fish and Nushell mark them themselves. A shell without marks, such as PowerShell or plain sh, works too, only without blocks. A test lives through a day in zsh, bash and fish: it corrects, completes, searches, stops, pastes, resizes, opens a full-screen program and leaves.
 
+Beonux sends Super with A, C, F, S, V, X and Z to a terminal as Control and Shift with that letter. At a prompt C copies, V pastes, F searches, and the others do nothing. An editor gets all seven while it has set the user variable `beonux_editor` (OSC 1337, `SetUserVar`) to a value. An empty value or the next prompt ends that.
+
 ### Drawing
 
 GTK draws on the graphics chip. There is one way of drawing, and each line that has not changed is used again. A program can say that its picture is not finished; then the window waits, at most 150 milliseconds.

@@ -197,6 +197,35 @@ pub fn changes_the_size_of_letters() {
     stage.wait("more columns", |stage| columns(stage) > before);
 }
 
+pub fn waits_after_the_end() {
+    let stage = Stage::new("held", "$ ");
+    stage.view().hold();
+    stage.view().write(b"echo last words; exit\r".to_vec());
+    stage.wait("the last line", |stage| {
+        stage.text().contains("Press a key to close.")
+    });
+    assert!(stage.text().contains("\nlast words\n"), "{}", stage.text());
+    press(&stage.view(), Key::Shift_L, NONE);
+    assert!(stage.window.tab().is_some());
+    press(&stage.view(), Key::space, NONE);
+    stage.wait("the end", |stage| stage.window.tab().is_none());
+}
+
+pub fn gives_letters_to_an_editor() {
+    let stage = Stage::new("editor", "$ ");
+    let show = "stty raw -echo; printf '\\033]1337;SetUserVar=beonux_editor=MQ==\\007ready'; head -c 4 | od -An -c; stty sane\r";
+    stage.view().write(show.as_bytes().to_vec());
+    stage.wait("the editor", |stage| stage.text().contains("\nready"));
+    let both = ModifierType::CONTROL_MASK | ModifierType::SHIFT_MASK;
+    act(&stage, "copy");
+    act(&stage, "find");
+    press(&stage.view(), Key::A, both);
+    press(&stage.view(), Key::S, both);
+    stage.wait("four letters", |stage| {
+        stage.text().contains("003 006 001 023")
+    });
+}
+
 pub fn reads_its_file_again() {
     // Never the file of a person: only a hidden screen has a folder of its own for it.
     assert!(

@@ -12,7 +12,7 @@ mod looks;
 #[path = "support/stage.rs"]
 mod stage;
 
-const TRIES: [(&str, fn()); 16] = [
+const TRIES: [(&str, fn()); 18] = [
     (
         "a prompt that moves is still tapped",
         acts::taps_while_the_window_changes,
@@ -40,6 +40,11 @@ const TRIES: [(&str, fn()); 16] = [
         acts::asks_before_it_stops_a_command,
     ),
     ("letters grow and shrink", acts::changes_the_size_of_letters),
+    ("a held window waits for a key", acts::waits_after_the_end),
+    (
+        "an editor has its letters",
+        acts::gives_letters_to_an_editor,
+    ),
     ("a changed file counts at once", acts::reads_its_file_again),
     (
         "only the prompt opens the keyboard",
