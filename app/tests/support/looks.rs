@@ -69,31 +69,30 @@ pub fn as_drawn() {
     stage.shoot("tabs");
 }
 
-/// How dark the upper and the lower line of the first D on the screen are, in its middle.
-fn lines_of_a_letter(stage: &Stage) -> Vec<u32> {
+/// How light the pixels of one column of the page are, from the top.
+fn column(stage: &Stage, at: usize) -> Vec<u8> {
     stage.settle();
     let view = stage.view();
-    let (width, height) = (view.width() as usize, view.height() as usize);
+    let (width, height) = (view.width(), view.height());
     let snapshot = gtk::Snapshot::new();
-    gtk::WidgetPaintable::new(Some(&view)).snapshot(&snapshot, width as f64, height as f64);
-    let renderer = stage.window.window.renderer().unwrap();
+    gtk::WidgetPaintable::new(Some(&view)).snapshot(&snapshot, width.into(), height.into());
     let whole = gtk::graphene::Rect::new(0.0, 0.0, width as f32, height as f32);
+    let renderer = stage.window.window.renderer().unwrap();
     let texture = renderer.render_texture(snapshot.to_node().unwrap(), Some(&whole));
-    let mut bytes = vec![0; width * height * 4];
-    texture.download(&mut bytes, width * 4);
-    let column = 21 + 7;
-    let green = |row: usize| u32::from(bytes[(row * width + column) * 4 + 1]);
-    let ground = green(0);
-    let mut lines = vec![0];
-    for row in 0..height {
-        match ground.abs_diff(green(row)) {
-            0..=5 if lines.last() == Some(&0) => {}
-            0..=5 => lines.push(0),
-            dark => *lines.last_mut().unwrap() += dark,
-        }
-    }
-    lines.retain(|dark| *dark > 0);
-    lines
+    let line = width as usize * 4;
+    let mut bytes = vec![0; line * height as usize];
+    texture.download(&mut bytes, line);
+    bytes.chunks(line).map(|row| row[at * 4 + 1]).collect()
+}
+
+/// How dark each line is that crosses this column.
+fn lines(column: &[u8]) -> Vec<u32> {
+    let darkness = |light: &u8| u32::from(column[0].abs_diff(*light));
+    column
+        .split(|light| darkness(light) <= 5)
+        .map(|line| line.iter().map(darkness).sum())
+        .filter(|dark| *dark > 0)
+        .collect()
 }
 
 /// GTK cut off the upper row of those that hinting makes taller, such as a D of 26 pixels.
@@ -104,7 +103,8 @@ pub fn shows_large_letters_whole() {
         gtk::prelude::ActionGroupExt::activate_action(&stage.window.window, "larger", None);
     }
     stage.run("clear; printf '\\033[?25lD\\n'");
-    let lines = lines_of_a_letter(&stage);
+    // The middle of the first letter.
+    let lines = lines(&column(&stage, 21 + 7));
     let [upper, lower] = lines[..2] else {
         panic!("{lines:?}");
     };
