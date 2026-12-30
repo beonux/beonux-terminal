@@ -12,6 +12,8 @@ publish = false
 
 [lib]
 crate-type = ["rlib", "staticlib"]
+# It has no tests inside. An empty run of them would count every function for C twice.
+test = false
 
 [dependencies]
 beonux-terminal = { path = ".." }

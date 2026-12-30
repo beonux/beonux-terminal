@@ -13,6 +13,7 @@ publish = false
 [[bin]]
 name = "beonux-terminal-start"
 path = "src/main.rs"
+test = false
 
 [dependencies]
 # Safe calls for the terminal line, which the standard library does not have.
