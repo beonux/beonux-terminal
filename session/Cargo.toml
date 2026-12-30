@@ -31,4 +31,4 @@ missing_docs = "warn"
 all = { level = "deny", priority = -1 }
 
 [dev-dependencies]
-beonux-terminal = { path = ".." }
+beonux-terminal = { path = "..", version = "0.0.1" }

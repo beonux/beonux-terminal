@@ -16,7 +16,7 @@ crate-type = ["rlib", "staticlib"]
 test = false
 
 [dependencies]
-beonux-terminal = { path = ".." }
+beonux-terminal = { path = "..", version = "0.0.1" }
 
 # The only crate that may use unsafe code: a call from C cannot be checked by Rust. Each piece says
 # why it is sound.
