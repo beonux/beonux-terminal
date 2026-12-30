@@ -37,9 +37,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       # The tests start the real shells; fish 4 marks its commands itself.
       - name: Shells
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends bash fish shellcheck zsh
+        run: scripts/install_packages.sh bash fish shellcheck zsh
       - run: cargo install --locked rust-code-analysis-cli --version =0.0.25
       - run: cargo install --locked cargo-deny --version =0.22.3
       - run: make test
@@ -58,9 +56,7 @@ jobs:
           components: llvm-tools
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Shells
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends bash fish zsh
+        run: scripts/install_packages.sh bash fish zsh
       - run: cargo install --locked cargo-llvm-cov --version =0.9.4
       - run: make coverage
 
@@ -82,10 +78,7 @@ jobs:
           components: clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: GTK, a hidden screen and shells
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends \
-            bash dbus-daemon fish fonts-dejavu-core libgtk-4-dev mesa-vulkan-drivers mutter zsh
+        run: scripts/install_packages.sh bash dbus-daemon fish fonts-dejavu-core libgtk-4-dev mesa-vulkan-drivers mutter zsh
       - run: make window
       - run: make verify-install
       - name: Rust 1.92.0, the oldest that the window promises
