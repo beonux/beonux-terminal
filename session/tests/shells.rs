@@ -53,6 +53,18 @@ fn bash_marks_its_commands() {
 }
 
 #[test]
+fn a_restricted_bash_marks_its_commands_and_stays_restricted() {
+    let files = [(".bashrc", "PS1='own> '\n")];
+    let mut session = Session::start("rbash", "/usr/bin/rbash", &files);
+    let block = session.run("echo one two");
+    assert_eq!(block.command, "echo one two");
+    assert_eq!(Session::exit(&block), Some(0));
+    let block = session.run("cd /");
+    assert_eq!(Session::exit(&block), Some(1), "{}", session.text());
+    assert!(session.text().contains("own> "));
+}
+
+#[test]
 fn fish_marks_its_commands_itself() {
     Session::start("fish", "/usr/bin/fish", &[]).check();
 }

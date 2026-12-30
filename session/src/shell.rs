@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Which program to start, and how it is made to mark its prompts.
 //!
-//! fish marks them itself since 4.0, and so does Nushell. zsh and bash read a small file of ours first, which then
-//! reads the files of the person as always. Any other program starts as it is, without blocks.
+//! fish marks them itself since 4.0, and so does Nushell. zsh and bash read a
+//! small file of ours first, which then reads the files of the person as always. Any other program starts as it is, without blocks.
 
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
@@ -30,7 +30,7 @@ pub fn command(shell: &Path, files: &Path, own: Option<&OsStr>) -> Command {
             };
             command.env("ZDOTDIR", files.join("zsh"));
         }
-        Some("bash") if files.join("bashrc").is_file() => {
+        Some("bash" | "rbash") if files.join("bashrc").is_file() => {
             command.arg("--rcfile").arg(files.join("bashrc"));
         }
         _ => {}

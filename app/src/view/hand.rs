@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! The mouse, a touchpad and fingers.
+//! The mouse and a touchpad.
 
 use beonux_terminal::keys::{bytes, held, Key};
 use beonux_terminal::layout::Position;
@@ -11,7 +11,7 @@ use gtk::prelude::*;
 use gtk::{gdk, gio};
 
 use super::state::SIDE;
-use super::View;
+use super::{finger, View};
 use crate::input::holding;
 
 /// How many lines one notch of a wheel moves.
@@ -21,7 +21,7 @@ pub fn connect(view: &View) {
     let click = connect_click(view);
     connect_movement(view);
     connect_wheel(view);
-    connect_finger(view, &click);
+    finger::connect(view, &click);
 }
 
 fn button(number: u32) -> Option<Button> {
@@ -60,8 +60,13 @@ fn connect_click(view: &View) -> gtk::GestureClick {
     let weak = view.downgrade();
     click.connect_released(move |click, _, x, y| {
         let Some(view) = weak.upgrade() else { return };
-        let keys = holding(click.current_event_state());
-        view.button_up(button(click.current_button()), (x, y), keys);
+        if is_finger(click) {
+            view.finger_up((x, y));
+            view.ask_for_keyboard((x, y), click.current_event());
+        } else {
+            let keys = holding(click.current_event_state());
+            view.button_up(button(click.current_button()), (x, y), keys);
+        }
     });
     view.add_controller(click.clone());
     click
@@ -103,24 +108,9 @@ fn connect_wheel(view: &View) {
     view.add_controller(wheel);
 }
 
-/// A finger that moves scrolls.
-fn connect_finger(view: &View, click: &gtk::GestureClick) {
-    let drag = gtk::GestureDrag::builder().touch_only(true).build();
-    let last = std::rc::Rc::new(std::cell::Cell::new(0.0));
-    let own = last.clone();
-    drag.connect_drag_begin(move |_, _, _| own.set(0.0));
-    let weak = view.downgrade();
-    drag.connect_drag_update(move |_, _, y| {
-        let by = y - last.replace(y);
-        weak.upgrade().inspect(|view| view.turn(by, 0));
-    });
-    view.add_controller(drag.clone());
-    drag.group_with(click);
-}
-
 impl View {
     /// The line and column at this point, and its row on the screen of the program.
-    fn place_at(&self, (x, y): (f64, f64)) -> Option<(Place, usize)> {
+    pub(super) fn place_at(&self, (x, y): (f64, f64)) -> Option<(Place, usize)> {
         self.with(|state| {
             let fonts = state.fonts.as_ref()?;
             let column = ((x - SIDE) / f64::from(fonts.width)).max(0.0) as usize;
@@ -173,12 +163,12 @@ impl View {
     }
 
     /// Whether the program has the mouse. Shift keeps it for the person.
-    fn is_theirs(&self, keys: u8) -> bool {
+    pub(super) fn is_theirs(&self, keys: u8) -> bool {
         let wants = self.with_terminal(|terminal| terminal.modes().mouse != Mouse::Nothing);
         keys & held::SHIFT == 0 && wants == Some(true)
     }
 
-    fn report(&self, deed: Deed, point: (f64, f64), keys: u8) {
+    pub(super) fn report(&self, deed: Deed, point: (f64, f64), keys: u8) {
         let Some(((_, column), row)) = self.place_at(point) else {
             return;
         };
@@ -187,15 +177,6 @@ impl View {
         if let Some(bytes) = bytes.flatten() {
             self.write(bytes);
         }
-    }
-
-    /// A finger goes down at this point. What it means does not change when the window does.
-    pub fn finger_down(&self, point: (f64, f64)) {
-        let place = self.place_at(point).map(|(place, _)| place);
-        self.with(|state| {
-            state.pressed = place;
-            state.selection = None;
-        });
     }
 
     /// A button goes down at this point, for the first, second or third time in a row.
@@ -239,6 +220,11 @@ impl View {
         if button != Some(Button::Left) {
             return;
         }
+        self.mark_to(point);
+    }
+
+    /// Marks from where the marking began up to this point.
+    pub(super) fn mark_to(&self, point: (f64, f64)) {
         let Some((place, _)) = self.place_at(point) else {
             return;
         };
@@ -277,7 +263,7 @@ impl View {
     }
 
     /// Puts marked text where the middle button pastes from. Says whether there is any.
-    fn keep_marked(&self) -> bool {
+    pub(super) fn keep_marked(&self) -> bool {
         let marked = self.with(|state| {
             state.pointer = None;
             let terminal = state.session.as_ref()?.terminal();

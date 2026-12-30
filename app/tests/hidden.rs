@@ -12,7 +12,7 @@ mod looks;
 #[path = "support/stage.rs"]
 mod stage;
 
-const TRIES: [(&str, fn()); 20] = [
+const TRIES: [(&str, fn()); 22] = [
     (
         "a prompt that moves is still tapped",
         acts::taps_while_the_window_changes,
@@ -55,6 +55,8 @@ const TRIES: [(&str, fn()); 20] = [
         "only the prompt opens the keyboard",
         acts::knows_what_a_finger_means,
     ),
+    ("a finger that rests marks", acts::marks_with_a_finger),
+    ("a finger reaches a program", acts::taps_in_a_program),
     (
         "the keyboard returns after a menu",
         acts::types_on_after_a_menu,

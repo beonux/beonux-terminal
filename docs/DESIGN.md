@@ -13,7 +13,7 @@ This page says what is built, and at its end what is not.
 3. What a program writes can never run a command, read a file or read the clipboard.
 4. Nothing that a person typed or saw is lost when the window changes its size.
 5. Text has a contrast of at least 7 to 1 on the page, in light and in dark.
-6. Everything works by mouse, by touch and by keyboard. Each control is at least 44 by 44 pixels.
+6. Everything works by mouse, by touch and by keyboard. Each control is at least 44 by 44 pixels. A finger that moves scrolls, one that taps old output chooses its block, and one that rests on a word marks it and takes more while it moves on.
 7. The app sends nothing to the internet.
 
 ## How it is built
@@ -60,7 +60,7 @@ When the window gets narrower or wider, long lines are broken anew, and the curs
 
 ### The commands
 
-The shell marks where its question, the command and the output begin, with the marks known as OSC 133. zsh and bash learn them when they start, and the files of the person are read as always. A block is a command with its output, its result and its time. fish and Nushell mark them themselves. A shell without marks, such as PowerShell or plain sh, works too, only without blocks. A test lives through a day in zsh, bash and fish: it corrects, completes, searches, stops, pastes, resizes, opens a full-screen program and leaves.
+The shell marks where its question, the command and the output begin, with the marks known as OSC 133. zsh and bash learn them when they start, and the files of the person are read as always. A block is a command with its output, its result and its time. fish and Nushell mark them themselves. A restricted bash (rbash) is served like bash. A shell without marks, such as sh, dash, ksh, mksh, tcsh, csh, ash, Xonsh, Elvish or PowerShell, works too, only without blocks. A program that is killed cannot put the line back as it was; zsh and bash repair it before the next prompt. A test lives through a day in zsh, bash and fish: it corrects, completes, searches, stops, pastes, resizes, opens a full-screen program and leaves.
 
 Beonux sends Super with A, C, F, S, V, X and Z to a terminal as Control and Shift with that letter. At a prompt C copies, V pastes, F searches, and the others do nothing. An editor gets all seven while it has set the user variable `beonux_editor` (OSC 1337, `SetUserVar`) to a value. An empty value or the next prompt ends that.
 
@@ -84,7 +84,7 @@ A reader wakes up for each piece that a program writes. When the program pauses 
 
 ### Starting a program
 
-A second small program, `beonux-terminal-start`, takes the new terminal as its own and then becomes the shell. So no crate needs unsafe code.
+A second small program, `beonux-terminal-start`, takes the new terminal as its own and then becomes the shell. So neither the engine, the session nor the window needs unsafe code.
 
 ### What a program may ask
 
@@ -110,5 +110,5 @@ The engine and the session build for 64-bit ARM, as in a Raspberry Pi 4 or 5, an
 - Shortcuts of one's own. A size of letters chosen with a key is not remembered; the file with settings has the usual one.
 - Several terminals side by side in one tab. tmux does this today.
 - Pictures inside the terminal.
-- The Mac app. The engine is ready for it, the border to Swift is not written.
+- The Mac app. The engine and its border to C and Swift (`border/`, with `beonux_terminal.h`) are ready; the app itself is not written, and nothing here has run on a Mac yet.
 - When the terminal itself is started by a script in the background, Ctrl+C does nothing in it. Linux hands this on to every program, and there is no safe way to undo it.

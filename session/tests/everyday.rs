@@ -193,6 +193,15 @@ fn stops_and_goes_on(person: &mut Person) {
     assert_eq!(person.exit(), Some(130));
 }
 
+/// A program that is killed cannot put the line back as it was.
+fn stays_whole_after_an_untidy_program(person: &mut Person) {
+    // By another name, as a person who writes `stty` themselves wants to change the line.
+    person.says("cp \"$(command -v stty)\" ./untidy");
+    person.says("sh -c './untidy raw -echo; exit 137'");
+    assert_eq!(person.exit(), Some(137));
+    assert_eq!(person.says("printf 'one\\ntwo\\n'"), "one\ntwo");
+}
+
 fn pastes_two_lines(person: &mut Person) {
     let bytes = keys::pasted("echo one\necho two", person.0.terminal.modes());
     let number = person.last_ended();
@@ -252,11 +261,12 @@ type Act = fn(&mut Person);
 
 fn a_day(name: &str, program: &str) {
     let mut person = Person::at(name, program);
-    let acts: [(&str, Act); 8] = [
+    let acts: [(&str, Act); 9] = [
         ("writes and corrects", writes_and_corrects),
         ("completes a name", completes_a_name),
         ("finds older commands", finds_older_commands),
         ("stops and goes on", stops_and_goes_on),
+        ("stays whole", stays_whole_after_an_untidy_program),
         ("pastes two lines", pastes_two_lines),
         ("changes the window", changes_the_window),
         ("opens a whole window", opens_a_whole_window),

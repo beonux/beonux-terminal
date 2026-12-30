@@ -50,6 +50,9 @@ if [[ -o interactive && -z "${_beonux_marks-}" ]]; then
     emulate -L zsh
     local REPLY
     _beonux_ran=1
+    # A program that is killed leaves the line as it had set it, and every later prompt would be
+    # torn. So zsh puts its own back, except after a command that is there to change the line.
+    if [[ "$1" == *stty* ]]; then ttyctl -u; else ttyctl -f; fi
     _beonux_encode "$1"
     print -rn -- $'\e]133;C;cmdline_url='"$REPLY"$'\a'
   }

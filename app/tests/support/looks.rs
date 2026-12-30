@@ -117,8 +117,9 @@ pub fn keeps_tabs_whole_in_a_narrow_window() {
     let stage = Stage::new("narrow", "$ ");
     let tab = stage.window.tab().unwrap();
     assert_eq!(tab.head.width(), 144);
-    stage.window.window.set_default_size(377, 377);
+    // A busy desktop may forget the first wish.
     stage.wait("a narrow window", |stage| {
+        stage.window.window.set_default_size(377, 377);
         stage.window.window.width() == 377
     });
     stage.settle();

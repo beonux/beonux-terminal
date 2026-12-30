@@ -7,6 +7,7 @@
 mod blocks;
 mod cursor;
 mod ending;
+mod finger;
 mod frame;
 pub mod glyphs;
 mod hand;

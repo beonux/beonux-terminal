@@ -20,6 +20,10 @@ _beonux_before() {
     printf '\e]133;D;%s\a' "$exit_code"
   fi
   _beonux_ran=0
+  # A program that was killed has left the line as it had set it, and all output would be torn.
+  if ((exit_code > 128)); then
+    stty opost onlcr icrnl icanon isig iexten echo 2>/dev/null
+  fi
   folder="${PWD//[[:cntrl:]]/?}"
   printf '\e]7;file://%s%s\a' "$HOSTNAME" "${folder//%/%25}"
   return "$exit_code"

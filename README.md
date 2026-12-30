@@ -130,7 +130,7 @@ Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, 
 
 | Area | Capability | Status |
 | :--- | :--- | :--- |
-| Commands | Each command is a block with its output, result and time, in bash, zsh, fish and Nushell | Tested with real shells |
+| Commands | Each command is a block with its output, result and time, in bash, zsh, fish and Nushell. Other shells work without blocks | Tested with real shells |
 | Commands | Copy a command, its output or both, or run it again | Tested in a real window |
 | Window | Tabs, each new one in the same folder | Tested in a real window |
 | Window | A search in everything that was written | Tested in a real window |
@@ -174,7 +174,7 @@ Memory is what the app has for itself alone. See [every number, and those of oth
 
 ### Each command is a block
 
-A command, its output, its result and its time belong together. Choose a block with the keyboard, the mouse or a finger, then copy it or run it again.
+A command, its output, its result and its time belong together. Choose a block with the keyboard, the mouse or a finger, then copy it or run it again. To mark only a part with a finger, rest on a word and move on.
 
 ### Made for programs that never rest
 
@@ -257,7 +257,7 @@ make coverage
 
 ## Security
 
-No crate here has `unsafe` code. The app uses no network. Four fuzz targets send the engine whatever comes. Report a weakness [privately](SECURITY.md).
+No crate that runs in the terminal has `unsafe` code. One small crate beside it does, for programs in C and Swift such as the coming Mac app; a call from there cannot be checked by Rust. The app uses no network. Five fuzz targets send the engine whatever comes. Report a weakness [privately](SECURITY.md).
 
 ---
 

@@ -292,6 +292,46 @@ pub fn knows_what_a_finger_means() {
     stage.view().write(b"\r".to_vec());
 }
 
+pub fn marks_with_a_finger() {
+    let stage = Stage::new("finger-marks", "$ ");
+    stage.run("echo alpha beta gamma");
+    let (view, start) = (stage.view(), point(&stage, "\nalpha"));
+    let at = |column: f64| (start.0 + column * 8.0, start.1);
+    // Resting on a word takes it, and moving on takes the next one whole.
+    view.finger_down(at(7.0));
+    view.finger_rests(at(7.0));
+    view.finger_up(at(7.0));
+    act(&stage, "copy");
+    assert_eq!(copied(&stage), "beta");
+    view.finger_down(at(7.0));
+    view.finger_rests(at(7.0));
+    view.finger_moved(at(12.0), 0.0);
+    view.finger_up(at(12.0));
+    act(&stage, "copy");
+    assert_eq!(copied(&stage), "beta gamma");
+    // A tap marks nothing: it chooses the block, whose output is copied.
+    view.finger_down(at(7.0));
+    view.finger_up(at(7.0));
+    act(&stage, "copy");
+    assert_eq!(copied(&stage), "alpha beta gamma");
+}
+
+pub fn taps_in_a_program() {
+    let stage = Stage::new("finger-program", "$ ");
+    let program = "printf '\\033[?1000h\\033[?1006hready\\n'; read -rsn 18 told; printf '\\033[?1000l%q\\n' \"$told\"\r";
+    stage.view().write(program.as_bytes().to_vec());
+    let place = {
+        stage.wait("the program", |stage| stage.text().contains("\nready"));
+        point(&stage, "\nready")
+    };
+    stage.view().finger_down(place);
+    stage.view().finger_up(place);
+    stage.wait("both halves of a tap", |stage| {
+        let text = stage.text();
+        text.contains("[<0;1;") && text.contains("M") && text.contains("m'")
+    });
+}
+
 pub fn types_on_after_a_menu() {
     let stage = Stage::new("menu-focus", "$ ");
     stage.run("echo first");
@@ -320,7 +360,7 @@ pub fn taps_while_the_window_changes() {
     stage.window.tab().unwrap().page.set_margin_bottom(120);
     stage.wait("a smaller view", |stage| stage.view().height() < before);
     stage.settle();
-    view.button_up(Some(Button::Left), place, 0);
+    view.finger_up(place);
     act(&stage, "copy-command");
     assert_eq!(copied(&stage), "echo first");
 }
