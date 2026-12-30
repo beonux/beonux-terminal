@@ -17,6 +17,17 @@ Measured on 30 December 2026 on a Ryzen AI 9 HX 370 with Radeon 890M, GTK 4.24.2
 
 Own memory is what no other program shares (`Private_Dirty`). An empty GTK window on the same graphics chip has 13.8 MB.
 
+## A small computer, as far as one can try without one
+
+The same cases, one after the other, with the process held to 15 percent of one core (`CPUQuota`):
+
+| Case | Work, of one core | Own memory |
+| :--- | ---: | ---: |
+| One build | 3.3 % | 13.9 MB |
+| Eight agents | 3.2 % | 29.6 MB |
+
+GTK draws with Vulkan here. Made to use OpenGL, one agent took 31.6 MB and eight 54.8 MB, with the same work. Which of the two a Raspberry Pi takes was not tried.
+
 ## Beside other terminals
 
 The same agent, before the drawing had a budget. Each terminal had its own default settings and opened all windows in one process. In tmux, one window showed eight agents.
