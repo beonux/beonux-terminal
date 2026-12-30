@@ -64,8 +64,11 @@ Nothing is released yet. Until then, build it yourself. [The design](docs/DESIGN
 ```sh
 git clone --branch feat/v0.0.1 https://github.com/beonux/beonux-terminal.git
 cd beonux-terminal
-cargo build --release --workspace
+make app
+sudo make install
 ```
+
+`make install` puts two programs on your computer, and the window needs both: `beonux-terminal`, the window, and `beonux-terminal-start`, which starts your shell. If you copy them by hand, keep them in one folder.
 
 ---
 

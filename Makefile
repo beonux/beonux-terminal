@@ -34,7 +34,9 @@ app:
 	@cargo build --release --locked -p beonux-terminal-app -p beonux-terminal-session
 
 # The window looks for its files in /usr/lib and /usr/share, so there is no other prefix.
-install: app
+# After `make app` it builds nothing, so root needs no Rust.
+install:
+	@test -x target/release/beonux-terminal -a -x target/release/beonux-terminal-start || $(MAKE) --no-print-directory app
 	@install -Dm0755 target/release/beonux-terminal "$(DESTDIR)/usr/bin/beonux-terminal"
 	@install -Dm0755 target/release/beonux-terminal-start "$(DESTDIR)/usr/lib/beonux-terminal/beonux-terminal-start"
 	@install -Dm0644 session/shell/bashrc "$(DESTDIR)/usr/share/beonux-terminal/shell/bashrc"
@@ -42,7 +44,7 @@ install: app
 	@install -Dm0644 app/data/org.beonux.Terminal.desktop "$(DESTDIR)/usr/share/applications/org.beonux.Terminal.desktop"
 	@install -Dm0644 -t "$(DESTDIR)/usr/share/licenses/beonux-terminal" LICENSES/MIT.txt LICENSES/Apache-2.0.txt
 
-verify-install:
+verify-install: app
 	@$(MAKE) --no-print-directory install DESTDIR="$(CURDIR)/target/stage"
 	@python3 -I scripts/check_install.py target/stage
 
