@@ -15,4 +15,4 @@ Kitty, Alacritty and Ghostty were measured on the same computer; see [the benchm
 
 ## What Kitty has and we do not
 
-Pictures, several terminals side by side, a file with settings, sessions that come back after a restart, and small programs of its own such as `icat`.
+Pictures, several terminals side by side, hundreds of settings, shortcuts of one's own, sessions that come back after a restart, and small programs of its own such as `icat`.

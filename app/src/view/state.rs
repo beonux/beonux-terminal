@@ -10,6 +10,7 @@ use std::time::Instant;
 use beonux_terminal::colours::Colours;
 use beonux_terminal::layout::{Measures, Placed, Position};
 use beonux_terminal::selection::{Place, Selection};
+use beonux_terminal::settings::Settings;
 use beonux_terminal_session::Size;
 use gtk::gsk::RenderNode;
 use gtk::prelude::*;
@@ -86,8 +87,8 @@ pub struct State {
     pub command: Option<Command>,
     pub size: Size,
     pub palette: Palette,
-    /// The size of the letters.
-    pub letters: f64,
+    /// The letters, and how many lines are kept above the screen.
+    pub settings: Settings,
     pub fonts: Option<Fonts>,
     pub scale: f64,
     pub position: Position,
@@ -121,13 +122,13 @@ pub struct State {
 }
 
 impl State {
-    pub fn new(command: Command, palette: Palette, letters: f64) -> Self {
+    pub fn new(command: Command, palette: Palette, settings: Settings) -> Self {
         Self {
             session: None,
             command: Some(command),
             size: Size::default(),
             palette,
-            letters,
+            settings,
             fonts: None,
             scale: 1.0,
             position: Position::default(),
@@ -172,7 +173,7 @@ impl State {
     /// How many letters fit.
     fn fit(&mut self, context: &gtk::pango::Context, scale: f64, width: f64, height: f64) -> Size {
         if self.fonts.is_none() || (self.scale - scale).abs() > f64::EPSILON {
-            self.fonts = Some(Fonts::new(context, self.letters, scale));
+            self.fonts = Some(Fonts::new(context, &self.settings, scale));
             self.scale = scale;
             self.forget();
         }

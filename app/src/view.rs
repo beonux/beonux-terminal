@@ -20,6 +20,7 @@ use std::time::{Duration, Instant};
 
 use beonux_terminal::block::Stage;
 use beonux_terminal::selection::{find, Selection};
+use beonux_terminal::settings::Settings;
 use beonux_terminal::terminal::{Event, Terminal};
 use beonux_terminal_session::Size;
 use gtk::glib;
@@ -54,9 +55,6 @@ glib::wrapper! {
         @implements gtk::Accessible, gtk::Buildable, gtk::ConstraintTarget;
 }
 
-/// The least and largest size of letters, and the usual one.
-pub const SIZES: (f64, f64, f64) = (8.0, 55.0, 13.0);
-
 /// For so long after a key, a person waits for the answer.
 const ACTING: Duration = Duration::from_millis(377);
 
@@ -68,13 +66,13 @@ thread_local! {
 impl View {
     /// A view that starts this program as soon as it has a size.
     #[must_use]
-    pub fn new(command: Command, palette: Palette, size: f64) -> Self {
+    pub fn new(command: Command, palette: Palette, settings: Settings) -> Self {
         let view: Self = glib::Object::new();
         view.set_focusable(true);
         view.set_hexpand(true);
         view.set_vexpand(true);
         view.set_overflow(gtk::Overflow::Hidden);
-        let state = State::new(command, palette, size);
+        let state = State::new(command, palette, settings);
         *view.imp().state.borrow_mut() = Some(state);
         hand::connect(&view);
         typing::connect(&view);
@@ -134,7 +132,8 @@ impl View {
     }
 
     fn start(&self, command: Command, size: Size) {
-        let Some(theme) = self.with(|state| state.palette.theme) else {
+        let look = self.with(|state| (state.settings.lines, state.palette.theme));
+        let Some(look) = look else {
             return;
         };
         let weak: glib::SendWeakRef<Self> = self.downgrade().into();
@@ -144,7 +143,7 @@ impl View {
                 weak.upgrade().inspect(Self::hear);
             });
         };
-        match Session::start(&starter(), &command, size, theme, tell) {
+        match Session::start(&starter(), &command, size, look, tell) {
             Ok(session) => {
                 self.watch(session.process_number());
                 self.with(|state| state.session = Some(session));
@@ -288,10 +287,10 @@ impl View {
         self.draw_soon();
     }
 
-    /// Takes another size of letters.
-    pub fn set_letters(&self, size: f64) {
+    /// Takes another font or another size of letters.
+    pub fn set_letters(&self, settings: &Settings) {
         self.with(|state| {
-            state.letters = size;
+            state.settings = settings.clone();
             state.fonts = None;
             state.forget();
         });

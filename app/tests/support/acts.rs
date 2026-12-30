@@ -197,6 +197,36 @@ pub fn changes_the_size_of_letters() {
     stage.wait("more columns", |stage| columns(stage) > before);
 }
 
+pub fn reads_its_file_again() {
+    // Never the file of a person: only a hidden screen has a folder of its own for it.
+    assert!(
+        std::env::var_os("BEONUX_HIDDEN").is_some(),
+        "no hidden screen"
+    );
+    let stage = Stage::new("file", "$ ");
+    let seen = |stage: &Stage| {
+        let look = |terminal: &beonux_terminal::terminal::Terminal| {
+            let ground = terminal
+                .colours()
+                .named(beonux_terminal::colours::Name::Ground);
+            (terminal.screen().size().1, ground)
+        };
+        stage.view().with_terminal(look).unwrap()
+    };
+    stage.settle();
+    let (columns, ground) = seen(&stage);
+    let other = if ground[0] < 128 { "light" } else { "dark" };
+    let place = beonux_terminal_app::choices::place();
+    std::fs::create_dir_all(place.parent().unwrap()).unwrap();
+    std::fs::write(&place, format!("letters = 26\ntheme = {other}\nnonsense\n")).unwrap();
+    stage.wait("the file", |stage| {
+        let now = seen(stage);
+        now.0 < columns && now.1 != ground
+    });
+    std::fs::remove_file(&place).unwrap();
+    stage.wait("the usual look", |stage| seen(stage) == (columns, ground));
+}
+
 pub fn gives_the_mouse_to_a_program() {
     let stage = Stage::new("mouse", "$ ");
     stage.view().write(

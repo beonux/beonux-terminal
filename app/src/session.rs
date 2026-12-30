@@ -14,8 +14,6 @@ use beonux_terminal::colours::Theme;
 use beonux_terminal::terminal::Terminal;
 use beonux_terminal_session::{Line, Size};
 
-/// How many lines above the screen are kept.
-const KEPT_LINES: usize = 10_000;
 /// Enough for the few calls of a thread, and little of the memory.
 const STACK: usize = 128 * 1024;
 
@@ -67,11 +65,11 @@ impl Session {
         starter: &Path,
         command: &Command,
         size: Size,
-        theme: Theme,
+        (kept_lines, theme): (usize, Theme),
         tell: impl Fn() + Send + 'static,
     ) -> std::io::Result<Self> {
         let (line, child) = Line::start(starter, command, size)?;
-        let terminal = Terminal::new(size.rows.into(), size.columns.into(), KEPT_LINES, theme);
+        let terminal = Terminal::new(size.rows.into(), size.columns.into(), kept_lines, theme);
         let shared = Arc::new(Shared {
             terminal: Mutex::new(terminal),
             is_wanted: AtomicBool::new(false),

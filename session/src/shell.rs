@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Which program to start, and how it is made to mark its prompts.
 //!
-//! fish marks them itself since 4.0. zsh and bash read a small file of ours first, which then
+//! fish marks them itself since 4.0, and so does Nushell. zsh and bash read a small file of ours first, which then
 //! reads the files of the person as always. Any other program starts as it is, without blocks.
 
 use std::ffi::{OsStr, OsString};

@@ -12,7 +12,8 @@ use gtk::{gio, glib};
 use crate::program::{Program, SHORTCUTS};
 use crate::tab::{Tab, TAB};
 use crate::texts::say;
-use crate::view::{Notice, SIZES};
+use crate::view::Notice;
+use beonux_terminal::settings::{Settings, LETTERS};
 
 /// The rules that only this app has.
 pub const STYLE: &str = include_str!("style.css");
@@ -74,7 +75,7 @@ impl Window {
             program: Rc::clone(program),
             tabs: RefCell::default(),
             seen: Cell::new(0),
-            letters: Cell::new(SIZES.2),
+            letters: Cell::new(program.settings.borrow().letters),
             bar,
             stack,
             may_close: Cell::new(false),
@@ -100,7 +101,7 @@ impl Window {
 
     /// Opens another tab with this program.
     pub fn open(self: &Rc<Self>, command: Command) {
-        let tab = Tab::new(command, self.program.palette.get(), self.letters.get());
+        let tab = Tab::new(command, self.program.palette.get(), &self.settings());
         self.stack.add_child(&tab.page);
         self.bar.append(&tab.head);
         self.connect_tab(&tab);
@@ -284,15 +285,32 @@ impl Window {
     }
 
     fn resize_letters(&self, by: f64) {
-        let size = if by == 0.0 {
-            SIZES.2
-        } else {
-            self.letters.get() + by
-        };
-        let size = size.clamp(SIZES.0, SIZES.1);
-        self.letters.set(size);
+        if by == 0.0 {
+            return self.renew_letters();
+        }
+        let size = self.letters.get() + by;
+        self.letters.set(size.clamp(LETTERS.0, LETTERS.1));
+        self.show_letters();
+    }
+
+    /// The settings of the person, with the size of letters of this window.
+    fn settings(&self) -> Settings {
+        Settings {
+            letters: self.letters.get(),
+            ..self.program.settings.borrow().clone()
+        }
+    }
+
+    /// Takes the usual letters.
+    pub fn renew_letters(&self) {
+        self.letters.set(self.program.settings.borrow().letters);
+        self.show_letters();
+    }
+
+    fn show_letters(&self) {
+        let settings = self.settings();
         for tab in self.tabs.borrow().iter() {
-            tab.view.set_letters(size);
+            tab.view.set_letters(&settings);
         }
     }
 

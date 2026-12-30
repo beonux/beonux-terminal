@@ -15,6 +15,7 @@ pub mod mouse;
 pub mod reader;
 pub mod screen;
 pub mod selection;
+pub mod settings;
 pub mod shapes;
 pub mod style;
 pub mod terminal;

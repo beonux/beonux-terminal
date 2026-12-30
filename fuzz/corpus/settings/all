@@ -1,0 +1,4 @@
+letters = 16.5 # larger
+font = Fira Code
+lines = 500
+theme = dark

@@ -154,3 +154,35 @@ fn a_program_that_was_killed_leaves_no_mouse_at_the_prompt() {
     // The shell has asked for this one itself, just before its prompt.
     assert!(modes.frames_paste);
 }
+
+#[test]
+fn a_prompt_that_is_drawn_anew_higher_up_leaves_no_mark_behind() {
+    let drawn = "\r\n\r\n\x1b]133;A\x07~\r\n> \x1b]133;B\x07";
+    let mut terminal = after(9, 20, drawn);
+    // As fish does after a change of the window, here one row higher than the first time.
+    terminal.write(b"\r\x1b[2A\x1b]133;A\x07~\r\n> \x1b]133;B\x07echo a\x1b[J");
+    terminal.write(b"\r\n\x1b]133;C\x07a\r\n\x1b]133;D;0\x07");
+    let screen = terminal.screen();
+    let marks = screen.numbers().filter_map(|number| screen.marks(number));
+    assert_eq!(marks.filter(|marks| marks.block > 0).count(), 1);
+    let last = terminal.blocks().last().unwrap().number;
+    assert_eq!(terminal.output(last).as_deref(), Some("a"));
+}
+
+#[test]
+fn the_second_line_of_a_command_begins_no_block() {
+    // As Nushell writes it: `k=i` for the first line, and `k=s` for those that go on.
+    let mut terminal = after(
+        9,
+        20,
+        "\x1b]133;A;k=i\x07> \x1b]133;B\x07echo a\r\n\x1b]133;A;k=s\x07\x1b]133;B\x07echo b\r\n",
+    );
+    terminal.write(b"\x1b]133;C\x07b\r\n\x1b]133;D;0\x07");
+    let block = terminal.blocks().last().unwrap();
+    assert_eq!(
+        (block.number, block.command.as_str()),
+        (1, "echo a\necho b")
+    );
+    assert_eq!(terminal.start(1), Some(0));
+    assert_eq!(terminal.output(1).as_deref(), Some("b"));
+}

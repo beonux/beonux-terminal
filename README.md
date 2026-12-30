@@ -130,18 +130,19 @@ Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, 
 
 | Area | Capability | Status |
 | :--- | :--- | :--- |
-| Commands | Each command is a block with its output, result and time, in bash, zsh and fish | Tested with real shells |
+| Commands | Each command is a block with its output, result and time, in bash, zsh, fish and Nushell | Tested with real shells |
 | Commands | Copy a command, its output or both, or run it again | Tested in a real window |
 | Window | Tabs, each new one in the same folder | Tested in a real window |
 | Window | A search in everything that was written | Tested in a real window |
 | Window | Mouse, touch and keyboard | Tested in a real window |
+| Window | A file with settings that counts at once: letters, font, lines, theme | Tested in a real window |
 | Window | Light and dark, English and French | Tested in a real window |
 | Programs | Full-screen programs such as btm, with the mouse and 24-bit colours | Seen in a test machine |
 | Programs | Finished pictures only, for programs that announce them (mode 2026) | Tested without a window |
 | Work | At most 5 % of one processor core with eight busy windows | Measured |
 | Computers | 64-bit ARM, as in a Raspberry Pi | The code compiles; not tried on a real one |
 
-It has no pictures inside the terminal, no terminals side by side and no file with settings yet.
+It has no pictures inside the terminal and no terminals side by side yet.
 
 ---
 
@@ -195,7 +196,16 @@ Pasted text loses the signs that could end the paste early. No program can read 
 
 ## Configuration
 
-There is no file with settings yet. Light and dark follow the desktop. These keys work in every window; Super is the same as Ctrl and Shift together for T, N, W, F, C and V.
+The app reads one file, `~/.config/beonux-terminal/settings`, and never writes it. A change counts at once. Everything in it can be left out:
+
+```ini
+letters = 13             # pixels, from 8 to 55
+font = Beonux Sans Mono  # one in which all letters are equally wide
+lines = 10000            # above the screen, for new tabs, 100000 at most
+theme = system           # or light, or dark
+```
+
+A line that makes no sense is named in the journal and changes nothing. These keys work in every window; Super is the same as Ctrl and Shift together for T, N, W, F, C and V.
 
 | Keys | What they do |
 | :--- | :--- |
@@ -230,7 +240,7 @@ fn title(written: &[u8], theme: Theme) -> String {
 
 ## When not to use beonux-terminal
 
-Do not use it yet when you need pictures in the terminal, several terminals side by side without tmux, or settings of your own.
+Do not use it yet when you need pictures in the terminal, several terminals side by side without tmux, or shortcuts of your own.
 
 ---
 
@@ -247,7 +257,7 @@ make coverage
 
 ## Security
 
-No crate here has `unsafe` code. The app uses no network. Three fuzz targets send the engine whatever comes. Report a weakness [privately](SECURITY.md).
+No crate here has `unsafe` code. The app uses no network. Four fuzz targets send the engine whatever comes. Report a weakness [privately](SECURITY.md).
 
 ---
 

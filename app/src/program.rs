@@ -7,10 +7,12 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::rc::{Rc, Weak};
 
+use beonux_terminal::settings::{Look, Settings};
 use beonux_terminal_session::shell;
 use gtk::prelude::*;
 use gtk::{gio, glib};
 
+use crate::choices;
 use crate::options::{self, Options, APP};
 use crate::theme::{self, Palette};
 use crate::window::{Window, STYLE};
@@ -83,6 +85,8 @@ pub struct Program {
     pub palette: Cell<Palette>,
     /// Whether the window needs buttons of its own. In Beonux the desktop has them.
     pub has_buttons: bool,
+    /// What the person has chosen.
+    pub settings: RefCell<Settings>,
     files: PathBuf,
     windows: RefCell<Vec<Weak<Window>>>,
 }
@@ -93,6 +97,7 @@ impl Program {
     pub fn new(has_buttons: bool, files: PathBuf) -> Rc<Self> {
         Rc::new(Self {
             palette: Cell::new(theme::palette(true)),
+            settings: RefCell::default(),
             has_buttons,
             files,
             windows: RefCell::default(),
@@ -133,16 +138,43 @@ impl Program {
         window
     }
 
+    /// Takes the theme of the desktop, unless the person has chosen one.
     fn change(&self, is_dark: bool) {
+        let is_dark = match self.settings.borrow().look {
+            Look::System => is_dark,
+            look => look == Look::Dark,
+        };
         self.palette.set(theme::palette(is_dark));
         for window in self.windows.borrow().iter().filter_map(Weak::upgrade) {
             window.renew_colours();
         }
     }
 
+    /// Takes other settings for all windows, and for the lines above the screen for new tabs.
+    fn take(&self, settings: Settings) {
+        let old = self.settings.replace(settings);
+        if old.look != self.settings.borrow().look {
+            self.change(theme::is_dark(theme::setting().as_ref()));
+        }
+        for window in self.windows.borrow().iter().filter_map(Weak::upgrade) {
+            window.renew_letters();
+        }
+    }
+
+    /// Reads the file with settings now and after each change.
+    fn follow_choices(self: &Rc<Self>) {
+        let place = choices::place();
+        self.settings.replace(choices::read(&place));
+        let own = Rc::clone(self);
+        let monitor = choices::follow(place, move |settings| own.take(settings));
+        // It is needed for the whole run.
+        std::mem::forget(monitor);
+    }
+
     /// Colours, shortcuts and what the app can do. Call it once, when GTK has started.
     pub fn begin(self: &Rc<Self>, app: &gtk::Application) {
         beonux_look::style::install(STYLE);
+        self.follow_choices();
         let settings = theme::setting();
         self.change(theme::is_dark(settings.as_ref()));
         if let Some(settings) = settings {

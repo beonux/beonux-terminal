@@ -183,6 +183,15 @@ impl Screen {
         self.row(self.cursor.row)
     }
 
+    /// Takes the mark of this block away from the rows of the screen.
+    pub(crate) fn unmark(&mut self, block: u32) {
+        let marked = self.rows.iter_mut().filter(|row| row.marks.block == block);
+        for row in marked {
+            row.marks = Marks::default();
+            row.stamp = 0;
+        }
+    }
+
     fn row(&mut self, row: usize) -> &mut Row {
         let row = &mut self.rows[row];
         row.stamp = 0;

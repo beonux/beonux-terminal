@@ -4,6 +4,7 @@
 #![warn(missing_docs)]
 
 pub mod budget;
+pub mod choices;
 pub mod input;
 pub mod options;
 pub mod program;

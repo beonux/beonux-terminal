@@ -4,6 +4,7 @@
 use std::process::Command;
 
 use beonux_look::menu;
+use beonux_terminal::settings::Settings;
 use gtk::accessible::Property;
 use gtk::prelude::*;
 
@@ -34,8 +35,8 @@ pub struct Tab {
 impl Tab {
     /// A tab that starts this program.
     #[must_use]
-    pub fn new(command: Command, palette: Palette, letters: f64) -> Self {
-        let view = View::new(command, palette, letters);
+    pub fn new(command: Command, palette: Palette, settings: &Settings) -> Self {
+        let view = View::new(command, palette, settings.clone());
         let page = gtk::Overlay::builder().child(&view).build();
         let more = more();
         page.add_overlay(&more);

@@ -14,6 +14,11 @@ const LONGEST_TITLE: usize = 256;
 /// The most bytes of a folder.
 const LONGEST_FOLDER: usize = 4096;
 
+/// Whether this is the prompt of a second line, in the kinds of the Kitty terminal.
+fn goes_on<'a>(mut parts: impl Iterator<Item = &'a str>) -> bool {
+    parts.any(|part| matches!(part, "k=s" | "k=c"))
+}
+
 impl State {
     pub(super) fn obey_command(&mut self, bytes: &[u8]) {
         let text = String::from_utf8_lossy(bytes);
@@ -111,45 +116,59 @@ impl State {
     fn obey_mark(&mut self, rest: &str) {
         let mut parts = rest.split(';');
         let mark = parts.next();
-        if self.alternate.is_some() && !self.leaves_program(mark) {
+        if self.is_inside_program(mark) {
             return;
         }
         match mark {
-            Some("A") => {
-                self.modes.take_back();
-                self.begin_block();
-            }
-            Some("B") => {
-                let cursor = self.main.cursor();
-                self.typed_from = Some((self.main.top() + cursor.row as u64, cursor.column));
-            }
+            Some("A") if goes_on(&mut parts) => {}
+            Some("A") => self.begin_block(),
+            Some("B") => self.begin_typing(),
             Some("C") => {
                 let told = parts.find_map(|part| part.strip_prefix("cmdline_url="));
                 self.run_block(told.and_then(without_percent));
             }
-            Some("D") => {
-                let exit = parts.next().and_then(|number| number.parse().ok());
-                self.blocks.end(exit, Instant::now());
-                self.tell(Event::Block);
-            }
+            Some("D") => self.end_block(parts.next()),
             _ => {}
         }
     }
 
-    /// Goes back to the main screen if this mark shows that the program there has ended. Only the
-    /// shell that started it says so. Other marks come from inside of the program, which has no
-    /// blocks.
-    fn leaves_program(&mut self, mark: Option<&str>) -> bool {
+    /// Whether this mark comes from inside of a program in the whole window, which has no blocks.
+    /// The shell that started the program says that it has ended, or asks for the next one. Then
+    /// this goes back to the main screen.
+    fn is_inside_program(&mut self, mark: Option<&str>) -> bool {
+        if self.alternate.is_none() {
+            return false;
+        }
         let last = self.blocks.last();
         let is_running = last.is_some_and(|block| matches!(block.stage, Stage::Running(_)));
-        let is_over = is_running && matches!(mark, Some("A" | "D"));
-        if is_over {
-            self.set_alternate(1049, false);
+        if !is_running || !matches!(mark, Some("A" | "D")) {
+            return true;
         }
-        is_over
+        self.set_alternate(1049, false);
+        false
+    }
+
+    fn end_block(&mut self, exit: Option<&str>) {
+        let exit = exit.and_then(|number| number.parse().ok());
+        self.blocks.end(exit, Instant::now());
+        self.tell(Event::Block);
+    }
+
+    fn begin_typing(&mut self) {
+        let cursor = self.main.cursor();
+        let place = (self.main.top() + cursor.row as u64, cursor.column);
+        // Where the first line begins, also when a second one has its own mark.
+        self.typed_from.get_or_insert(place);
     }
 
     fn begin_block(&mut self) {
+        self.modes.take_back();
+        let last = self.blocks.last();
+        let unused = last.filter(|block| block.stage == Stage::Asking);
+        if let Some(number) = unused.map(|block| block.number) {
+            // The shell draws the same prompt again, and not always in the same row.
+            self.main.unmark(number);
+        }
         let block = self.blocks.begin(self.folder.clone());
         self.main.current_row().marks = Marks {
             block,

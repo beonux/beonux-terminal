@@ -7,6 +7,7 @@ use beonux_terminal::colours::Theme;
 use beonux_terminal::keys::pasted;
 use beonux_terminal::layout::{Measures, Position};
 use beonux_terminal::selection::{find, Selection, Unit};
+use beonux_terminal::settings::{read, LETTERS, MOST_LINES};
 use beonux_terminal::terminal::Terminal;
 use beonux_terminal::width::width;
 
@@ -143,4 +144,13 @@ pub fn paste(bytes: &[u8]) {
         let kept = |text: &str| text.chars().filter(|one| !one.is_control()).count();
         assert_eq!(kept(inner), kept(&text));
     }
+}
+
+/// Whatever is in the file, the settings can be used, and each fault names a line.
+pub fn settings(bytes: &[u8]) {
+    let text = String::from_utf8_lossy(bytes);
+    let (settings, faults) = read(&text);
+    assert!((LETTERS.0..=LETTERS.1).contains(&settings.letters));
+    assert!(settings.lines <= MOST_LINES && !settings.font.is_empty());
+    assert!(faults.is_sorted() && faults.iter().all(|&line| line <= text.lines().count()));
 }

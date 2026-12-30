@@ -4,6 +4,7 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 
+use beonux_terminal::settings::Settings;
 use beonux_terminal::style::{attribute, Style};
 use gtk::pango::{self, Font, GlyphString, Item, SCALE};
 use gtk::prelude::*;
@@ -40,8 +41,9 @@ pub struct Fonts {
 impl Fonts {
     /// The fonts at this size, on a screen with this many pixels for each one of ours.
     #[must_use]
-    pub fn new(context: &pango::Context, size: f64, scale: f64) -> Self {
-        let make = |bits: usize| attributes(size, bits & 1 != 0, bits & 2 != 0);
+    pub fn new(context: &pango::Context, settings: &Settings, scale: f64) -> Self {
+        let size = settings.letters;
+        let make = |bits: usize| attributes(settings, bits & 1 != 0, bits & 2 != 0);
         let faces = [0, 1, 2, 3].map(|bits| {
             let attributes = make(bits);
             let item = items(context, "a", &attributes).into_iter().next();
@@ -131,9 +133,9 @@ fn items(context: &pango::Context, text: &str, attributes: &pango::AttrList) -> 
     pango::itemize(context, text, 0, text.len() as i32, attributes, None)
 }
 
-fn attributes(size: f64, is_bold: bool, is_slanted: bool) -> pango::AttrList {
-    let mut font = pango::FontDescription::from_string("Beonux Sans Mono, monospace");
-    font.set_absolute_size(size * f64::from(SCALE));
+fn attributes(settings: &Settings, is_bold: bool, is_slanted: bool) -> pango::AttrList {
+    let mut font = pango::FontDescription::from_string(&format!("{}, monospace", settings.font));
+    font.set_absolute_size(settings.letters * f64::from(SCALE));
     if is_bold {
         font.set_weight(pango::Weight::Bold);
     }

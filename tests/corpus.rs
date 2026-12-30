@@ -27,3 +27,8 @@ fn any_window_shows_lines_in_order() {
 fn any_paste_keeps_its_frame() {
     replay("paste", attempts::paste);
 }
+
+#[test]
+fn any_file_with_settings_gives_ones_that_work() {
+    replay("settings", attempts::settings);
+}

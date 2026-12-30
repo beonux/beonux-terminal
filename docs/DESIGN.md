@@ -60,7 +60,7 @@ When the window gets narrower or wider, long lines are broken anew, and the curs
 
 ### The commands
 
-The shell marks where its question, the command and the output begin, with the marks known as OSC 133. zsh and bash learn them when they start, and the files of the person are read as always. A block is a command with its output, its result and its time. A shell without marks works too, only without blocks.
+The shell marks where its question, the command and the output begin, with the marks known as OSC 133. zsh and bash learn them when they start, and the files of the person are read as always. A block is a command with its output, its result and its time. fish and Nushell mark them themselves. A shell without marks, such as PowerShell or plain sh, works too, only without blocks. A test lives through a day in zsh, bash and fish: it corrects, completes, searches, stops, pastes, resizes, opens a full-screen program and leaves.
 
 ### Drawing
 
@@ -95,13 +95,17 @@ A second small program, `beonux-terminal-start`, takes the new terminal as its o
 
 Pasted text loses the signs that would end the paste early, so it cannot run by itself in a shell that knows this.
 
+### The settings
+
+One file has them, and the app only reads it, so a tool for dotfiles can own it. A line that makes no sense changes nothing else: a mistake never costs a person their terminal. More history for a tab means more memory; 100,000 lines are the limit.
+
 ## Small computers
 
 The engine and the session build for 64-bit ARM, as in a Raspberry Pi 4 or 5, and the CI runs their tests on ARM. The budget holds the share of the processor the same on a slow computer; there are only fewer pictures. **It has not been tried on a real Raspberry Pi yet.** On such a chip GTK may take another way to the graphics chip (OpenGL), which took 30 MB in place of 15 MB on the computer where this was measured.
 
 ## What is missing
 
-- A file with settings, and the size of letters is not remembered.
+- Shortcuts of one's own. A size of letters chosen with a key is not remembered; the file with settings has the usual one.
 - Several terminals side by side in one tab. tmux does this today.
 - Pictures inside the terminal.
 - The Mac app. The engine is ready for it, the border to Swift is not written.
