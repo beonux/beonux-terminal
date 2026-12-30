@@ -11,7 +11,7 @@
 use std::io::{stdin, Error};
 use std::os::unix::process::CommandExt;
 use std::path::Path;
-use std::process::{Command, ExitCode};
+use std::process::{Command, ExitCode, Stdio};
 
 fn main() -> ExitCode {
     let mut words = std::env::args_os().skip(1);
@@ -19,7 +19,12 @@ fn main() -> ExitCode {
         eprintln!("beonux-terminal-start: which program?");
         return ExitCode::from(2);
     };
-    let error = become_program(Command::new(&program).args(words));
+    let mut command = Command::new(&program);
+    if ignores_a_signal() && can_put_signals_back() {
+        command = with_usual_signals();
+        command.arg(&program);
+    }
+    let error = become_program(command.args(words));
     eprintln!(
         "beonux-terminal-start: {}: {error}",
         Path::new(&program).display()
@@ -34,4 +39,33 @@ fn become_program(command: &mut Command) -> Error {
         Ok(()) => command.exec(),
         Err(error) => error.into(),
     }
+}
+
+/// Whether this process was started so that it ignores a signal. A script does that to what it
+/// starts with `&`, every program would inherit it, and Control and C would stop none of them.
+fn ignores_a_signal() -> bool {
+    // Rust itself ignores this one, and puts it back for the programs that it starts.
+    const BROKEN_PIPE: u64 = 1 << 12;
+    let status = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
+    let ignored = status
+        .lines()
+        .find_map(|line| line.strip_prefix("SigIgn:"))
+        .and_then(|signals| u64::from_str_radix(signals.trim(), 16).ok());
+    ignored.is_some_and(|signals| signals & !BROKEN_PIPE != 0)
+}
+
+/// Not every system has an `env` that knows how.
+fn can_put_signals_back() -> bool {
+    let tried = with_usual_signals()
+        .arg("true")
+        .stderr(Stdio::null())
+        .status();
+    tried.is_ok_and(|status| status.success())
+}
+
+/// Starts the program that its words name, with every signal as it usually is.
+fn with_usual_signals() -> Command {
+    let mut command = Command::new("env");
+    command.arg("--default-signal");
+    command
 }

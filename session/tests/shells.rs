@@ -190,15 +190,14 @@ fn the_starter_says_that_a_program_does_not_run() {
     std::fs::create_dir_all(&home).unwrap();
     std::fs::write(home.join("damaged"), "").unwrap();
     let mut session = Session::connect(Command::new(home.join("damaged")), home);
+    // `env` says it in the place of the starter when these tests run in the background.
+    let says_it =
+        |text: &str| text.starts_with("beonux-terminal-start: ") || text.starts_with("env: ");
     session.wait("words", |terminal| {
-        terminal
-            .screen()
-            .line(0)
-            .unwrap()
-            .text
-            .starts_with("beonux-terminal-start: ")
+        says_it(&terminal.screen().line(0).unwrap().text)
     });
-    assert_eq!(session.child.wait().unwrap().code(), Some(127));
+    let code = session.child.wait().unwrap().code();
+    assert!(matches!(code, Some(126 | 127)), "{code:?}");
 }
 
 #[test]

@@ -22,4 +22,5 @@ All notable changes to this project will be documented in this file.
 - Keep each line of the history in less memory: its colours take a third of the room.
 - Mark text with a finger: rest on a word, and move on to take more. A tap reaches a program that asks for the mouse.
 - Keep the prompt whole in zsh and bash after a program was killed, and show blocks in a restricted bash too.
+- Let Control and C stop a program also when a script has started the terminal in the background.
 - Draw the sign of a terminal (U+F489) that some prompts and bars use, which only fonts for programmers have.
