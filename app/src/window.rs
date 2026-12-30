@@ -9,6 +9,7 @@ use beonux_look::{button, menu};
 use gtk::prelude::*;
 use gtk::{gio, glib};
 
+use crate::logo::Logo;
 use crate::program::{Program, SHORTCUTS};
 use crate::tab::{Tab, TAB};
 use crate::texts::say;
@@ -432,5 +433,7 @@ fn main_menu() -> gtk::MenuButton {
             action,
         })
         .collect();
-    menu::of(&say("Menu"), &lines)
+    let button = menu::of(&say("Menu"), &lines);
+    button.set_child(Some(&Logo::default()));
+    button
 }

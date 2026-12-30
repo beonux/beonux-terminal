@@ -7,3 +7,10 @@ path = ["**"]
 precedence = "closest"
 SPDX-FileCopyrightText = "2026 Sebastien Rousseau and Beonux contributors"
 SPDX-License-Identifier = "MIT OR Apache-2.0"
+
+# The logo is a trademark and not under the licences of the code.
+[[annotations]]
+path = ["app/logo/**"]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Sebastien Rousseau"
+SPDX-License-Identifier = "LicenseRef-beonux-All-Rights-Reserved"

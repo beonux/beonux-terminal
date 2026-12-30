@@ -4,6 +4,8 @@
 use gtk::gio;
 use gtk::prelude::*;
 
+use beonux_terminal_app::logo::Logo;
+
 use crate::stage::Stage;
 
 const PROMPT: &str = r"\[\e[36m\]~/recipes\[\e[m\] \[\e[32m\]main\[\e[m\] ";
@@ -67,4 +69,24 @@ pub fn as_drawn() {
         .activate(None);
     stage.wait("second tab", |stage| stage.window.count() == 2);
     stage.shoot("tabs");
+}
+
+/// Another desktop has a logo of its own in its icons, which must not stand in our window.
+pub fn has_its_own_logo() {
+    let stage = Stage::new("logo", "$ ");
+    stage.settle();
+    let mut waiting: Vec<gtk::Widget> = vec![stage.window.window.clone().upcast()];
+    let mut logos = 0;
+    while let Some(widget) = waiting.pop() {
+        let mut child = widget.first_child();
+        while let Some(one) = child {
+            child = one.next_sibling();
+            waiting.push(one);
+        }
+        let icon = widget.downcast_ref::<gtk::Image>();
+        let name = icon.and_then(gtk::Image::icon_name).unwrap_or_default();
+        assert!(!name.starts_with("start-here"), "{name}");
+        logos += usize::from(widget.is::<Logo>() && widget.width() > 0);
+    }
+    assert_eq!(logos, 1);
 }

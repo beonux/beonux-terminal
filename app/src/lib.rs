@@ -6,6 +6,7 @@
 pub mod budget;
 pub mod choices;
 pub mod input;
+pub mod logo;
 pub mod options;
 pub mod program;
 pub mod search;

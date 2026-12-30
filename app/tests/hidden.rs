@@ -12,7 +12,7 @@ mod looks;
 #[path = "support/stage.rs"]
 mod stage;
 
-const TRIES: [(&str, fn()); 18] = [
+const TRIES: [(&str, fn()); 19] = [
     (
         "a prompt that moves is still tapped",
         acts::taps_while_the_window_changes,
@@ -40,6 +40,10 @@ const TRIES: [(&str, fn()); 18] = [
         acts::asks_before_it_stops_a_command,
     ),
     ("letters grow and shrink", acts::changes_the_size_of_letters),
+    (
+        "the logo comes from no set of icons",
+        looks::has_its_own_logo,
+    ),
     ("a held window waits for a key", acts::waits_after_the_end),
     (
         "an editor has its letters",
