@@ -21,7 +21,7 @@ mutter --headless --no-x11 --virtual-monitor "${BEONUX_SCREEN:-1280x800}" --wayl
   >"$BEONUX_HIDDEN/log" 2>&1 &
 screen=$!
 trap 'kill "$screen" 2>/dev/null || true; wait "$screen" 2>/dev/null || true' EXIT
-for _ in {1..100}; do
+for _ in {1..400}; do
   [[ -S "$BEONUX_HIDDEN/$name" ]] && break
   sleep 0.1
 done
