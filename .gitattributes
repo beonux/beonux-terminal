@@ -1,0 +1,2 @@
+# The bytes of the seeds are what is tested.
+fuzz/corpus/** -text
