@@ -61,6 +61,8 @@ impl Session {
         ] {
             command.env_remove(name);
         }
+        // On Ubuntu zsh may ask a question about folders before its first prompt.
+        command.env("skip_global_compinit", "1");
         command.env("HOME", &home).current_dir(&home);
         Self::connect(command, home)
     }

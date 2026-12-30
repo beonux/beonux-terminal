@@ -49,6 +49,7 @@ verify-install:
 window:
 	@cargo clippy -p beonux-terminal-app --all-targets --locked -- -D warnings
 	@RUSTDOCFLAGS='-D warnings' cargo doc -p beonux-terminal-app --no-deps --locked
+	@cargo build --locked -p beonux-terminal-session
 	@scripts/hidden_screen.sh cargo test --locked -p beonux-terminal-app
 
 check: fmt lint doc deny complexity dependencies names tables pages
@@ -100,7 +101,11 @@ fuzz:
 		cargo +nightly fuzz run $$target -- -max_total_time=20 -max_len=4000 || exit 1; \
 	done
 
+# The proofs and the program have to speak of the same numbers.
 lean:
+	@grep -q '^const PAGE: usize = 256;' src/history.rs
+	@grep -q '^const PARTS: u32 = 34;' app/src/budget.rs
+	@grep -q '^const DEAREST: Duration = Duration::from_millis(20);' app/src/budget.rs
 	@! grep -rnwE 'sorry|admit|axiom|native_decide' proofs --include='*.lean' --exclude-dir=.lake
 	@PATH="$$HOME/.elan/bin:$$PATH" bash -c 'cd proofs && lake build'
 
