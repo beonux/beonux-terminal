@@ -22,6 +22,17 @@ pub const SIZE: Size = Size {
 /// Long enough for a busy computer. A test that works never waits for it.
 pub const PATIENCE: Duration = Duration::from_secs(20);
 
+/// Where the homes are: in memory if there is such a place. Shells wait until their history is on
+/// the disk, and a disk that is busy takes many seconds.
+fn homes() -> PathBuf {
+    let memory = PathBuf::from("/dev/shm");
+    if memory.is_dir() {
+        memory
+    } else {
+        std::env::temp_dir()
+    }
+}
+
 /// A program in a terminal, without a window.
 pub struct Session {
     pub terminal: Terminal,
@@ -43,7 +54,7 @@ impl Session {
         files: &[(&str, &str)],
         own: Option<&str>,
     ) -> Self {
-        let home = std::env::temp_dir().join(format!("beonux-{name}-{}", std::process::id()));
+        let home = homes().join(format!("beonux-{name}-{}", std::process::id()));
         std::fs::create_dir_all(&home).unwrap();
         for (file, text) in files {
             std::fs::create_dir_all(home.join(file).parent().unwrap()).unwrap();
@@ -69,7 +80,7 @@ impl Session {
 
     /// The same with a copy of a home folder that has all files of a person.
     pub fn start_in(name: &str, program: &str, model: &Path) -> Self {
-        let home = std::env::temp_dir().join(format!("beonux-{name}-{}", std::process::id()));
+        let home = homes().join(format!("beonux-{name}-{}", std::process::id()));
         let copied = Command::new("cp").arg("-r").args([model, &home]).status();
         assert!(copied.unwrap().success());
         let ours = Path::new(env!("CARGO_MANIFEST_DIR")).join("shell");
