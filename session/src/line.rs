@@ -38,7 +38,7 @@ impl Line {
     /// `beonux-terminal-start`, which makes the line the terminal of the program.
     pub fn start(starter: &Path, command: &Command, size: Size) -> Result<(Self, Child)> {
         find(command)?;
-        let ours = openpt(OpenptFlags::RDWR | OpenptFlags::NOCTTY | OpenptFlags::CLOEXEC)?;
+        let ours = open()?;
         let (line, theirs) = Self::connected(ours, size)?;
         let mut started = through(starter, command);
         started
@@ -101,6 +101,20 @@ impl Line {
             let _ = kill_process_group(group, Signal::HUP);
         }
     }
+}
+
+/// Our end of a new line, which no program inherits.
+#[cfg(target_os = "linux")]
+fn open() -> rustix::io::Result<OwnedFd> {
+    openpt(OpenptFlags::RDWR | OpenptFlags::NOCTTY | OpenptFlags::CLOEXEC)
+}
+
+/// The same where it takes two steps.
+#[cfg(not(target_os = "linux"))]
+fn open() -> rustix::io::Result<OwnedFd> {
+    let ours = openpt(OpenptFlags::RDWR | OpenptFlags::NOCTTY)?;
+    rustix::io::fcntl_setfd(&ours, rustix::io::FdFlags::CLOEXEC)?;
+    Ok(ours)
 }
 
 /// The starter with this program as its words, in the same folder and environment.

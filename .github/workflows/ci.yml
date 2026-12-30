@@ -104,6 +104,8 @@ jobs:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
       - run: cargo test --locked -p beonux-terminal -p beonux-terminal-border
+      # Its tests need the shells of Linux in their usual places.
+      - run: cargo check --locked -p beonux-terminal-session
       - run: make border
 
   # The numbers of a shared runner say nothing; that every benchmark runs does.

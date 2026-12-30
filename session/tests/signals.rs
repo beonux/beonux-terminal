@@ -77,3 +77,19 @@ fn the_starter_says_what_is_wrong_also_to_a_script() {
         assert!(String::from_utf8_lossy(&told.stderr).contains("/bin/true: "));
     }
 }
+
+#[test]
+fn a_damaged_program_is_told_also_where_nothing_puts_the_signals_back() {
+    let damaged = std::env::temp_dir().join(format!("beonux-no-program-{}", std::process::id()));
+    std::fs::write(&damaged, "").unwrap();
+    let starter = starter_of_a_script("damaged");
+    let mut command = Command::new(&damaged);
+    command.env("PATH", "/nowhere");
+    let (mut line, mut child) = Line::start(&starter, &command, Size::default()).unwrap();
+    let mut told = String::new();
+    line.read_to_string(&mut told).unwrap();
+    assert!(told.starts_with("beonux-terminal-start: "), "{told}");
+    assert_eq!(child.wait().unwrap().code(), Some(127));
+    std::fs::remove_file(damaged).unwrap();
+    std::fs::remove_file(starter).unwrap();
+}
