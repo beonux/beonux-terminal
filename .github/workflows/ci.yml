@@ -93,6 +93,19 @@ jobs:
           rustup toolchain install 1.92.0 --profile minimal
           cargo +1.92.0 build --locked -p beonux-terminal-app
 
+  # The engine and its border for the Mac app, on a Mac.
+  mac:
+    name: Engine and border on macOS
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+      - run: cargo test --locked -p beonux-terminal -p beonux-terminal-border
+      - run: make border
+
   # The numbers of a shared runner say nothing; that every benchmark runs does.
   bench:
     name: make bench

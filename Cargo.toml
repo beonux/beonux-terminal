@@ -1,7 +1,7 @@
 [workspace]
-members = ["app", "session"]
-# Neither needs a window system.
-default-members = [".", "session"]
+members = ["app", "border", "session"]
+# None of these needs a window system.
+default-members = [".", "border", "session"]
 resolver = "2"
 
 [package]

@@ -13,10 +13,18 @@ name = "beonux-terminal"
 version = "0.0.1"
 
 [[package]]
+name = "beonux-terminal-border"
+version = "0.0.1"
+dependencies = [
+ "beonux-terminal",
+]
+
+[[package]]
 name = "beonux-terminal-fuzz"
 version = "0.0.0"
 dependencies = [
  "beonux-terminal",
+ "beonux-terminal-border",
  "libfuzzer-sys",
 ]
 

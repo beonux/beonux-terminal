@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 
 # make test      everything that must pass before a push; CI runs the same
+# make border    a program in C uses the engine, as the Mac app will
 # make app       build the program as a package needs it
 # make install   put it, the files for the shells, the menu entry and the licences under DESTDIR
 # make window    the window: lints, and its tests on a screen that nobody sees. Needs GTK 4.14 and
@@ -13,13 +14,21 @@
 # make lean      what is proved about the rules, checked by Lean
 # make licences  every file names its licence (reuse)
 
-.PHONY: check test app install verify-install window fmt lint doc deny complexity dependencies names tables pages coverage bench work fuzz lean licences clean
+.PHONY: check test border app install verify-install window fmt lint doc deny complexity dependencies names tables pages coverage bench work fuzz lean licences clean
 
 # The engine and the shells build without GTK. `make window` is for the window.
-CORE := -p beonux-terminal -p beonux-terminal-session
+CORE := -p beonux-terminal -p beonux-terminal-border -p beonux-terminal-session
 
-test: check
+test: check border
 	@cargo test --locked $(CORE)
+
+# A program in C, with a watch over every use of memory. The library stays as it is in use.
+border:
+	@cargo build --locked -p beonux-terminal-border
+	@$(CC) -std=c11 -Wall -Wextra -Werror -pedantic -g -fsanitize=address,undefined -Iborder/include \
+		border/tests/program.c target/debug/libbeonux_terminal_border.a -lpthread -ldl -lm \
+		-o target/border-in-c
+	@target/border-in-c
 
 app:
 	@cargo build --release --locked -p beonux-terminal-app -p beonux-terminal-session
@@ -87,7 +96,7 @@ work: app
 	@scripts/hidden_screen.sh python3 -I scripts/measure_work.py target/release/beonux-terminal
 
 fuzz:
-	@for target in stream window paste settings; do \
+	@for target in stream window paste settings border; do \
 		cargo +nightly fuzz run $$target -- -max_total_time=20 -max_len=4000 || exit 1; \
 	done
 

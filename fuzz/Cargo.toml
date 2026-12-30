@@ -10,10 +10,12 @@ cargo-fuzz = true
 
 [dependencies]
 beonux-terminal = { path = ".." }
+beonux-terminal-border = { path = "../border" }
 libfuzzer-sys = "=0.4.13"
 
+# Only the calls of the border need it; the other targets forbid it themselves.
 [lints.rust]
-unsafe_code = "forbid"
+unsafe_code = "deny"
 missing_docs = "warn"
 
 [[bin]]
@@ -40,6 +42,13 @@ bench = false
 [[bin]]
 name = "settings"
 path = "fuzz_targets/settings.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "border"
+path = "fuzz_targets/border.rs"
 test = false
 doc = false
 bench = false

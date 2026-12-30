@@ -33,6 +33,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "beonux-terminal-border"
+version = "0.0.1"
+dependencies = [
+ "beonux-terminal",
+]
+
+[[package]]
 name = "beonux-terminal-session"
 version = "0.0.1"
 dependencies = [
