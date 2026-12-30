@@ -12,7 +12,7 @@ mod looks;
 #[path = "support/stage.rs"]
 mod stage;
 
-const TRIES: [(&str, fn()); 22] = [
+const TRIES: [(&str, fn()); 23] = [
     (
         "a prompt that moves is still tapped",
         acts::taps_while_the_window_changes,
@@ -40,6 +40,10 @@ const TRIES: [(&str, fn()); 22] = [
         acts::asks_before_it_stops_a_command,
     ),
     ("letters grow and shrink", acts::changes_the_size_of_letters),
+    (
+        "each shortcut means one thing",
+        acts::gives_each_shortcut_one_meaning,
+    ),
     (
         "tabs shrink with the window",
         looks::keeps_tabs_whole_in_a_narrow_window,

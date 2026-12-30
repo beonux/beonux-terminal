@@ -224,7 +224,7 @@ A line that makes no sense is named in the journal and changes nothing. These ke
 | Esc | Let go of the chosen block |
 | Ctrl Shift Enter | The menu of the block |
 | Ctrl Shift R | Run the block again |
-| Ctrl +, Ctrl −, Ctrl 0 | Larger, smaller, usual letters |
+| Ctrl +, Ctrl −, Ctrl 0, also in the number pad | Larger, smaller, usual letters |
 | Shift Page Up, Page Down, End | Back, forward, to the end |
 
 ---

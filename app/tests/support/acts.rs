@@ -417,3 +417,18 @@ pub fn taps_while_the_window_changes() {
     act(&stage, "copy-command");
     assert_eq!(copied(&stage), "echo first");
 }
+
+pub fn gives_each_shortcut_one_meaning() {
+    let mut taken = std::collections::HashMap::new();
+    for (action, keys, _) in beonux_terminal_app::program::SHORTCUTS {
+        for name in keys {
+            let key = gtk::accelerator_parse(*name).expect(name);
+            assert_eq!(taken.insert(key, action), None, "{name} of {action}");
+        }
+    }
+    let control = |key| taken.get(&(key, ModifierType::CONTROL_MASK)).copied();
+    // Those of the number pad too, which a shell would take for text and for undo.
+    assert_eq!(control(Key::KP_Add), Some("win.larger"));
+    assert_eq!(control(Key::KP_Subtract), Some("win.smaller"));
+    assert_eq!(control(Key::KP_0), Some("win.usual-size"));
+}

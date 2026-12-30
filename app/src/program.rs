@@ -35,6 +35,7 @@ pub const SHORTCUTS: [(&str, &[&str], &str); 19] = [
             "<Ctrl><Shift>equal",
             "<Ctrl>plus",
             "<Ctrl>equal",
+            "<Ctrl>KP_Add",
         ],
         "Super +",
     ),
@@ -44,10 +45,16 @@ pub const SHORTCUTS: [(&str, &[&str], &str); 19] = [
             "<Ctrl><Shift>minus",
             "<Ctrl><Shift>underscore",
             "<Ctrl>minus",
+            "<Ctrl>KP_Subtract",
         ],
         "Super −",
     ),
-    ("win.usual-size", &["<Ctrl><Shift>0", "<Ctrl>0"], "Ctrl 0"),
+    // The key of 0 gives à on a French keyboard, unless Shift is held.
+    (
+        "win.usual-size",
+        &["<Ctrl><Shift>0", "<Ctrl>0", "<Ctrl>agrave", "<Ctrl>KP_0"],
+        "Ctrl 0",
+    ),
     (
         "win.next-tab",
         &["<Ctrl>Tab", "<Ctrl>Page_Down"],
