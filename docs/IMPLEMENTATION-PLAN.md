@@ -33,7 +33,9 @@ The limit is 5 percent of one core. In the case "eight builds" of `scripts/measu
 | Version | Work, in percent of one core |
 | :--- | :--- |
 | `168342a`, in the image of 04:15 | 4.2 to 6.2: around the limit, and sometimes above. `a2ed268` before it was the same |
-| `4ea7275`, where the readers of unused windows wake up less | 3.1 to 4.4, in four runs |
+| `4ea7275`, where the readers of unused windows wake up less | 3.1 to 4.5, in six runs |
+
+With eight AI agents the same version took 3.2 to 5.0 in four runs, so there the limit holds with no room to spare. One window took 1.7 to 3.2.
 
 What is left of it is mostly drawing, which its budget holds at 3 percent. The measurement has to be repeated on a slower computer.
 
