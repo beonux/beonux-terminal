@@ -26,6 +26,17 @@ As of 31 December 2026, for version 0.0.1. Nothing is released yet.
 | A real screen, by a person | The tests use a hidden screen and a virtual computer |
 | The window as a crate | Its tests read files outside of its own package |
 
+## The work of eight busy windows
+
+The limit is 5 percent of one core. In the case "eight builds" of `scripts/measure_work.py`, eight windows each write three lines 60 times a second. All numbers are from one computer, on 31 December 2026.
+
+| Version | Work, in percent of one core |
+| :--- | :--- |
+| `168342a`, in the image of 04:15 | 4.2 to 6.2: around the limit, and sometimes above. `a2ed268` before it was the same |
+| `4ea7275`, where the readers of unused windows wake up less | 3.1 to 4.4, in four runs |
+
+What is left of it is mostly drawing, which its budget holds at 3 percent. The measurement has to be repeated on a slower computer.
+
 ## Later versions
 
 - 0.0.2: the Mac app in Swift, on the border that is there.
