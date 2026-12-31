@@ -10,6 +10,9 @@
 | `make coverage` | Fails below 100 percent of lines, functions and regions of the engine and the session | cargo-llvm-cov, llvm-tools |
 | `make bench` | How fast the engine reads each kind of text | Rust |
 | `make work` | The work and the memory with one and with eight busy windows; fails above the limits | GTK 4.14, mutter, Python |
+| `make border` | The calls for the Mac app, from a program in C | a C compiler |
+| `make lean` | Checks the proofs | the Lean that `proofs/lean-toolchain` names |
+| `cargo +1.85.1 test --locked -p beonux-terminal` | The engine with the oldest Rust that it promises. The window promises 1.92.0: `cargo +1.92.0 build --locked -p beonux-terminal-app` | both versions of Rust |
 | `make fuzz` | Sends the engine whatever comes | cargo-fuzz, nightly Rust |
 | `make licences` | Checks that every file names its licence | reuse |
 
