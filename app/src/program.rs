@@ -79,11 +79,11 @@ pub const SHORTCUTS: [(&str, &[&str], &str); 19] = [
     ("win.copy-command", &[], ""),
 ];
 
-/// Where a package puts the files for the shells.
-const INSTALLED: &str = "/usr/share/beonux-terminal/shell";
+/// Where a package puts the files for the shells, seen from its prefix, such as `/usr`.
+const SHELLS: &str = "share/beonux-terminal/shell";
 
 /// Where a package puts the program that starts the shell.
-const STARTER: &str = "/usr/lib/beonux-terminal/beonux-terminal-start";
+const STARTER: &str = "lib/beonux-terminal/beonux-terminal-start";
 
 /// What all windows share.
 #[derive(Debug)]
@@ -212,12 +212,17 @@ fn prepare(command: &mut Command, folder: Option<PathBuf>) {
     command.current_dir(folder);
 }
 
+/// The same prefix as this program has in its folder `bin`, and this part of it.
+fn beside_bin(part: &str) -> Option<PathBuf> {
+    let here = std::env::current_exe().ok()?;
+    let bin = here.parent().filter(|folder| folder.ends_with("bin"))?;
+    Some(bin.parent()?.join(part))
+}
+
 /// The files for the shells: those of a package if this program is a part of it, or else our own
 /// copy in the data folder of the person, as after a build or `cargo install`.
 fn files() -> PathBuf {
-    let installed = PathBuf::from(INSTALLED);
-    let is_installed = std::env::current_exe().is_ok_and(|here| here.starts_with("/usr"));
-    if is_installed && installed.is_dir() {
+    if let Some(installed) = beside_bin(SHELLS).filter(|folder| folder.is_dir()) {
         return installed;
     }
     let kept = glib::user_data_dir().join("beonux-terminal/shell");
@@ -238,7 +243,8 @@ pub fn starter() -> PathBuf {
     let mut beside = folders.map(|folder| folder.join("beonux-terminal-start"));
     beside
         .find(|path| path.is_file())
-        .unwrap_or_else(|| STARTER.into())
+        .or_else(|| beside_bin(STARTER))
+        .unwrap_or_default()
 }
 
 /// Runs the program with the words of the command line.

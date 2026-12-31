@@ -15,7 +15,7 @@
 # make lean      what is proved about the rules, checked by Lean
 # make licences  every file names its licence (reuse)
 
-.PHONY: check test border app build install uninstall verify-install window fmt lint doc deny complexity dependencies names tables pages coverage bench work fuzz lean licences clean
+.PHONY: check test border app build install uninstall verify-install verify-prefix window fmt lint doc deny complexity dependencies names tables pages coverage bench work fuzz lean licences clean
 
 # The engine and the shells build without GTK. `make window` is for the window.
 CORE := -p beonux-terminal -p beonux-terminal-border -p beonux-terminal-session
@@ -37,36 +37,42 @@ app:
 # Recipes for packages call it like this in every repository.
 build: app
 
-# The window looks for its files in /usr/lib and /usr/share, so there is no other prefix.
+PREFIX ?= /usr
+
+# The window finds lib and share beside its own folder bin, whatever the prefix is.
 # After `make app` it builds nothing, so root needs no Rust.
 install:
 	@test -x target/release/beonux-terminal -a -x target/release/beonux-terminal-start || $(MAKE) --no-print-directory app
-	@install -Dm0755 target/release/beonux-terminal "$(DESTDIR)/usr/bin/beonux-terminal"
-	@install -Dm0755 target/release/beonux-terminal-start "$(DESTDIR)/usr/lib/beonux-terminal/beonux-terminal-start"
-	@install -Dm0644 session/shell/bashrc "$(DESTDIR)/usr/share/beonux-terminal/shell/bashrc"
-	@install -Dm0644 session/shell/zsh/.zshenv "$(DESTDIR)/usr/share/beonux-terminal/shell/zsh/.zshenv"
-	@install -Dm0644 app/data/org.beonux.Terminal.desktop "$(DESTDIR)/usr/share/applications/org.beonux.Terminal.desktop"
-	@install -Dm0644 man/beonux-terminal.1 "$(DESTDIR)/usr/share/man/man1/beonux-terminal.1"
-	@install -Dm0644 -t "$(DESTDIR)/usr/share/licenses/beonux-terminal" LICENSES/MIT.txt LICENSES/Apache-2.0.txt
+	@install -Dm0755 target/release/beonux-terminal "$(DESTDIR)$(PREFIX)/bin/beonux-terminal"
+	@install -Dm0755 target/release/beonux-terminal-start "$(DESTDIR)$(PREFIX)/lib/beonux-terminal/beonux-terminal-start"
+	@install -Dm0644 session/shell/bashrc "$(DESTDIR)$(PREFIX)/share/beonux-terminal/shell/bashrc"
+	@install -Dm0644 session/shell/zsh/.zshenv "$(DESTDIR)$(PREFIX)/share/beonux-terminal/shell/zsh/.zshenv"
+	@install -Dm0644 app/data/org.beonux.Terminal.desktop "$(DESTDIR)$(PREFIX)/share/applications/org.beonux.Terminal.desktop"
+	@install -Dm0644 man/beonux-terminal.1 "$(DESTDIR)$(PREFIX)/share/man/man1/beonux-terminal.1"
+	@install -Dm0644 -t "$(DESTDIR)$(PREFIX)/share/licenses/beonux-terminal" LICENSES/MIT.txt LICENSES/Apache-2.0.txt
 
 # Takes away what `make install` has put there, and no file of anybody else.
 uninstall:
-	@rm -f "$(DESTDIR)/usr/bin/beonux-terminal" \
-		"$(DESTDIR)/usr/lib/beonux-terminal/beonux-terminal-start" \
-		"$(DESTDIR)/usr/share/beonux-terminal/shell/bashrc" \
-		"$(DESTDIR)/usr/share/beonux-terminal/shell/zsh/.zshenv" \
-		"$(DESTDIR)/usr/share/applications/org.beonux.Terminal.desktop" \
-		"$(DESTDIR)/usr/share/man/man1/beonux-terminal.1" \
-		"$(DESTDIR)/usr/share/licenses/beonux-terminal/MIT.txt" \
-		"$(DESTDIR)/usr/share/licenses/beonux-terminal/Apache-2.0.txt"
+	@rm -f "$(DESTDIR)$(PREFIX)/bin/beonux-terminal" \
+		"$(DESTDIR)$(PREFIX)/lib/beonux-terminal/beonux-terminal-start" \
+		"$(DESTDIR)$(PREFIX)/share/beonux-terminal/shell/bashrc" \
+		"$(DESTDIR)$(PREFIX)/share/beonux-terminal/shell/zsh/.zshenv" \
+		"$(DESTDIR)$(PREFIX)/share/applications/org.beonux.Terminal.desktop" \
+		"$(DESTDIR)$(PREFIX)/share/man/man1/beonux-terminal.1" \
+		"$(DESTDIR)$(PREFIX)/share/licenses/beonux-terminal/MIT.txt" \
+		"$(DESTDIR)$(PREFIX)/share/licenses/beonux-terminal/Apache-2.0.txt"
 	@for folder in lib/beonux-terminal share/beonux-terminal/shell/zsh share/beonux-terminal/shell share/beonux-terminal share/licenses/beonux-terminal; do \
-		[ ! -d "$(DESTDIR)/usr/$$folder" ] || rmdir --ignore-fail-on-non-empty "$(DESTDIR)/usr/$$folder"; \
+		[ ! -d "$(DESTDIR)$(PREFIX)/$$folder" ] || rmdir --ignore-fail-on-non-empty "$(DESTDIR)$(PREFIX)/$$folder"; \
 	done
 
 verify-install: app
+	@$(MAKE) --no-print-directory verify-prefix PREFIX=/usr
+	@$(MAKE) --no-print-directory verify-prefix PREFIX=/usr/local
+
+verify-prefix:
 	@$(MAKE) --no-print-directory install DESTDIR="$(CURDIR)/target/stage"
-	@python3 -I scripts/check_install.py target/stage
-	@python3 -I scripts/check_manual.py man/beonux-terminal.1 target/stage/usr/bin/beonux-terminal
+	@python3 -I scripts/check_install.py target/stage $(PREFIX)
+	@python3 -I scripts/check_manual.py man/beonux-terminal.1 target/stage$(PREFIX)/bin/beonux-terminal
 	@$(MAKE) --no-print-directory uninstall DESTDIR="$(CURDIR)/target/stage"
 	@test -z "$$(find target/stage -type f)" || { echo "uninstall leaves files behind" >&2; exit 1; }
 

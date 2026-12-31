@@ -62,7 +62,7 @@ Please keep `Cargo.lock`. The build uses `--locked`, and only these versions are
 | File | Why there |
 | :--- | :--- |
 | `/usr/bin/beonux-terminal` | The window |
-| `/usr/lib/beonux-terminal/beonux-terminal-start` | Starts the shell in its own terminal. The window looks here, so the prefix is always `/usr` |
+| `/usr/lib/beonux-terminal/beonux-terminal-start` | Starts the shell in its own terminal. The window looks for `lib` and `share` beside its own folder `bin` |
 | `/usr/share/beonux-terminal/shell/` | What bash and zsh read to mark their commands. Without these files the window writes its own copy for each person |
 | `/usr/share/applications/org.beonux.Terminal.desktop` | The entry in the menu |
 | `/usr/share/man/man1/beonux-terminal.1` | The manual page |
@@ -71,6 +71,10 @@ Please keep `Cargo.lock`. The build uses `--locked`, and only these versions are
 `make verify-install` compares an installation with this list, and looks that `make uninstall` leaves nothing behind.
 
 The menu entry names the icon `org.beonux.Terminal`. It is not in this repository: it belongs to [beonux-icons](https://github.com/beonux/beonux-icons), with a licence of its own. Without it the menu shows the sign for a missing icon.
+
+## Another prefix
+
+`make install PREFIX=/usr/local` puts everything under that folder, and `make uninstall` with the same prefix takes it away. The default is `/usr`.
 
 ## Tests
 

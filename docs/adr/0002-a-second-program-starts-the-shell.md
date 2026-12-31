@@ -17,5 +17,5 @@ A small program, `beonux-terminal-start`, takes the new terminal as its own and 
 ## What follows
 
 - The engine, the session and the window forbid `unsafe` code.
-- Two programs have to be installed, and the window must find the second one. It looks beside itself and in `/usr/lib/beonux-terminal`.
+- Two programs have to be installed, and the window must find the second one. It looks beside itself and in `lib/beonux-terminal` beside its folder `bin`.
 - Starting a shell costs one more start of a small program.

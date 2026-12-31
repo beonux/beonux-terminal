@@ -15,7 +15,7 @@ All notable changes to this project will be documented in this file.
 - Use less of the processor with many busy windows: a window that nobody uses collects what its program writes for a little longer.
 - Look for the files of the shells in the package or in your own data folder only, and no more in the folder where the program was built.
 - Add a user manual, the plan, and the reasons for three decisions.
-- Add a manual page, `make uninstall`, recipes for Arch, Debian and Ubuntu, and a trial of a release with checksums and a list of parts.
+- Add a manual page, `make uninstall`, another prefix, recipes for Arch, Debian and Ubuntu, and a trial of a release with checksums and a list of parts.
 - Ask with the buttons of all Beonux apps before a running command is stopped. Return and Escape keep it.
 - Keep every text readable: at least 7 to 1 in contrast, whatever colours a program chooses from the usual ones, and also when it asks for faint letters.
 - Hold the work of all windows together below 5 percent of one processor core. Windows in the background are drawn less often.
