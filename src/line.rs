@@ -8,7 +8,7 @@ use std::ops::Range;
 
 const NOTHING: char = '\0';
 /// How many cells are copied at once.
-const GROUP: usize = 64;
+pub(crate) const GROUP: usize = 64;
 
 /// One place on the screen, in eight bytes. Its style and its marks are numbers of [`Looks`].
 #[derive(Clone, Copy, Debug, Eq)]
@@ -52,9 +52,14 @@ impl Cell {
         (self.marks == 0) & !self.is_second_half() & self.character.is_ascii()
     }
 
-    fn characters(self, looks: &Looks) -> impl Iterator<Item = char> {
-        let all = std::iter::once(self.character).chain(looks.marks(self.marks));
-        all.filter(|&one| one != NOTHING)
+    fn write(self, looks: &Looks, text: &mut String) {
+        if self.character != NOTHING {
+            text.push(self.character);
+        }
+        if self.marks != 0 {
+            let marks = looks.marks(self.marks);
+            text.extend(marks.iter().filter(|&&mark| mark != NOTHING));
+        }
     }
 }
 
@@ -195,9 +200,7 @@ fn write_group(cells: &[Cell], looks: &Looks, text: &mut String) {
     }
     match std::str::from_utf8(&bytes[..cells.len()]) {
         Ok(simple) if is_simple => text.push_str(simple),
-        _ => cells
-            .iter()
-            .for_each(|cell| text.extend(cell.characters(looks))),
+        _ => cells.iter().for_each(|cell| cell.write(looks, text)),
     }
 }
 

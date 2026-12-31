@@ -7,7 +7,8 @@ use std::path::Path;
 use std::process::{Child, Command};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{channel, Sender};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
+use std::thread::Thread;
 use std::time::{Duration, Instant};
 
 use beonux_terminal::colours::Theme;
@@ -22,9 +23,19 @@ const STACK: usize = 128 * 1024;
 /// A program that lets the reader wait for so long is not in a hurry.
 const PAUSE: Duration = Duration::from_millis(1);
 
+/// The kernel gives a little more than this at once while a program writes without end.
+const FULL: usize = 4000;
+
+/// So long a key waits for its answer. A shell needs less than one millisecond.
+const ANSWERING: Duration = Duration::from_millis(3);
+
 /// What the window and the reader share.
 struct Shared {
     terminal: Mutex<Terminal>,
+    /// How many pieces the program has written. It grows while the terminal is held.
+    pieces: AtomicU64,
+    /// Rings after each piece.
+    has_written: Condvar,
     /// The window wants the terminal now, so the reader lets it go first.
     is_wanted: AtomicBool,
     /// The window has been told of a change and has not looked yet.
@@ -40,6 +51,8 @@ pub struct Session {
     shared: Arc<Shared>,
     line: Line,
     typed: Sender<Vec<u8>>,
+    /// The thread that reads, to wake it up while it collects.
+    reader: Thread,
     child: Child,
 }
 
@@ -51,12 +64,12 @@ impl std::fmt::Debug for Session {
     }
 }
 
-fn thread(name: &str, work: impl FnOnce() + Send + 'static) -> std::io::Result<()> {
-    std::thread::Builder::new()
+fn thread(name: &str, work: impl FnOnce() + Send + 'static) -> std::io::Result<Thread> {
+    let started = std::thread::Builder::new()
         .name(name.to_owned())
         .stack_size(STACK)
         .spawn(work)?;
-    Ok(())
+    Ok(started.thread().clone())
 }
 
 fn millis(watcher: Watcher) -> u64 {
@@ -77,6 +90,8 @@ impl Session {
         let terminal = Terminal::new(size.rows.into(), size.columns.into(), kept_lines, theme);
         let shared = Arc::new(Shared {
             terminal: Mutex::new(terminal),
+            pieces: AtomicU64::new(0),
+            has_written: Condvar::new(),
             is_wanted: AtomicBool::new(false),
             is_told: AtomicBool::new(false),
             is_closed: AtomicBool::new(false),
@@ -91,12 +106,13 @@ impl Session {
                 }
             }
         })?;
-        let (reader, answers, own) = (line.try_clone()?, typed.clone(), Arc::clone(&shared));
-        thread("read", move || read(reader, &own, &answers, tell))?;
+        let (ours, answers, own) = (line.try_clone()?, typed.clone(), Arc::clone(&shared));
+        let reader = thread("read", move || read(ours, &own, &answers, tell))?;
         Ok(Self {
             shared,
             line,
             typed,
+            reader,
             child,
         })
     }
@@ -129,6 +145,24 @@ impl Session {
     pub fn write(&self, bytes: Vec<u8>) {
         // It fails when the program has ended, and then nobody reads.
         let _ = self.typed.send(bytes);
+        self.reader.unpark();
+    }
+
+    /// Writes what was typed, and gives the program a moment to answer. Whether it did.
+    ///
+    /// GTK makes its next picture right after a key. An answer that is there by then is in it, and
+    /// a later one waits for the next picture of the screen.
+    pub fn ask(&self, bytes: Vec<u8>) -> bool {
+        let terminal = self.terminal();
+        let before = self.shared.pieces.load(Ordering::Relaxed);
+        self.write(bytes);
+        let is_silent = |_: &mut Terminal| self.shared.pieces.load(Ordering::Relaxed) == before;
+        let waited = self
+            .shared
+            .has_written
+            .wait_timeout_while(terminal, ANSWERING, is_silent)
+            .unwrap_or_else(PoisonError::into_inner);
+        !waited.1.timed_out()
     }
 
     /// Tells the program and the terminal a new size.
@@ -157,7 +191,8 @@ fn read(mut line: Line, shared: &Shared, answers: &Sender<Vec<u8>>, tell: impl F
     let mut bytes = vec![0; 1 << 16];
     let mut asked = Instant::now();
     while let Ok(length @ 1..) = line.read(&mut bytes) {
-        let has_paused = asked.elapsed() > PAUSE;
+        // A full piece has more behind it, even if the program was held up before it.
+        let has_paused = length < FULL && asked.elapsed() > PAUSE;
         if shared.is_closed.load(Ordering::Acquire) {
             break;
         }
@@ -170,7 +205,9 @@ fn read(mut line: Line, shared: &Shared, answers: &Sender<Vec<u8>>, tell: impl F
             .unwrap_or_else(PoisonError::into_inner);
         terminal.write(&bytes[..length]);
         let answer = terminal.take_answers();
+        shared.pieces.fetch_add(1, Ordering::Relaxed);
         drop(terminal);
+        shared.has_written.notify_one();
         // A program that asks something waits for more answers, so it is not held up.
         let is_asking = !answer.is_empty();
         if is_asking {
@@ -180,7 +217,8 @@ fn read(mut line: Line, shared: &Shared, answers: &Sender<Vec<u8>>, tell: impl F
             tell();
         } else if has_paused && !is_asking {
             let collecting = shared.collecting.load(Ordering::Relaxed);
-            std::thread::sleep(Duration::from_millis(collecting));
+            // A key ends it early, so that its answer does not wait.
+            std::thread::park_timeout(Duration::from_millis(collecting));
         }
         asked = Instant::now();
     }

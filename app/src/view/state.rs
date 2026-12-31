@@ -119,6 +119,8 @@ pub struct State {
     pub drawn_at: Option<Instant>,
     /// When a person has typed the last time.
     pub acted_at: Option<Instant>,
+    /// A person has typed since the last picture.
+    pub awaits_answer: bool,
     /// Where a finger or button went down, until it goes up.
     pub pressed: Option<Place>,
     /// Where on the view a finger went down.
@@ -152,6 +154,7 @@ impl State {
             pointer: None,
             drawn_at: None,
             acted_at: None,
+            awaits_answer: false,
             pressed: None,
             touched: (0.0, 0.0),
             hovered: (0.0, 0.0),

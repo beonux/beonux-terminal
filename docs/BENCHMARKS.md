@@ -2,7 +2,7 @@
 
 # beonux-terminal · benchmarks
 
-Measured on 30 December 2026 on a Ryzen AI 9 HX 370 with Radeon 890M, GTK 4.24.2, on a hidden screen of 1280 by 800 points, while other work ran on the computer. Times move by a third from run to run, memory by 1 MB.
+Measured on 30 and 31 December 2026 on a Ryzen AI 9 HX 370 with Radeon 890M, GTK 4.24.2, on a hidden screen of 1280 by 800 points, while other work ran on the computer. Times move by a third from run to run, memory by 1 MB.
 
 ## Many busy windows
 
@@ -41,18 +41,37 @@ The same agent, before the drawing had a budget. Each terminal had its own defau
 
 Our memory was the lowest in each case, but not our work: Alacritty and Kitty used less of the processor. The budget brought eight windows from 9.3 to 2.7 percent. Their settings for history differ from ours: Kitty keeps 2,000 lines, Alacritty 10,000, and Ghostty counts bytes.
 
-## Start and large outputs
+## From a key to its answer
 
-From the call until a program in the window has run, the middle of six starts, and 24 MB of plain text, the middle of three runs:
+A program that answers each key after 1 millisecond, 58 to 68 keys in a run, on 31 December 2026. The time goes from its answer to the picture that the window hands to the desktop. The way from there to the glass of a screen is not in it.
 
-| Terminal | Start | Plain text |
-| :--- | ---: | ---: |
-| beonux-terminal | 116 ms | 112 MB/s |
-| Alacritty 0.17.0 | 82 ms | 65 MB/s |
-| Kitty 0.51.1 | 131 ms | 80 MB/s |
-| Ghostty 1.4.0 | 198 ms | 81 MB/s |
+| Terminal | Middle | 95 of 100 within | Runs |
+| :--- | ---: | ---: | ---: |
+| beonux-terminal, before | 49.8 ms | 50.5 ms | 3 |
+| beonux-terminal | 0.9 ms | 1.3 ms | 5 |
+| Alacritty 0.17.0 | 0.7 ms | 0.8 ms | 2 |
+| Kitty 0.51.1 | 0.7 ms | 1.0 ms | 2 |
+| Ghostty 1.4.0 | 16.0 ms | 24.7 ms | 2 |
 
-In five later runs, with more work beside it, beonux-terminal started in 81 to 199 ms and read 60 to 79 MB/s. So take none of these as an order of rank.
+The window now gives a program up to 3 milliseconds after a key, so the answer is in the picture of the key itself. A program that needs longer waits for the next picture of the screen.
+
+## Start
+
+From the call until a program in the window has run, the middle of six starts on 30 December: beonux-terminal 116 ms, Alacritty 82, Kitty 131, Ghostty 198. In later runs, with more work beside it, beonux-terminal started in 81 to 199 ms.
+
+## Large outputs
+
+Each window reads four files with `cat` and then says where its cursor is, so nothing is left unread. Megabytes in a second, the middle of five runs in turn, on 31 December 2026:
+
+| Terminal | Plain | Many colours | Many languages | Lines of one letter |
+| :--- | ---: | ---: | ---: | ---: |
+| beonux-terminal, before | 207 | 67 | 113 | 18 |
+| beonux-terminal | 318 | 137 | 166 | 20 |
+| Alacritty 0.17.0 | 95 | 111 | 113 | 13 |
+| Kitty 0.51.1 | 214 | 141 | 163 | 18 |
+| Ghostty 1.4.0 | 347 | 66 | 244 | 30 |
+
+Ghostty was ahead of ours in three of the four, and Kitty about level in all but plain text. With much other work on the computer, all of them fell to half and less. So take none of these as an order of rank.
 
 ## The engine alone
 
@@ -60,12 +79,12 @@ In five later runs, with more work beside it, beonux-terminal started in 81 to 1
 
 | Text | Speed |
 | :--- | ---: |
-| Plain | 380 to 463 MB/s |
-| Many colours | 134 to 167 MB/s |
-| Many languages | 161 to 171 MB/s |
-| Lines of one letter | 50 to 56 MB/s |
-| A full screen, drawn anew | 981 to 1,015 MB/s |
+| Plain | 444 to 445 MB/s |
+| Many colours | 164 MB/s |
+| Many languages | 206 to 208 MB/s |
+| Lines of one letter | 53 to 54 MB/s |
+| A full screen, drawn anew | 1,031 to 1,039 MB/s |
 
 ## Not measured
 
-A real Raspberry Pi, a real screen with the time from a key to the picture, and the use of the battery.
+A real Raspberry Pi, the time from a key to the light of a real screen, and the use of the battery.

@@ -62,6 +62,24 @@ pub fn types() {
     assert!(stage.text().contains("\nalive\n"));
 }
 
+/// The view gives a program a moment to answer a key, so that the next picture has the answer.
+pub fn has_the_answer_with_the_key() {
+    let stage = Stage::new("answer", "$ ");
+    let view = stage.view();
+    view.write(b"cat\r".to_vec());
+    stage.wait("cat", |_| view.is_busy());
+    let answered = (1..=20).filter(|&keys| {
+        press(&view, Key::Up, NONE);
+        // Nothing has let the window work since the key. The line of a program shows it like this.
+        let is_there = stage.text().trim_end().ends_with(&"^[[A".repeat(keys));
+        stage.settle();
+        is_there
+    });
+    let answered = answered.count();
+    // A busy computer may be late now and then.
+    assert!(answered >= 10, "only {answered} of 20 were in time");
+}
+
 pub fn stops_with_control() {
     let stage = Stage::new("stops", "$ ");
     stage

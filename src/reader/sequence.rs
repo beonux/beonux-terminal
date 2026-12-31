@@ -22,23 +22,43 @@ pub struct Sequence {
 }
 
 impl Sequence {
-    /// Adds a byte from 0x20 to 0x3F. False if the sequence breaks a rule or a limit.
-    pub(super) fn add(&mut self, byte: u8) -> bool {
-        let is_first = !std::mem::replace(&mut self.has_started, true);
+    /// Adds bytes from 0x20 to 0x3F. False if the sequence breaks a rule or a limit.
+    pub(super) fn add(&mut self, mut bytes: &[u8]) -> bool {
+        while let Some((&byte, rest)) = bytes.split_first() {
+            let is_digit = byte.is_ascii_digit() && self.between.is_none();
+            if is_digit {
+                bytes = self.add_digits(bytes);
+            } else if self.add_sign(byte) {
+                bytes = rest;
+            } else {
+                return false;
+            }
+            self.has_started = true;
+        }
+        true
+    }
+
+    /// Adds the digits at the start to the open number. Returns what comes after them.
+    fn add_digits<'b>(&mut self, bytes: &'b [u8]) -> &'b [u8] {
+        let length = bytes.iter().position(|byte| !byte.is_ascii_digit());
+        let (digits, rest) = bytes.split_at(length.unwrap_or(bytes.len()));
+        let number = &mut self.numbers[self.ended];
+        *number = digits.iter().fold(*number, |number, digit| {
+            number
+                .saturating_mul(10)
+                .saturating_add(u16::from(digit - b'0'))
+        });
+        rest
+    }
+
+    fn add_sign(&mut self, byte: u8) -> bool {
         match byte {
             0x20..=0x2F => self.between.replace(byte).is_none(),
             _ if self.between.is_some() => false,
-            b'0'..=b'9' => {
-                let number = &mut self.numbers[self.ended];
-                *number = number
-                    .saturating_mul(10)
-                    .saturating_add(u16::from(byte - b'0'));
-                true
-            }
             b';' | b':' => self.begin_number(byte == b':'),
             _ => {
                 self.mark = Some(byte);
-                is_first
+                !self.has_started
             }
         }
     }

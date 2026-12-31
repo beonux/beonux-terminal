@@ -65,11 +65,24 @@ def own_memory(process: int) -> float:
     raise SystemExit("the kernel does not say how much memory is used")
 
 
+def wait_for(sign: str, process: subprocess.Popen) -> None:
+    """Until the program in the first window runs. Before that, another window could become the
+    main process on a busy computer, and the first one would hand itself over and end."""
+    for _ in range(400):
+        if os.path.exists(sign):
+            return
+        if process.poll() is not None:
+            break
+        time.sleep(0.05)
+    raise SystemExit("the first window did not open")
+
+
 def measured(terminal: str, script: str, windows: int) -> tuple[float, float]:
     """Work and memory of the first process, which holds all windows."""
     words = [terminal, "-e", "python3", script]
     first = subprocess.Popen(words, **QUIET)
     try:
+        wait_for(f"{script}.runs", first)
         time.sleep(2)
         for _ in range(windows - 1):
             subprocess.Popen(words, **QUIET)
@@ -91,9 +104,9 @@ def main() -> int:
         for name, program, windows, most_work, most_memory in CASES:
             if wanted and name not in wanted:
                 continue
-            script = os.path.join(folder, "program.py")
+            script = os.path.join(folder, f"{name.replace(' ', '-')}.py")
             with open(script, "w", encoding="utf-8") as file:
-                file.write(program)
+                file.write(f"open(__file__ + '.runs', 'w').close()\n{program}")
             work, memory = measured(terminal, script, windows)
             is_kept = work <= most_work and memory <= most_memory
             broken += not is_kept

@@ -206,6 +206,9 @@ impl View {
             let session = state.session.as_ref();
             session.inspect(|session| session.collect_for(watcher));
         });
+        if self.with(|state| state.awaits_answer) == Some(true) {
+            return Duration::ZERO;
+        }
         BUDGET.with(|budget| budget.get().wait(now, drawn, watcher))
     }
 
@@ -249,7 +252,10 @@ impl View {
             return;
         };
         self.imp().is_late.set(false);
-        self.with(|state| state.drawn_at = Some(Instant::now()));
+        self.with(|state| {
+            state.drawn_at = Some(Instant::now());
+            state.awaits_answer = false;
+        });
         self.tell(Notice::Chosen(frame));
         self.queue_draw();
     }

@@ -10,7 +10,7 @@ mod wrapping;
 pub use edit::Part;
 
 use crate::history::History;
-use crate::line::{Cell, Line, Marks, Row};
+use crate::line::{Cell, Line, Marks, Row, GROUP};
 use crate::looks::Looks;
 use crate::style::Style;
 use crate::width::width;
@@ -55,6 +55,12 @@ pub struct Screen {
     pub inserts: bool,
     /// Whether places count from the top of the region (DECOM).
     pub is_origin_in_region: bool,
+}
+
+/// Writes one character into as many cells as it is wide. The second one of two holds nothing.
+fn write_character(cells: &mut [Cell], character: char, style: u16) {
+    cells.fill(Cell::new('\0', style));
+    cells[0] = Cell::new(character, style);
 }
 
 impl Screen {
@@ -209,9 +215,50 @@ impl Screen {
                 .position(|byte| byte.is_ascii())
                 .unwrap_or(rest.len());
             let (other, rest) = rest.split_at(length);
-            other.chars().for_each(|character| self.put(character));
+            self.print_other(other);
             text = rest;
         }
+    }
+
+    /// Writes text of other languages. Characters for which there is room are written together.
+    fn print_other(&mut self, text: &str) {
+        let mut ready = [Cell::PLAIN; GROUP];
+        let mut length = 0;
+        for character in text.chars() {
+            let columns = width(character);
+            let end = length + columns;
+            if columns == 0 || end > self.room().min(GROUP) {
+                self.write_ready(&ready[..length]);
+                length = 0;
+                self.put(character);
+                continue;
+            }
+            write_character(&mut ready[length..end], character, self.look());
+            length = end;
+        }
+        self.write_ready(&ready[..length]);
+    }
+
+    /// How many columns can be written at once, without a new row or a push to the right.
+    fn room(&self) -> usize {
+        if self.inserts || self.cursor.is_past_end {
+            0
+        } else {
+            self.columns - self.cursor.column
+        }
+    }
+
+    /// Writes cells for which there is room.
+    fn write_ready(&mut self, ready: &[Cell]) {
+        if ready.is_empty() {
+            return;
+        }
+        let Cursor { row, column, .. } = self.cursor;
+        let end = column + ready.len();
+        self.split_wide(row, column);
+        self.split_wide(row, end);
+        self.rows[row].cells_to(end)[column..].copy_from_slice(ready);
+        self.move_past(end);
     }
 
     /// Writes ASCII, as much of a row at once as there is room for.
@@ -293,10 +340,7 @@ impl Screen {
         self.split_wide(row, column);
         self.split_wide(row, column + columns);
         let cells = self.rows[row].cells_to(column + columns);
-        cells[column] = Cell::new(character, style);
-        if columns == 2 {
-            cells[column + 1] = Cell::new('\0', style);
-        }
+        write_character(&mut cells[column..], character, style);
         self.move_past(column + columns);
     }
 

@@ -74,9 +74,13 @@ The kernel says how much of the processor the drawing thread has used. After eac
 
 | Who looks | Longest wait |
 | :--- | ---: |
-| A person who has just typed | 34 ms |
+| A person who has just typed, after the first picture | 34 ms |
 | A person who reads | 89 ms |
 | Another window is in use | 610 ms |
+
+The first picture after a key never waits, and it is charged like every other. A key alone makes no picture: the answer of the program does. A picture before it would hold up the answer until the next one of the screen.
+
+GTK goes through its drawing once for each key, whether something has changed or not, and then not again before the next picture of the screen. So the window gives the program up to 3 milliseconds after a key. A shell answers within one, and its answer is in the picture of the key itself. The window does no work while it waits.
 
 A tab behind another one is not drawn at all. All these numbers are from the Fibonacci series, so each step is close to a power of the golden ratio.
 

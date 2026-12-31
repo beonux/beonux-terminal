@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Keys and input methods.
 
+use std::time::Instant;
+
 use beonux_terminal::keys::{bytes, pasted, Key};
 use beonux_terminal::layout::Position;
 use gtk::glib::Propagation;
@@ -98,12 +100,19 @@ impl View {
         if bytes.is_empty() {
             return;
         }
-        self.write(bytes);
-        self.with(|state| {
-            state.selection = None;
-            state.position = Position::default();
+        let shows_change = self.with(|state| {
+            state.acted_at = Some(Instant::now());
+            state.awaits_answer = true;
+            let session = state.session.as_ref();
+            let is_answered = session.is_some_and(|session| session.ask(bytes));
+            let is_marked = state.selection.take().is_some();
+            let was_above = std::mem::take(&mut state.position) != Position::default();
+            is_answered || is_marked || was_above
         });
-        self.draw_soon();
+        // A picture without the answer would only hold up the one that has it.
+        if shows_change == Some(true) {
+            self.draw_soon();
+        }
     }
 
     /// Takes the keyboard once GTK has given it back to the button of a menu.

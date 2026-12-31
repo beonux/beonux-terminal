@@ -172,7 +172,7 @@ See [the comparison](docs/COMPARISON.md) for more projects.
 | :--- | ---: | :--- |
 | Eight windows, each with a busy agent | 2.7 % of one core, 29 MB | Ryzen AI 9 HX 370, 30 December 2026 |
 | One window with a busy agent | 1.8 % of one core, 16 MB | The same |
-| Read plain text, engine alone | 380 to 460 MB/s | The same |
+| Read plain text, engine alone | About 440 MB/s | The same |
 
 Memory is what the app has for itself alone. See [every number, and those of others](docs/BENCHMARKS.md).
 

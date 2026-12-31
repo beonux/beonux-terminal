@@ -82,6 +82,7 @@ impl Reader {
         while let Some(&first) = bytes.first() {
             let used = match self.state {
                 State::Text => self.read_text(bytes, receiver),
+                State::Sequence => self.read_sequence(bytes, receiver),
                 State::Command => self.read_command(bytes, receiver),
                 State::LongCommand | State::Unused => self.skip_string(bytes),
                 _ => {
@@ -94,12 +95,12 @@ impl Reader {
     }
 
     fn read_text(&mut self, bytes: &[u8], receiver: &mut impl Receiver) -> usize {
-        let length = text_length(bytes);
-        if length == 0 {
+        if is_control(bytes[0]) {
             self.end_partial(receiver);
             self.obey_control(bytes[0], receiver);
             return 1;
         }
+        let length = text_length(bytes);
         let rest = self.after_partial(&bytes[..length], receiver);
         self.print_text(rest, receiver);
         length
@@ -187,11 +188,6 @@ impl Reader {
             // Text of another language can never end an order.
             (_, 0x80..) => self.state = State::Text,
             (State::Escape, _) => self.read_escape(byte, receiver),
-            (State::Sequence, 0x20..=0x3F) => {
-                if !self.sequence.add(byte) {
-                    self.state = State::BrokenSequence;
-                }
-            }
             (State::Sequence, _) => {
                 self.state = State::Text;
                 self.sequence.end(byte);
@@ -200,6 +196,22 @@ impl Reader {
             (_, 0x40..) => self.state = State::Text,
             _ => {}
         }
+    }
+
+    /// The numbers and signs of a control sequence, and the byte after them.
+    fn read_sequence(&mut self, bytes: &[u8], receiver: &mut impl Receiver) -> usize {
+        let is_inside = |byte: &u8| matches!(byte, 0x20..=0x3F);
+        let inside = bytes.iter().position(|byte| !is_inside(byte));
+        let length = inside.unwrap_or(bytes.len());
+        if !self.sequence.add(&bytes[..length]) {
+            self.state = State::BrokenSequence;
+            return length;
+        }
+        if let Some(&byte) = bytes.get(length) {
+            self.read_order(byte, receiver);
+            return length + 1;
+        }
+        length
     }
 
     fn read_escape(&mut self, byte: u8, receiver: &mut impl Receiver) {

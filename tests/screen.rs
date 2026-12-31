@@ -6,6 +6,7 @@
 mod support;
 
 use beonux_terminal::style::Colour;
+use beonux_terminal::terminal::Terminal;
 use beonux_terminal::width::width;
 use support::{above, after, place, rows};
 
@@ -26,6 +27,39 @@ fn a_full_row_goes_on_in_the_next() {
 fn a_wide_character_never_lies_over_the_end_of_a_row() {
     shows("abcde日", ["abcde", "日", "", ""]);
     shows("\x1b[?7labcde日", ["abcd日", "", "", ""]);
+}
+
+/// Characters for which there is room are written together, and that must not show.
+#[test]
+fn text_of_other_languages_is_the_same_at_once_and_one_by_one() {
+    let marked = "e\u{301}日本\u{fe0f}語ё";
+    let long = "Привет 日本語 é한국 ".repeat(9);
+    for before in [
+        "",
+        "日本語日本語\r\x1b[C",
+        "\x1b[4h",
+        "\x1b[?7l",
+        "\x1b[7;31m",
+    ] {
+        for text in [marked, long.as_str(), "ab日cd語", "ééééééé日é"] {
+            for columns in [1, 2, 3, 6, 7, 63, 64, 65, 200] {
+                let whole = after(4, columns, &format!("{before}{text}"));
+                let mut parts = after(4, columns, before);
+                text.chars()
+                    .for_each(|one| parts.write(one.to_string().as_bytes()));
+                let line = |terminal: &Terminal, number| terminal.screen().line(number);
+                for number in whole.screen().numbers() {
+                    let (one, other) = (line(&whole, number), line(&parts, number));
+                    assert_eq!(
+                        format!("{one:?}"),
+                        format!("{other:?}"),
+                        "{before:?} {text}"
+                    );
+                }
+                assert_eq!(place(&whole), place(&parts), "{before:?} {text} {columns}");
+            }
+        }
+    }
 }
 
 #[test]

@@ -12,13 +12,17 @@ mod looks;
 #[path = "support/stage.rs"]
 mod stage;
 
-const TRIES: [(&str, fn()); 23] = [
+const TRIES: [(&str, fn()); 24] = [
     (
         "a prompt that moves is still tapped",
         acts::taps_while_the_window_changes,
     ),
     ("the window looks as it was drawn", looks::as_drawn),
     ("a person types and pastes", acts::types),
+    (
+        "the answer to a key is there with the key",
+        acts::has_the_answer_with_the_key,
+    ),
     ("control and c stops a command", acts::stops_with_control),
     ("marked text is copied", acts::marks_and_copies),
     (

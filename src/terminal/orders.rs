@@ -48,6 +48,8 @@ impl State {
 
     pub(super) fn obey_sequence(&mut self, sequence: &Sequence) {
         match (sequence.mark, sequence.between) {
+            // The most frequent one by far.
+            (None, None) if sequence.last == b'm' => self.screen().style_mut().obey(sequence),
             (None, None) => self.obey_plain(sequence),
             (Some(b'?'), None) => self.obey_private(sequence),
             (Some(_), None) => self.obey_keyboard(sequence),
@@ -131,7 +133,6 @@ impl State {
     fn obey_other(&mut self, sequence: &Sequence, count: usize) {
         let first = sequence.numbers()[0];
         match sequence.last {
-            b'm' => self.screen().style_mut().obey(sequence),
             b'b' => self.repeat(count),
             b'c' => self.answer_device(first),
             b'g' => self.forget_tabs(first),
