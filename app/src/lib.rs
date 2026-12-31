@@ -8,6 +8,7 @@ pub mod choices;
 pub mod input;
 pub mod options;
 pub mod program;
+pub mod question;
 pub mod search;
 pub mod session;
 pub mod tab;

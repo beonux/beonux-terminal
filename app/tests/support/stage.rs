@@ -137,7 +137,8 @@ impl Stage {
     }
 }
 
-fn save(widget: &(impl IsA<gtk::Widget> + IsA<gtk::Native>), name: &str) {
+/// Saves a picture of this window or menu, if somebody wants to see it.
+pub fn save(widget: &(impl IsA<gtk::Widget> + IsA<gtk::Native>), name: &str) {
     let Some(folder) = std::env::var_os("SHOTS") else {
         return;
     };

@@ -10,6 +10,7 @@ use gtk::prelude::*;
 use gtk::{gio, glib};
 
 use crate::program::{Program, SHORTCUTS};
+use crate::question::Question;
 use crate::tab::{self, Tab};
 use crate::texts::say;
 use crate::view::Notice;
@@ -232,13 +233,14 @@ impl Window {
     }
 
     fn say_failure(self: &Rc<Self>, at: usize, error: &str) {
-        let dialog = gtk::AlertDialog::builder()
-            .message(say(&format!("This program cannot start: {error}")))
-            .buttons([say("Close")])
-            .modal(true)
-            .build();
+        let question = Question {
+            text: &say(&format!("This program cannot start: {error}")),
+            detail: "",
+            danger: None,
+            main: &say("Close"),
+        };
         let weak = Rc::downgrade(self);
-        dialog.choose(Some(&self.window), gio::Cancellable::NONE, move |_| {
+        question.ask(&self.window, move |_| {
             weak.upgrade().inspect(|window| window.close(at));
         });
     }
@@ -266,18 +268,18 @@ impl Window {
         self.share_bar();
     }
 
+    /// Whether a command still runs in this tab, or in any.
+    fn is_busy(&self, at: Option<usize>) -> bool {
+        let tabs = self.tabs.borrow();
+        let mut wanted = tabs
+            .iter()
+            .enumerate()
+            .filter(|(place, _)| at.is_none_or(|at| at == *place));
+        wanted.any(|(_, tab)| tab.view.is_busy())
+    }
+
     /// Closes a tab, or the window, after a question if a command still runs.
     fn ask_to_close(self: &Rc<Self>, at: Option<usize>) {
-        let is_busy = {
-            let tabs = self.tabs.borrow();
-            let wanted = |(place, _): &(usize, &Tab)| at.is_none_or(|at| at == *place);
-            let busy = tabs
-                .iter()
-                .enumerate()
-                .filter(wanted)
-                .any(|(_, tab)| tab.view.is_busy());
-            busy
-        };
         let weak = Rc::downgrade(self);
         let close = move || {
             let Some(window) = weak.upgrade() else { return };
@@ -289,22 +291,23 @@ impl Window {
                 }
             }
         };
-        if !is_busy {
+        if !self.is_busy(at) {
             close();
             return;
         }
-        let dialog = gtk::AlertDialog::builder()
-            .message(say("A command is still running."))
-            .detail(say("It stops if you close it."))
-            .buttons([say("Cancel"), say("Close")])
-            .cancel_button(0)
-            .default_button(0)
-            .modal(true)
-            .build();
-        dialog.choose(Some(&self.window), gio::Cancellable::NONE, move |answer| {
-            if answer == Ok(1) {
-                close();
+        let question = Question {
+            text: &say("A command is still running."),
+            detail: &say("It stops if you close it."),
+            danger: Some(&say("Close")),
+            main: &say("Keep it open"),
+        };
+        let weak = Rc::downgrade(self);
+        question.ask(&self.window, move |is_taken| {
+            if is_taken {
+                return close();
             }
+            let tab = weak.upgrade().and_then(|window| window.tab());
+            tab.inspect(|tab| tab.view.focus_soon());
         });
     }
 
@@ -316,8 +319,7 @@ impl Window {
             let Some(window) = weak.upgrade() else {
                 return glib::Propagation::Proceed;
             };
-            let is_busy = window.tabs.borrow().iter().any(|tab| tab.view.is_busy());
-            if window.may_close.get() || !is_busy {
+            if window.may_close.get() || !window.is_busy(None) {
                 window.tabs.borrow_mut().clear();
                 own.take();
                 return glib::Propagation::Proceed;
