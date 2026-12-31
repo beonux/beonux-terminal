@@ -80,13 +80,19 @@ fn bash_tells_the_code_also_when_starship_starts_late() {
 #[test]
 fn a_restricted_bash_marks_its_commands_and_stays_restricted() {
     let files = [(".bashrc", "PS1='own> '\n")];
-    let mut session = Session::start("rbash", "/usr/bin/rbash", &files);
+    // Fedora has no rbash. Bash is one as soon as it is called by this name.
+    let folder = std::env::temp_dir().join(format!("beonux-rbash-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let program = folder.join("rbash");
+    std::os::unix::fs::symlink("/usr/bin/bash", &program).unwrap();
+    let mut session = Session::start("rbash", program.to_str().unwrap(), &files);
     let block = session.run("echo one two");
     assert_eq!(block.command, "echo one two");
     assert_eq!(Session::exit(&block), Some(0));
     let block = session.run("cd /");
     assert_eq!(Session::exit(&block), Some(1), "{}", session.text());
     assert!(session.text().contains("own> "));
+    std::fs::remove_dir_all(folder).unwrap();
 }
 
 #[test]

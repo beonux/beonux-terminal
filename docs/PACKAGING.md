@@ -20,15 +20,7 @@ The built files need the GTK and the C library of the system that built them, Ub
 
 ## Check where it comes from
 
-The tag is signed with the owner's key. The keys that count are those of [the owner's account on GitHub](https://github.com/sebastienrousseau.keys).
-
-```sh
-git tag -v v0.0.1
-sha256sum -c SHA256SUMS
-gh attestation verify beonux-terminal-0.0.1.tar.gz --repo beonux/beonux-terminal
-```
-
-The last line asks GitHub whether our release workflow built the file.
+The owner's signature, the checksums and the build on GitHub can each be checked: [VERIFYING.md](VERIFYING.md) shows how, and [KEYS.asc](../KEYS.asc) has the keys.
 
 ## Licence
 
