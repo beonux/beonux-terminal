@@ -11,7 +11,8 @@ All notable changes to this project will be documented in this file.
 - Show each command with its output as one block, with its result and its time, and copy it or run it again from there.
 - Change the size of the letters from the number pad too, and with Ctrl and 0 on a French keyboard, which has à there.
 - Say "Stopped", not "Failed", of a command that you end with Control and C, and let go of a chosen block with Escape.
-- Keep every text readable: at least 7 to 1 in contrast, whatever colours a program chooses from the usual ones.
+- Ask with the buttons of all Beonux apps before a running command is stopped. Return and Escape keep it.
+- Keep every text readable: at least 7 to 1 in contrast, whatever colours a program chooses from the usual ones, and also when it asks for faint letters.
 - Hold the work of all windows together below 5 percent of one processor core. Windows in the background are drawn less often.
 - Read a file with settings, `~/.config/beonux-terminal/settings`, and take each change at once: letters, font, lines and theme.
 - Keep the window open after its program has ended with `--hold`, until a key is pressed.

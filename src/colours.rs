@@ -90,7 +90,7 @@ impl Colours {
             std::mem::swap(&mut text, &mut ground);
         }
         if style.has(attribute::FAINT) {
-            text = faint(text, ground);
+            text = readable(faint(text, ground), ground, text);
         }
         let is_seen = is_inverse || style.ground != Colour::USUAL;
         (text, is_seen.then_some(ground))
@@ -176,7 +176,8 @@ pub fn readable(colour: Exact, ground: Exact, strongest: Exact) -> Exact {
         .unwrap_or(strongest)
 }
 
-/// Three fifths of the way from the ground to the letters.
+/// Three fifths of the way from the ground to the letters. [`readable`] then takes it as far back as
+/// it has to go.
 fn faint(text: Exact, ground: Exact) -> Exact {
     let part = |at: usize| ((3 * u16::from(text[at]) + 2 * u16::from(ground[at])) / 5) as u8;
     [part(0), part(1), part(2)]

@@ -99,6 +99,10 @@ bash and zsh read a small file of ours first. A package puts these files under `
 
 Pasted text loses the signs that would end the paste early, so it cannot run by itself in a shell that knows this.
 
+### Closing while a command runs
+
+The window asks once before it stops a command. The button that closes looks like one that takes something away, and Return never presses it. Return, Escape and closing the question keep the command. The look and the order of the buttons are those of `docs/CONTROLS.md` in beonux-common.
+
 ### The settings
 
 One file has them, and the app only reads it, so a tool for dotfiles can own it. A line that makes no sense changes nothing else: a mistake never costs a person their terminal. More history for a tab means more memory; 100,000 lines are the limit.

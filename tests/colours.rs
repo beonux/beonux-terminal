@@ -231,7 +231,26 @@ fn colours_that_a_program_has_chosen_exactly_stay() {
 #[test]
 fn a_picture_keeps_its_colours_and_faint_letters_are_nearer_to_the_ground() {
     assert_eq!(seen("31", true), ([200; 3], None));
-    assert_eq!(seen("2", false), ([112; 3], None));
+    assert_eq!(seen("2", false), ([77; 3], None));
     assert_eq!(seen("7", false), ([250; 3], Some([20; 3])));
-    assert_eq!(seen("2;7", false), ([158; 3], Some([20; 3])));
+    assert_eq!(seen("2;7", false), ([169; 3], Some([20; 3])));
+}
+
+/// The page and the letters of Beonux, in light and in dark.
+const PAGES: [(&str, &str); 2] = [("#F2ECE3", "#2A2320"), ("#0D0D18", "#F1F0F8")];
+
+#[test]
+fn faint_letters_can_still_be_read() {
+    for (ground, text) in PAGES.map(|(ground, text)| (read(ground).unwrap(), read(text).unwrap())) {
+        let theme = Theme {
+            text,
+            ground,
+            ..PAGE
+        };
+        let (faint, _) = Colours::new(theme).pair(&style("2"), false);
+        assert!(contrast(faint, ground) >= 7.0, "{faint:?} on {ground:?}");
+        assert!(contrast(faint, ground) < contrast(text, ground));
+        let (inverse, block) = Colours::new(theme).pair(&style("2;7"), false);
+        assert!(contrast(inverse, block.unwrap()) >= 7.0, "{inverse:?}");
+    }
 }
