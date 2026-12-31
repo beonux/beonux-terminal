@@ -109,7 +109,7 @@ jobs:
         with:
           name: part-source
           path: dist/
-      - run: scripts/install_packages.sh bash dpkg-dev fish less libgtk-4-dev pkgconf rustup zsh
+      - run: scripts/install_packages.sh bash build-essential dpkg-dev fish less libgtk-4-dev pkgconf rustup zsh
       - run: scripts/try_package.sh dist
 
   sums:

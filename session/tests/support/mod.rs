@@ -74,6 +74,8 @@ impl Session {
         }
         // On Ubuntu zsh may ask a question about folders before its first prompt.
         command.env("skip_global_compinit", "1");
+        // Where a package is built no language is set, and then a shell takes é for two signs.
+        command.env("LC_ALL", "C.UTF-8");
         command.env("HOME", &home).current_dir(&home);
         Self::connect(command, home)
     }
