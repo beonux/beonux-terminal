@@ -105,9 +105,16 @@ GTK ends the whole process when it can open no more files, and every shell would
 | Set the title, the folder and the colours | Read the title back |
 | Put text on the clipboard | Read the clipboard |
 | Mark a link | Open one: only a person does, with Ctrl and a click |
+| Show a notice, while nobody looks at its tab | Put a link or a picture into one, or show more than one each second |
 | Ask for the mouse and for the whole screen | Keep them when the shell asks for the next command |
 
 Pasted text loses the signs that would end the paste early, so it cannot run by itself in a shell that knows this.
+
+### Notices and progress
+
+Notices come as OSC 9, 777 or 99, and progress as OSC 9;4. A notice is for a person who looks elsewhere: the window shows none for the tab in use. Each tab has one place on the desktop, so a new notice replaces its last one. A command of 10 seconds or more tells its end by itself, with its first word only.
+
+The desktop asks for no pictures of a covered window. So a view that waits for a picture longer than a second listens without one. The line for the progress never moves by itself, so it costs no work.
 
 ### Closing while a command runs
 

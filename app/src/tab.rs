@@ -2,12 +2,15 @@
 //! One tab: its button in the bar, and the program with what lies over it.
 
 use std::process::Command;
+use std::sync::atomic::{AtomicU32, Ordering};
 
 use beonux_look::menu;
 use beonux_terminal::settings::Settings;
+use beonux_terminal::terminal::Progress;
 use gtk::accessible::Property;
 use gtk::prelude::*;
 
+use crate::notices::Teller;
 use crate::search::Search;
 use crate::texts::say;
 use crate::theme::Palette;
@@ -33,6 +36,12 @@ pub fn width(window: i32, count: usize) -> i32 {
     (room / count).clamp(NARROWEST, TAB)
 }
 
+/// A number that no tab has had.
+fn next_number() -> u32 {
+    static LAST: AtomicU32 = AtomicU32::new(0);
+    LAST.fetch_add(1, Ordering::Relaxed)
+}
+
 /// A tab of a window.
 #[derive(Clone, Debug)]
 pub struct Tab {
@@ -42,7 +51,12 @@ pub struct Tab {
     pub page: gtk::Overlay,
     /// Its place in the bar.
     pub head: gtk::Box,
+    /// No other tab of this program has this number.
+    pub number: u32,
+    /// What shows its notices.
+    pub teller: Teller,
     name: gtk::Label,
+    progress: gtk::ProgressBar,
     title: gtk::Button,
     close: gtk::Button,
     more: gtk::MenuButton,
@@ -73,8 +87,16 @@ impl Tab {
             .ellipsize(gtk::pango::EllipsizeMode::End)
             .label(say("Terminal"))
             .build();
+        let progress = gtk::ProgressBar::builder()
+            .valign(gtk::Align::End)
+            .visible(false)
+            .can_target(false)
+            .build();
+        progress.update_property(&[Property::Label(&say("Progress"))]);
+        let named = gtk::Overlay::builder().child(&name).build();
+        named.add_overlay(&progress);
         let title = gtk::Button::builder()
-            .child(&name)
+            .child(&named)
             .css_classes(["choose"])
             .hexpand(true)
             .build();
@@ -93,7 +115,10 @@ impl Tab {
             view,
             page,
             head,
+            number: next_number(),
+            teller: Teller::default(),
             name,
+            progress,
             title,
             close,
             more,
@@ -131,6 +156,36 @@ impl Tab {
         }
         let state = gtk::accessible::State::Selected(Some(is_seen));
         self.title.update_state(&[state]);
+    }
+
+    /// Shows how far the program has come. The line stands still when nothing changes, so it costs
+    /// no work.
+    pub fn show_progress(&self, progress: Option<Progress>) {
+        let (class, hundredths) = match progress {
+            Some(Progress::Working(hundredths)) => ("working", hundredths),
+            Some(Progress::Failed(hundredths)) => ("failed", hundredths),
+            Some(Progress::Waiting(hundredths)) => ("waiting", hundredths),
+            Some(Progress::Unknown) => ("unknown", 100),
+            None => ("", 0),
+        };
+        self.progress.set_css_classes(&[class]);
+        self.progress.set_fraction(f64::from(hundredths) / 100.0);
+        self.progress.set_visible(progress.is_some());
+    }
+
+    /// Marks the tab as one with a notice that nobody has seen, or as one without.
+    pub fn mark_news(&self, has_news: bool) {
+        if has_news {
+            self.head.add_css_class("news");
+        } else {
+            self.head.remove_css_class("news");
+        }
+        let text = if has_news {
+            say("Has a notice")
+        } else {
+            String::new()
+        };
+        self.title.update_property(&[Property::Description(&text)]);
     }
 
     /// Reads the name anew, and says it.

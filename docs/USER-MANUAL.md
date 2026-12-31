@@ -29,6 +29,22 @@ On Beonux, Super does the same as Ctrl and Shift together for T, N, W, F, C, V, 
 | Shift Page Up, Page Down, End | Back, forward, to the end |
 | Ctrl and a click | Open a link |
 
+## Notices and progress
+
+A program can tell you something while you look elsewhere, such as an AI agent that waits for you. You see it as a notice of the desktop, and its tab gets a ring. A click on the notice goes to the tab. If you look at the tab already, nothing happens.
+
+A command that ran for 10 seconds or more also tells you its end, if you look elsewhere. The notice names only the first word of the command, because the others may hold a password.
+
+A program that says how far it has come has a line under the name of its tab.
+
+To try it, write this and go to another tab:
+
+```sh
+sleep 12
+sleep 3; printf '\033]9;Hello\007'
+printf '\033]9;4;1;38\007'; sleep 5; printf '\033]9;4;0\007'
+```
+
 ## Closing
 
 If a command still runs, the window asks once. Enter and Esc keep the command. Only the button **Close** ends it.
@@ -42,6 +58,7 @@ letters = 13             # pixels, from 8 to 55
 font = Beonux Sans Mono  # one in which all letters are equally wide
 lines = 10000            # above the screen, for new tabs, 100000 at most
 theme = system           # or light, or dark
+notices = yes            # or no: none on the desktop
 ```
 
 The program never writes this file. A size that you chose with a key holds for that window only.

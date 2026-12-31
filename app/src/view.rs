@@ -11,6 +11,7 @@ mod finger;
 mod frame;
 pub mod glyphs;
 mod hand;
+mod news;
 pub mod paint;
 mod state;
 mod typing;
@@ -23,7 +24,7 @@ use std::time::{Duration, Instant};
 use beonux_terminal::block::Stage;
 use beonux_terminal::selection::{find, Selection};
 use beonux_terminal::settings::Settings;
-use beonux_terminal::terminal::{Event, Terminal};
+use beonux_terminal::terminal::{Note, Progress, Terminal};
 use beonux_terminal_session::Size;
 use gtk::glib;
 use gtk::prelude::*;
@@ -43,6 +44,10 @@ pub enum Notice {
     Title,
     /// The program asks for attention.
     Bell,
+    /// The program tells a person something.
+    Note(Note),
+    /// The program has come so far, or shows no progress any more.
+    Progress(Option<Progress>),
     /// The program has ended.
     Ended,
     /// The program could not start.
@@ -182,19 +187,6 @@ impl View {
         });
     }
 
-    /// The program has written something. A view that is seen draws it with the next picture of
-    /// the screen, and one behind another tab only listens a few times each second.
-    fn hear(&self) {
-        if self.is_mapped() {
-            self.draw_when_affordable();
-            return;
-        }
-        let weak = self.downgrade();
-        glib::timeout_add_local_once(Duration::from_millis(100), move || {
-            weak.upgrade().inspect(|view| view.take_news(true));
-        });
-    }
-
     /// Draws what a program has written, as soon as the budget allows it.
     fn draw_when_affordable(&self) {
         self.imp().is_late.set(true);
@@ -225,12 +217,6 @@ impl View {
             return Duration::ZERO;
         }
         BUDGET.with(|budget| budget.get().wait(now, drawn, watcher))
-    }
-
-    /// Whether another window is in use.
-    fn is_elsewhere(&self) -> bool {
-        let window = self.root().and_downcast::<gtk::Window>();
-        window.is_some_and(|window| !window.is_active())
     }
 
     /// Whether the picture shows all that the program has written.
@@ -273,26 +259,6 @@ impl View {
         });
         self.tell(Notice::Chosen(frame));
         self.queue_draw();
-    }
-
-    /// Does what the program asks of the window.
-    fn take_news(&self, is_hidden: bool) {
-        let news = self.with(|state| {
-            let session = state.session.as_ref()?;
-            let mut terminal = if is_hidden {
-                session.look()
-            } else {
-                session.terminal()
-            };
-            Some(terminal.take_events())
-        });
-        for event in news.flatten().unwrap_or_default() {
-            match event {
-                Event::Bell => self.tell(Notice::Bell),
-                Event::Title | Event::Block => self.tell(Notice::Title),
-                Event::Copy(text) => self.clipboard().set_text(&text),
-            }
-        }
     }
 
     /// Takes another theme.

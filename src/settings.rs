@@ -31,6 +31,8 @@ pub struct Settings {
     pub lines: usize,
     /// Light or dark.
     pub look: Look,
+    /// Whether programs may show notices on the desktop.
+    pub has_notices: bool,
 }
 
 impl Default for Settings {
@@ -40,6 +42,7 @@ impl Default for Settings {
             font: "Beonux Sans Mono".to_owned(),
             lines: 10_000,
             look: Look::System,
+            has_notices: true,
         }
     }
 }
@@ -48,14 +51,19 @@ impl Settings {
     /// Takes one value over. Nothing if it makes no sense.
     fn take(&mut self, name: &str, value: &str) -> Option<()> {
         match name {
-            "letters" => self.letters = letters(value)?,
-            "font" => self.font = font(value)?,
-            "lines" => self.lines = lines(value)?,
-            "theme" => self.look = look(value)?,
-            _ => return None,
+            "letters" => put(&mut self.letters, letters(value)),
+            "font" => put(&mut self.font, font(value)),
+            "lines" => put(&mut self.lines, lines(value)),
+            "theme" => put(&mut self.look, look(value)),
+            "notices" => put(&mut self.has_notices, is_yes(value)),
+            _ => None,
         }
-        Some(())
     }
+}
+
+fn put<T>(place: &mut T, value: Option<T>) -> Option<()> {
+    *place = value?;
+    Some(())
 }
 
 fn letters(value: &str) -> Option<f64> {
@@ -71,6 +79,14 @@ fn lines(value: &str) -> Option<usize> {
 fn font(value: &str) -> Option<String> {
     let is_name = !value.is_empty() && !value.chars().any(char::is_control);
     is_name.then(|| value.to_owned())
+}
+
+fn is_yes(value: &str) -> Option<bool> {
+    match value {
+        "yes" => Some(true),
+        "no" => Some(false),
+        _ => None,
+    }
 }
 
 fn look(value: &str) -> Option<Look> {

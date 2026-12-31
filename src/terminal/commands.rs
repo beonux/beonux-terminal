@@ -88,7 +88,7 @@ impl State {
             "110" => self.colours.reset(Name::Text),
             "111" => self.colours.reset(Name::Ground),
             "112" => self.colours.reset(Name::Cursor),
-            _ => {}
+            _ => self.obey_notice(number, rest),
         }
     }
 
@@ -159,8 +159,12 @@ impl State {
 
     fn end_block(&mut self, exit: Option<&str>) {
         let exit = exit.and_then(|number| number.parse().ok());
+        let running = self.blocks.last();
+        let running = running.filter(|block| matches!(block.stage, Stage::Running(_)));
+        let ended = running.map(|block| Event::Ended(block.number));
         self.blocks.end(exit, Instant::now());
         self.tell(Event::Block);
+        ended.into_iter().for_each(|event| self.tell(event));
     }
 
     fn begin_typing(&mut self) {
@@ -172,6 +176,8 @@ impl State {
 
     fn begin_block(&mut self) {
         self.modes.take_back();
+        // A program that was stopped could not take its progress away.
+        self.show_progress(None);
         let last = self.blocks.last();
         let unused = last.filter(|block| block.stage == Stage::Asking);
         if let Some(number) = unused.map(|block| block.number) {

@@ -18,7 +18,7 @@ use super::View;
 use crate::texts::say;
 
 /// What a shell says of a command that the person stopped with Control and C. That is no failure.
-const STOPPED: i32 = 130;
+pub const STOPPED: i32 = 130;
 
 /// A command that is faster has no note.
 const NOTED: Duration = Duration::from_millis(10);
@@ -143,7 +143,7 @@ impl Scene<'_> {
 }
 
 /// What the note says, or nothing for a command that was fast and went well.
-fn words(exit: Option<i32>, time: Duration) -> Option<String> {
+pub fn words(exit: Option<i32>, time: Duration) -> Option<String> {
     let is_noted = time >= NOTED;
     match exit.filter(|&exit| exit != 0) {
         Some(STOPPED) if is_noted => Some(say(&format!("Stopped after {}", lasted(time)))),
@@ -166,7 +166,8 @@ fn small_text(fonts: &Fonts, text: &str) -> pango::Layout {
     layout
 }
 
-fn has_failed(block: &Block) -> bool {
+/// Whether the command ended with a fault, and no person stopped it.
+pub fn has_failed(block: &Block) -> bool {
     matches!(block.stage, Stage::Ended { exit: Some(exit), .. } if exit != 0 && exit != STOPPED)
 }
 

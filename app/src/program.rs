@@ -14,6 +14,7 @@ use gtk::prelude::*;
 use gtk::{gio, glib};
 
 use crate::choices;
+use crate::notices;
 use crate::options::{self, Options, APP};
 use crate::theme::{self, Palette};
 use crate::window::{Window, STYLE};
@@ -208,6 +209,12 @@ impl Program {
             }
         });
         app.add_action(&action);
+        let own = Rc::clone(self);
+        app.add_action(&notices::action(move |tab| {
+            let windows = own.windows.borrow().clone();
+            let windows = windows.iter().filter_map(Weak::upgrade);
+            windows.for_each(|window| window.go_to(tab));
+        }));
     }
 }
 

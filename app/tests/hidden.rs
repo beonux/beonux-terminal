@@ -9,10 +9,12 @@
 mod acts;
 #[path = "support/looks.rs"]
 mod looks;
+#[path = "support/news.rs"]
+mod news;
 #[path = "support/stage.rs"]
 mod stage;
 
-const TRIES: [(&str, fn()); 24] = [
+const TRIES: [(&str, fn()); 26] = [
     (
         "a prompt that moves is still tapped",
         acts::taps_while_the_window_changes,
@@ -75,6 +77,14 @@ const TRIES: [(&str, fn()); 24] = [
     (
         "a program has the mouse if it asks",
         acts::gives_the_mouse_to_a_program,
+    ),
+    (
+        "a notice marks a tab that nobody sees",
+        news::marks_a_tab_with_a_notice,
+    ),
+    (
+        "a tab shows the progress",
+        news::shows_the_progress_in_the_tab,
     ),
 ];
 

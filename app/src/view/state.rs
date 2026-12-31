@@ -39,6 +39,8 @@ pub struct Imp {
     pub is_waiting: Cell<bool>,
     /// The program has written something that no picture shows yet.
     pub is_late: Cell<bool>,
+    /// The view listens in a moment, though nobody sees it.
+    pub is_listening: Cell<bool>,
     pub hold: Cell<Hold>,
     pub method: gtk::IMMulticontext,
 }

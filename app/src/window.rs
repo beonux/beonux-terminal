@@ -13,8 +13,9 @@ use crate::program::Program;
 use crate::question::Question;
 use crate::tab::{self, Tab};
 use crate::texts::say;
-use crate::view::Notice;
 use beonux_terminal::settings::{Settings, LETTERS};
+
+mod heard;
 
 /// The rules that only this app has.
 pub const STYLE: &str = include_str!("style.css");
@@ -104,6 +105,11 @@ impl Window {
         made.start_early();
         made.window.present();
         made.follow_width();
+        let weak = Rc::downgrade(&made);
+        made.window.connect_is_active_notify(move |_| {
+            let window = weak.upgrade().filter(|window| window.window.is_active());
+            window.inspect(|window| window.see());
+        });
         made
     }
 
@@ -187,6 +193,7 @@ impl Window {
         }
         self.window.set_title(Some(&tab.rename()));
         tab.view.grab_focus();
+        self.see();
         self.uncover(at);
     }
 
@@ -219,53 +226,13 @@ impl Window {
         self.tabs.borrow().len()
     }
 
-    fn hear(self: &Rc<Self>, at: usize, notice: Notice) {
-        match notice {
-            Notice::Title => {
-                let name = self.tabs.borrow().get(at).map(Tab::rename);
-                if let Some(name) = name.filter(|_| at == self.seen.get()) {
-                    self.window.set_title(Some(&name));
-                }
-            }
-            Notice::Bell => {
-                WidgetExt::display(&self.window).beep();
-            }
-            Notice::Ended => {
-                let stays = self
-                    .tabs
-                    .borrow()
-                    .get(at)
-                    .is_some_and(|tab| tab.view.stays());
-                if !stays {
-                    self.close(at);
-                }
-            }
-            Notice::Failed(error) => self.say_failure(at, &error),
-            Notice::Chosen(_) => {}
-        }
-    }
-
-    fn say_failure(self: &Rc<Self>, at: usize, error: &str) {
-        let question = Question {
-            text: &say(&format!("This program cannot start: {error}")),
-            detail: "",
-            danger: None,
-            main: &say("Close"),
-        };
-        let weak = Rc::downgrade(self);
-        question.ask(&self.window, move |_| {
-            weak.upgrade().inspect(|window| window.close(at));
-        });
-    }
-
     /// Closes a tab, and the window with the last one.
     fn close(self: &Rc<Self>, at: usize) {
         if at >= self.count() {
             return;
         }
         let tab = self.tabs.borrow_mut().remove(at);
-        self.bar.remove(&tab.head);
-        self.stack.remove(&tab.page);
+        self.take_out(&tab);
         if self.count() == 0 {
             self.may_close.set(true);
             self.window.close();
@@ -279,6 +246,12 @@ impl Window {
         };
         self.choose(next);
         self.share_bar();
+    }
+
+    fn take_out(&self, tab: &Tab) {
+        self.forget_note(tab);
+        self.bar.remove(&tab.head);
+        self.stack.remove(&tab.page);
     }
 
     /// Whether a command still runs in this tab, or in any.

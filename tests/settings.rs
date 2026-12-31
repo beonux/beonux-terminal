@@ -13,12 +13,14 @@ fn an_empty_file_changes_nothing() {
 
 #[test]
 fn each_setting_is_taken_over() {
-    let text = "letters = 16.5 # larger\nfont=Fira Code\r\n lines = 500\ntheme = dark";
+    let text =
+        "letters = 16.5 # larger\nfont=Fira Code\r\n lines = 500\ntheme = dark\nnotices = no";
     let expected = Settings {
         letters: 16.5,
         font: "Fira Code".to_owned(),
         lines: 500,
         look: Look::Dark,
+        has_notices: false,
     };
     assert_eq!(read(text), (expected, vec![]));
 }
@@ -42,16 +44,23 @@ fn a_wrong_line_is_named_and_the_others_count() {
         "lines = -1",
         "lines = 100001",
         "theme = pink",
+        "notices = maybe",
         "colour = red",
         "hello",
     ];
     let text = format!("lines = 7\n{}\ntheme = light", wrong.join("\n"));
     let (settings, faults) = read(&text);
-    assert_eq!(faults, (2..=12).collect::<Vec<_>>());
+    assert_eq!(faults, (2..=13).collect::<Vec<_>>());
     let expected = Settings {
         lines: 7,
         look: Look::Light,
         ..Settings::default()
     };
     assert_eq!(settings, expected);
+}
+
+#[test]
+fn the_last_word_about_notices_counts() {
+    assert!(!read("notices = yes\nnotices = no").0.has_notices);
+    assert!(read("notices = no\nnotices = yes").0.has_notices);
 }

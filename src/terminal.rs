@@ -4,9 +4,11 @@
 mod commands;
 mod links;
 mod modes;
+mod notices;
 mod orders;
 
 pub use modes::{Modes, Mouse};
+pub use notices::{Note, Progress};
 
 use crate::block::Blocks;
 use crate::colours::{Colours, Theme};
@@ -16,6 +18,7 @@ use crate::reader::{Reader, Receiver, Sequence};
 use crate::screen::{Cursor, Screen};
 use crate::selection::text_of;
 use links::Links;
+use notices::Pieces;
 
 /// The most answers, in bytes, that wait for a program that does not read them.
 pub const MOST_ANSWERS: usize = 1 << 16;
@@ -33,6 +36,12 @@ pub enum Event {
     Copy(String),
     /// A block began, ran or ended.
     Block,
+    /// The command of this block has ended.
+    Ended(u32),
+    /// The program tells a person something.
+    Note(Note),
+    /// The program has come further, or shows no progress any more.
+    Progress,
 }
 
 /// The shape of the cursor.
@@ -76,6 +85,9 @@ struct State {
     last_character: char,
     answers: Vec<u8>,
     events: Vec<Event>,
+    progress: Option<Progress>,
+    /// The notice that comes in pieces.
+    pieces: Pieces,
 }
 
 impl Terminal {
@@ -102,6 +114,8 @@ impl Terminal {
             last_character: ' ',
             answers: Vec::new(),
             events: Vec::new(),
+            progress: None,
+            pieces: Pieces::default(),
         };
         Self {
             reader: Some(Reader::new()),
@@ -227,6 +241,12 @@ impl Terminal {
         Some(text.trim_end_matches('\n').to_owned())
     }
 
+    /// How far the program has come, if it says so.
+    #[must_use]
+    pub const fn progress(&self) -> Option<Progress> {
+        self.state.progress
+    }
+
     /// The address behind a link number of a style.
     #[must_use]
     pub fn link(&self, number: u16) -> Option<&str> {
@@ -270,6 +290,7 @@ impl State {
         self.draws_lines = [false; 2];
         self.set_in_use = 0;
         (self.shape, self.blinks) = (Shape::default(), true);
+        self.show_progress(None);
         self.main.reset();
     }
 }
