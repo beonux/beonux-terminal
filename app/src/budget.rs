@@ -4,11 +4,14 @@
 //!
 //! Each picture pays for the work since the last one. The next one waits until the time in between
 //! makes up for it, so a fast computer draws every picture and a Raspberry Pi draws as many as it
-//! can afford. A picture is never left out for good: the last one always comes.
+//! can afford. The threads that read what programs write count too, up to as much as the drawing:
+//! a large output should not stop the pictures. A picture is never left out for good: the last one always comes.
 
 use std::time::{Duration, Instant};
 
-/// One part in this many. Together with reading what programs write it stays below 5 %.
+use beonux_terminal_session::clock::Used;
+
+/// One part in this many.
 const PARTS: u32 = 34;
 /// A picture that took longer was held up by something else, such as the start of the program.
 const DEAREST: Duration = Duration::from_millis(20);
@@ -48,7 +51,7 @@ impl Watcher {
         Duration::from_millis(match self {
             Self::Acting => 34,
             Self::Reading => 89,
-            Self::Elsewhere => 610,
+            Self::Elsewhere => 987,
         })
     }
 
@@ -67,16 +70,16 @@ impl Watcher {
 #[derive(Clone, Copy, Debug)]
 pub struct Budget {
     free_at: Instant,
-    paid: Duration,
+    paid: Used,
 }
 
 impl Budget {
     /// Nothing is used yet.
     #[must_use]
-    pub const fn new(now: Instant) -> Self {
+    pub fn new(now: Instant) -> Self {
         Self {
             free_at: now,
-            paid: Duration::ZERO,
+            paid: Used::default(),
         }
     }
 
@@ -87,22 +90,13 @@ impl Budget {
         self.free_at.min(latest).saturating_duration_since(now)
     }
 
-    /// The thread has now used this much of the processor since it began. What is new since the
-    /// last payment is paid for, whatever it was spent on.
-    pub fn pay(&mut self, now: Instant, used: Duration) {
-        let cost = used.saturating_sub(self.paid).min(DEAREST);
+    /// So much of the processor is used by now, by this thread, which draws, and by the others,
+    /// which read. What is new since the last payment is paid for.
+    pub fn pay(&mut self, now: Instant, used: Used) {
+        let drawing = used.own.saturating_sub(self.paid.own);
+        let reading = used.others.saturating_sub(self.paid.others);
+        let cost = (drawing + reading.min(drawing)).min(DEAREST);
         self.free_at = self.free_at.max(now) + cost * (PARTS - 1);
         self.paid = used;
     }
-}
-
-/// The time that this thread has had on a processor, as the kernel counts it.
-#[must_use]
-pub fn thread_time() -> Option<Duration> {
-    let text = std::fs::read_to_string("/proc/thread-self/schedstat").ok()?;
-    text.split(' ')
-        .next()?
-        .parse()
-        .ok()
-        .map(Duration::from_nanos)
 }

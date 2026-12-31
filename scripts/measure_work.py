@@ -43,9 +43,13 @@ while True:
 CASES = [
     ("one agent", AGENT, 1, 5.0, 20.0),
     ("eight agents", AGENT, 8, 5.0, 40.0),
+    ("in one tab", AGENT, 8, 5.0, 40.0),
     ("one build", BUILD, 1, 5.0, 20.0),
     ("eight builds", BUILD, 8, 5.0, 40.0),
 ]
+# Opens seven more shells in the first tab, each on half of another one.
+DIVISIONS = """shell-beside shell-below shell-beside shell-below
+    go-left shell-below shell-beside shell-below"""
 QUIET = {"stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
 
 
@@ -77,14 +81,26 @@ def wait_for(sign: str, process: subprocess.Popen) -> None:
     raise SystemExit("the first window did not open")
 
 
-def measured(terminal: str, script: str, windows: int) -> tuple[float, float]:
+def divide() -> None:
+    """Divides the first tab. The desktop does so by the same way as the menu."""
+    path = "/org/beonux/Terminal/window/1"
+    call = ["gdbus", "call", "--session", "--dest", "org.beonux.Terminal", "--object-path", path]
+    for action in DIVISIONS.split():
+        words = [*call, "--method", "org.gtk.Actions.Activate", action, "[]", "{}"]
+        subprocess.run(words, check=True, **QUIET)
+        time.sleep(0.3)
+
+
+def measured(terminal: str, script: str, windows: int, is_divided: bool) -> tuple[float, float]:
     """Work and memory of the first process, which holds all windows."""
     words = [terminal, "-e", "python3", script]
-    first = subprocess.Popen(words, **QUIET)
+    first = subprocess.Popen(words, env={**os.environ, "SHELL": script}, **QUIET)
     try:
         wait_for(f"{script}.runs", first)
         time.sleep(2)
-        for _ in range(windows - 1):
+        if is_divided:
+            divide()
+        for _ in range(0 if is_divided else windows - 1):
             subprocess.Popen(words, **QUIET)
         time.sleep(3)
         start, before = time.monotonic(), used(first.pid)
@@ -106,8 +122,10 @@ def main() -> int:
                 continue
             script = os.path.join(folder, f"{name.replace(' ', '-')}.py")
             with open(script, "w", encoding="utf-8") as file:
-                file.write(f"open(__file__ + '.runs', 'w').close()\n{program}")
-            work, memory = measured(terminal, script, windows)
+                file.write("#!/usr/bin/env python3\nimport os\n")
+                file.write(f"open(f'{{__file__}}.runs', 'w').close()\n{program}")
+            os.chmod(script, 0o700)
+            work, memory = measured(terminal, script, windows, name == "in one tab")
             is_kept = work <= most_work and memory <= most_memory
             broken += not is_kept
             print(

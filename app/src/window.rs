@@ -3,19 +3,20 @@
 
 use std::cell::{Cell, RefCell};
 use std::process::Command;
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 
 use gtk::prelude::*;
 use gtk::{gio, glib};
 
 use crate::bar;
 use crate::program::Program;
-use crate::question::Question;
 use crate::tab::{self, Tab};
 use crate::texts::say;
+use crate::view::View;
 use beonux_terminal::settings::{Settings, LETTERS};
 
 mod heard;
+mod shared;
 
 /// The rules that only this app has.
 pub const STYLE: &str = include_str!("style.css");
@@ -23,34 +24,32 @@ pub const STYLE: &str = include_str!("style.css");
 const STEP: f64 = 1.0;
 
 type ForTab = fn(&Tab);
-/// Work for a window and the place of one of its tabs.
-type ForPlace<'w> = dyn Fn(&Rc<Window>, usize) + 'w;
 
 /// What a tab does on request.
 const FOR_TABS: [(&str, ForTab); 11] = [
     ("find", |tab| {
-        if !tab.view.passes(gtk::gdk::Key::F) {
-            tab.find();
+        if !tab.view().passes(gtk::gdk::Key::F) {
+            tab.pane().find();
         }
     }),
     ("copy", |tab| {
-        if !tab.view.passes(gtk::gdk::Key::C) {
-            tab.view.copy();
+        if !tab.view().passes(gtk::gdk::Key::C) {
+            tab.view().copy();
         }
     }),
-    ("copy-command", |tab| tab.view.copy_command()),
-    ("run-again", |tab| tab.view.run_again()),
+    ("copy-command", |tab| tab.view().copy_command()),
+    ("run-again", |tab| tab.view().run_again()),
     ("paste", |tab| {
-        if !tab.view.passes(gtk::gdk::Key::V) {
-            tab.view.paste(false);
+        if !tab.view().passes(gtk::gdk::Key::V) {
+            tab.view().paste(false);
         }
     }),
-    ("block-above", |tab| tab.view.choose_next(true)),
-    ("block-below", |tab| tab.view.choose_next(false)),
-    ("block-menu", Tab::open_menu),
-    ("window-up", |tab| tab.view.scroll_window(true)),
-    ("window-down", |tab| tab.view.scroll_window(false)),
-    ("end", |tab| tab.view.scroll_to_end()),
+    ("block-above", |tab| tab.view().choose_next(true)),
+    ("block-below", |tab| tab.view().choose_next(false)),
+    ("block-menu", |tab| tab.pane().open_menu()),
+    ("window-up", |tab| tab.view().scroll_window(true)),
+    ("window-down", |tab| tab.view().scroll_window(false)),
+    ("end", |tab| tab.view().scroll_to_end()),
 ];
 
 /// What a window is made of.
@@ -100,6 +99,7 @@ impl Window {
         });
         made.add_actions();
         made.connect_closing();
+        made.follow_keyboard();
         made.return_after(&menu);
         made.open(command);
         made.start_early();
@@ -118,7 +118,7 @@ impl Window {
         let bar = self.window.titlebar();
         let bar = bar.map_or(0, |bar| bar.measure(gtk::Orientation::Vertical, -1).1);
         let tab = self.tab();
-        tab.inspect(|tab| tab.view.settle(WIDTH, HEIGHT - bar));
+        tab.inspect(|tab| tab.view().settle(WIDTH, HEIGHT - bar));
     }
 
     /// The tabs grow and shrink with the window.
@@ -137,17 +137,19 @@ impl Window {
         menu.popover().inspect(|popover| {
             popover.connect_closed(move |_| {
                 let tab = weak.upgrade().and_then(|window| window.tab());
-                tab.inspect(|tab| tab.view.focus_soon());
+                tab.inspect(|tab| tab.view().focus_soon());
             });
         });
     }
 
     /// Opens another tab with this program.
     pub fn open(self: &Rc<Self>, command: Command) {
-        let tab = Tab::new(command, self.program.palette.get(), &self.settings());
+        let pane = self.pane(command);
+        let tab = Tab::new(pane.clone());
         self.stack.add_child(&tab.page);
         self.bar.append(&tab.head);
         self.connect_tab(&tab);
+        self.connect_pane(&pane);
         self.tabs.borrow_mut().push(tab);
         self.choose(self.count() - 1);
         self.share_bar();
@@ -163,23 +165,25 @@ impl Window {
 
     /// Finds the place of a tab each time, because it changes when others close.
     fn connect_tab(self: &Rc<Self>, tab: &Tab) {
-        let with = self.finder(tab);
-        let (choose, close, hear) = (with.clone(), with.clone(), with);
+        let number = tab.number;
+        let with = move |weak: &Weak<Self>, work: fn(&Rc<Self>, usize)| {
+            let window = weak.upgrade();
+            let at = window.as_ref().and_then(|window| window.place(number));
+            window.zip(at).inspect(|(window, at)| work(window, *at));
+        };
+        let (weak, other) = (Rc::downgrade(self), Rc::downgrade(self));
         tab.connect(
-            move || choose(&|window, at| window.choose(at)),
-            move || close(&|window, at| window.ask_to_close(Some(at))),
-            move |notice| hear(&|window, at| window.hear(at, notice.clone())),
+            move || with(&weak, |window, at| window.choose(at)),
+            move || with(&other, |window, at| window.ask_to_close_tab(at)),
         );
     }
 
-    fn finder(self: &Rc<Self>, tab: &Tab) -> impl Fn(&ForPlace) + Clone + 'static {
-        let (weak, view) = (Rc::downgrade(self), tab.view.downgrade());
-        move |work| {
-            if let Some((window, view)) = weak.upgrade().zip(view.upgrade()) {
-                let at = window.tabs.borrow().iter().position(|tab| tab.view == view);
-                at.into_iter().for_each(|at| work(&window, at));
-            }
-        }
+    /// The place of the tab with this number.
+    fn place(&self, number: u32) -> Option<usize> {
+        self.tabs
+            .borrow()
+            .iter()
+            .position(|tab| tab.number == number)
     }
 
     /// Shows this tab.
@@ -192,7 +196,7 @@ impl Window {
             tab.mark(other == at);
         }
         self.window.set_title(Some(&tab.rename()));
-        tab.view.grab_focus();
+        tab.view().grab_focus();
         self.see();
         self.uncover(at);
     }
@@ -227,7 +231,7 @@ impl Window {
     }
 
     /// Closes a tab, and the window with the last one.
-    fn close(self: &Rc<Self>, at: usize) {
+    fn close_tab(self: &Rc<Self>, at: usize) {
         if at >= self.count() {
             return;
         }
@@ -254,49 +258,6 @@ impl Window {
         self.stack.remove(&tab.page);
     }
 
-    /// Whether a command still runs in this tab, or in any.
-    fn is_busy(&self, at: Option<usize>) -> bool {
-        let tabs = self.tabs.borrow();
-        let mut wanted = tabs
-            .iter()
-            .enumerate()
-            .filter(|(place, _)| at.is_none_or(|at| at == *place));
-        wanted.any(|(_, tab)| tab.view.is_busy())
-    }
-
-    /// Closes a tab, or the window, after a question if a command still runs.
-    fn ask_to_close(self: &Rc<Self>, at: Option<usize>) {
-        let weak = Rc::downgrade(self);
-        let close = move || {
-            let Some(window) = weak.upgrade() else { return };
-            match at {
-                Some(at) => window.close(at),
-                None => {
-                    window.may_close.set(true);
-                    window.window.close();
-                }
-            }
-        };
-        if !self.is_busy(at) {
-            close();
-            return;
-        }
-        let question = Question {
-            text: &say("A command is still running."),
-            detail: &say("It stops if you close it."),
-            danger: Some(&say("Close")),
-            main: &say("Keep it open"),
-        };
-        let weak = Rc::downgrade(self);
-        question.ask(&self.window, move |is_taken| {
-            if is_taken {
-                return close();
-            }
-            let tab = weak.upgrade().and_then(|window| window.tab());
-            tab.inspect(|tab| tab.view.focus_soon());
-        });
-    }
-
     fn connect_closing(self: &Rc<Self>) {
         // The window keeps this, and so all of it lives as long as the window.
         let own = RefCell::new(Some(Rc::clone(self)));
@@ -305,12 +266,12 @@ impl Window {
             let Some(window) = weak.upgrade() else {
                 return glib::Propagation::Proceed;
             };
-            if window.may_close.get() || !window.is_busy(None) {
+            if window.may_close.get() || !window.views().iter().any(View::is_busy) {
                 window.tabs.borrow_mut().clear();
                 own.take();
                 return glib::Propagation::Proceed;
             }
-            window.ask_to_close(None);
+            window.ask_to_close(window.views());
             glib::Propagation::Stop
         });
     }
@@ -325,7 +286,7 @@ impl Window {
                 letters,
                 ..self.settings()
             };
-            self.tab().map(|tab| tab.view.letter_width(&settings))
+            self.tab().map(|tab| tab.view().letter_width(&settings))
         };
         self.letters
             .set(next_size(self.letters.get(), by, usual, width));
@@ -348,15 +309,15 @@ impl Window {
 
     fn show_letters(&self) {
         let settings = self.settings();
-        for tab in self.tabs.borrow().iter() {
-            tab.view.set_letters(&settings);
+        for view in self.views() {
+            view.set_letters(&settings);
         }
     }
 
     /// Takes the colours of another theme.
     pub fn renew_colours(&self) {
-        for tab in self.tabs.borrow().iter() {
-            tab.view.set_palette(self.program.palette.get());
+        for view in self.views() {
+            view.set_palette(self.program.palette.get());
         }
     }
 
@@ -371,11 +332,12 @@ impl Window {
 
     fn add_actions(self: &Rc<Self>) {
         self.add("new-tab", |window| {
-            let folder = window.tab().and_then(|tab| tab.view.folder());
+            let folder = window.tab().and_then(|tab| tab.view().folder());
             window.open(window.program.shell(folder));
         });
         self.add("close-tab", |window| {
-            window.ask_to_close(Some(window.seen.get()))
+            let view = window.tab().map(|tab| tab.view());
+            window.ask_to_close(view.into_iter().collect());
         });
         for (name, by) in [("next-tab", 1), ("previous-tab", -1)] {
             self.add(name, move |window| window.step(by));
@@ -383,6 +345,11 @@ impl Window {
         for (name, by) in [("larger", STEP), ("smaller", -STEP), ("usual-size", 0.0)] {
             self.add(name, move |window| window.resize_letters(by));
         }
+        self.add_shared();
+        self.add_for_tabs();
+    }
+
+    fn add_for_tabs(self: &Rc<Self>) {
         for (name, work) in FOR_TABS {
             self.add(name, move |window| {
                 window.tab().inspect(work);

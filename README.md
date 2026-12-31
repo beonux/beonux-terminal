@@ -141,6 +141,7 @@ Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, 
 | Commands | Each command is a block with its output, result and time, in bash, zsh, fish and Nushell. Other shells work without blocks | Tested with real shells |
 | Commands | Copy a command, its output or both, or run it again | Tested in a real window |
 | Window | Tabs, each new one in the same folder | Tested in a real window |
+| Window | Several shells in one tab, beside and below each other | Tested in a real window |
 | Window | A search in everything that was written | Tested in a real window |
 | Window | Mouse, touch and keyboard | Tested in a real window |
 | Window | A file with settings that counts at once: letters, font, lines, theme, notices | Tested in a real window |
@@ -150,7 +151,7 @@ Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, 
 | Work | At most 5 % of one processor core with eight busy windows | Measured |
 | Computers | 64-bit ARM, as in a Raspberry Pi | The code compiles; not tried on a real one |
 
-It has no pictures inside the terminal and no terminals side by side yet.
+It has no pictures inside the terminal yet.
 
 ---
 
@@ -158,7 +159,7 @@ It has no pictures inside the terminal and no terminals side by side yet.
 
 | Project | Start here for | What you get | What you need |
 | :--- | :---: | :---: | :---: |
-| beonux-terminal | Many busy windows in little memory | Tabs and blocks | GTK 4 |
+| beonux-terminal | Many busy windows in little memory | Tabs, blocks and terminals side by side | GTK 4 |
 | Kitty | Pictures and many settings | Tabs and terminals side by side | OpenGL |
 | Alacritty | A plain window | One terminal | OpenGL |
 
@@ -250,7 +251,7 @@ fn title(written: &[u8], theme: Theme) -> String {
 
 ## When not to use beonux-terminal
 
-Do not use it yet when you need pictures in the terminal, several terminals side by side without tmux, or shortcuts of your own.
+Do not use it yet when you need pictures in the terminal or shortcuts of your own.
 
 ---
 

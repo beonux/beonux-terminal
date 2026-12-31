@@ -47,6 +47,11 @@ impl View {
         }
     }
 
+    /// Tells the view whether another program in its tab is in use.
+    pub fn set_beside(&self, is_beside: bool) {
+        self.imp().is_beside.set(is_beside);
+    }
+
     /// Whether another window is in use.
     pub(super) fn is_elsewhere(&self) -> bool {
         let window = self.root().and_downcast::<gtk::Window>();

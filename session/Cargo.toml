@@ -21,7 +21,7 @@ test = false
 
 [dependencies]
 # Safe calls for the terminal line, which the standard library does not have.
-rustix = { version = "1.1", default-features = false, features = ["process", "pty", "std", "termios"] }
+rustix = { version = "1.1", default-features = false, features = ["process", "pty", "std", "termios", "time"] }
 
 [lints.rust]
 unsafe_code = "forbid"

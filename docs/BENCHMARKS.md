@@ -10,10 +10,13 @@ Measured on 30 and 31 December 2026 on a Ryzen AI 9 HX 370 with Radeon 890M, GTK
 
 | Case | Work, of one core | Limit | Own memory | Limit |
 | :--- | ---: | ---: | ---: | ---: |
-| One agent | 1.8 % | 5 % | 16.0 MB | 20 MB |
-| Eight agents | 2.7 % | 5 % | 28.7 MB | 40 MB |
-| One build | 2.7 % | 5 % | 14.2 MB | 20 MB |
-| Eight builds | 4.2 % | 5 % | 19.1 MB | 40 MB |
+| One agent | 1.3 % | 5 % | 15.3 MB | 20 MB |
+| Eight agents | 2.8 % | 5 % | 28.1 MB | 40 MB |
+| Eight agents side by side in one tab | 3.7 % | 5 % | 27.5 MB | 40 MB |
+| One build | 3.0 % | 5 % | 13.9 MB | 20 MB |
+| Eight builds | 3.8 % | 5 % | 19.1 MB | 40 MB |
+
+The work changes with the clock of the processor. On the same computer, busy with other things, the eight builds took 3.5 to 4.1 percent in four trials.
 
 Own memory is what no other program shares (`Private_Dirty`). An empty GTK window on the same graphics chip has 13.8 MB.
 

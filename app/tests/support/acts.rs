@@ -450,7 +450,7 @@ pub fn types_on_after_a_menu() {
         focus(stage) != Some(stage.view().upcast())
     });
     stage.shoot("menu");
-    stage.window.tab().unwrap().close_menu();
+    stage.window.tab().unwrap().pane().close_menu();
     stage.wait("the keyboard", |stage| {
         focus(stage) == Some(stage.view().upcast())
     });

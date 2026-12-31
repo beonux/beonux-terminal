@@ -73,7 +73,7 @@ impl Stage {
     }
 
     pub fn view(&self) -> View {
-        self.window.tab().unwrap().view
+        self.window.tab().unwrap().view()
     }
 
     /// Lets the window work until this is so.

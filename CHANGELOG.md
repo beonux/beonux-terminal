@@ -13,6 +13,8 @@ All notable changes to this project will be documented in this file.
 ### Changes
 
 - Show what a program tells you while you look elsewhere, such as an AI agent that waits: a notice on the desktop, a ring at its tab, and a line for its progress. A long command tells its end by itself. `notices = no` keeps them off the desktop.
+- Divide a tab between several shells, beside and below each other, by keys, menu, mouse or touch.
+- Hold the limit of 5 % on a slow processor too: reading what programs write now counts, and windows in the background wait up to 987 milliseconds when the work runs short.
 - Hear the bell of a window that is covered.
 - Show the answer to a key at once. In a trial it stood in the window after 1 millisecond, and after 50 before.
 - Start the shell while the window still opens. In a trial a program ran 68 milliseconds after the call, and after 88 before.

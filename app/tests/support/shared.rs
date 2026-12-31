@@ -1,0 +1,124 @@
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//! Several shells in one tab.
+
+use beonux_terminal_app::view::View;
+use gtk::prelude::*;
+
+use crate::acts::act;
+use crate::stage::Stage;
+
+fn views(stage: &Stage) -> Vec<View> {
+    let panes = stage.window.tab().unwrap().panes();
+    panes.into_iter().map(|pane| pane.view).collect()
+}
+
+/// Opens another shell with this action, and waits for it.
+fn divide(stage: &Stage, name: &str) -> View {
+    stage.settle();
+    let count = views(stage).len();
+    act(stage, name);
+    assert_eq!(views(stage).len(), count + 1);
+    stage.wait("a shell", |stage| stage.view().title().is_some());
+    stage.settle();
+    stage.view()
+}
+
+fn columns(view: &View) -> usize {
+    let size = view.with_terminal(|terminal| terminal.screen().size());
+    size.expect("a shell").1
+}
+
+pub fn shares_a_tab_between_shells() {
+    let stage = Stage::new("shared", "$ ");
+    stage.run("mkdir inner; cd inner; echo first");
+    let first = stage.view();
+    let whole = columns(&first);
+    let second = divide(&stage, "shell-beside");
+    let inner = stage.home.join("inner");
+    stage.wait("the same folder", |_| {
+        second.folder().as_ref() == Some(&inner)
+    });
+    assert!(second.is_focus());
+    assert!(columns(&first) < whole / 2 && columns(&second) < whole / 2);
+    let third = divide(&stage, "shell-below");
+    stage.shoot("shared");
+    // From one to the next.
+    act(&stage, "go-up");
+    assert!(stage.view() == second && second.is_focus());
+    act(&stage, "go-left");
+    assert!(stage.view() == first && first.is_focus());
+    act(&stage, "go-left");
+    assert!(stage.view() == first, "there is nothing further left");
+    // The keyboard follows a click, and the tab follows the keyboard.
+    third.grab_focus();
+    assert!(stage.view() == third);
+    // What was there before is still there, and works.
+    act(&stage, "go-left");
+    stage.run("echo again");
+    assert!(stage.text().contains("\nfirst\n") && stage.text().contains("\nagain\n"));
+}
+
+pub fn moves_the_border_between_shells() {
+    let stage = Stage::new("border", "$ ");
+    let first = stage.view();
+    let second = divide(&stage, "shell-beside");
+    let before = (columns(&first), columns(&second));
+    act(&stage, "border-right");
+    stage.settle();
+    assert!(columns(&first) > before.0 && columns(&second) < before.1);
+    for _ in 0..40 {
+        act(&stage, "border-left");
+    }
+    stage.settle();
+    assert!(first.width() > 40, "no shell is lost behind the border");
+    // There is no room for a half of so little.
+    act(&stage, "go-left");
+    act(&stage, "shell-beside");
+    assert_eq!(views(&stage).len(), 2);
+}
+
+pub fn shows_one_shell_alone() {
+    let stage = Stage::new("alone", "$ ");
+    let whole = columns(&stage.view());
+    let first = stage.view();
+    let second = divide(&stage, "shell-beside");
+    act(&stage, "one-or-all");
+    stage.settle();
+    assert!(!first.is_mapped() && columns(&second) + 1 >= whole);
+    let title = stage.window.window.title().unwrap();
+    assert!(title.starts_with("(1 of 2)"), "{title}");
+    stage.shoot("alone");
+    // Another shell gets half of the usual place, not of the whole tab.
+    act(&stage, "shell-below");
+    stage.settle();
+    let (above, below) = (second.height(), stage.view().height());
+    assert!(
+        second.is_mapped() && (above - below).abs() <= 5,
+        "{above} {below}"
+    );
+    act(&stage, "close-tab");
+    act(&stage, "one-or-all");
+    // Going to another one shows all of them.
+    act(&stage, "go-left");
+    stage.settle();
+    assert!(first.is_mapped() && second.is_mapped());
+    assert!(stage.view() == first);
+}
+
+pub fn closes_one_shell_of_a_tab() {
+    let stage = Stage::new("closes", "$ ");
+    let whole = columns(&stage.view());
+    let first = stage.view();
+    divide(&stage, "shell-beside");
+    let third = divide(&stage, "shell-below");
+    act(&stage, "close-tab");
+    assert_eq!(views(&stage).len(), 2);
+    assert!(!views(&stage).contains(&third));
+    // One that ends by itself makes room too.
+    stage.view().write(b"exit\r".to_vec());
+    stage.wait("one shell", |stage| views(stage).len() == 1);
+    stage.settle();
+    assert!(stage.view() == first && first.is_focus());
+    assert_eq!(columns(&first), whole);
+    stage.run("echo still here");
+}

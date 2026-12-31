@@ -23,11 +23,38 @@ use crate::window::{Window, STYLE};
 ///
 /// In Beonux, Super and a letter reaches a terminal as Control, Shift and that letter, because
 /// Control and a letter belongs to the programs in it.
-pub const SHORTCUTS: [(&str, &[&str], &str); 19] = [
+pub const SHORTCUTS: [(&str, &[&str], &str); 30] = [
     ("win.new-tab", &["<Ctrl><Shift>t"], "Super T"),
     ("app.new-window", &["<Ctrl><Shift>n"], "Super N"),
     ("win.close-tab", &["<Ctrl><Shift>w"], "Super W"),
     ("win.find", &["<Ctrl><Shift>f"], "Super F"),
+    ("win.shell-beside", &["<Ctrl><Shift>o"], "Ctrl Shift O"),
+    ("win.shell-below", &["<Ctrl><Shift>e"], "Ctrl Shift E"),
+    ("win.one-or-all", &["<Ctrl><Shift>m"], "Ctrl Shift M"),
+    ("win.go-left", &["<Ctrl><Alt>Left"], "Ctrl Alt ←"),
+    ("win.go-right", &["<Ctrl><Alt>Right"], "Ctrl Alt →"),
+    ("win.go-up", &["<Ctrl><Alt>Up"], "Ctrl Alt ↑"),
+    ("win.go-down", &["<Ctrl><Alt>Down"], "Ctrl Alt ↓"),
+    (
+        "win.border-left",
+        &["<Ctrl><Alt><Shift>Left"],
+        "Ctrl Alt Shift ←",
+    ),
+    (
+        "win.border-right",
+        &["<Ctrl><Alt><Shift>Right"],
+        "Ctrl Alt Shift →",
+    ),
+    (
+        "win.border-up",
+        &["<Ctrl><Alt><Shift>Up"],
+        "Ctrl Alt Shift ↑",
+    ),
+    (
+        "win.border-down",
+        &["<Ctrl><Alt><Shift>Down"],
+        "Ctrl Alt Shift ↓",
+    ),
     ("win.copy", &["<Ctrl><Shift>c"], "Super C"),
     ("win.paste", &["<Ctrl><Shift>v", "<Shift>Insert"], "Super V"),
     (
@@ -293,7 +320,7 @@ pub fn run(words: Vec<OsString>) -> glib::ExitCode {
             return glib::ExitCode::FAILURE;
         };
         if is_held {
-            window.tab().inspect(|tab| tab.view.hold());
+            window.tab().inspect(|tab| tab.view().hold());
         }
         glib::ExitCode::SUCCESS
     });

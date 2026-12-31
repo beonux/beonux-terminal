@@ -70,13 +70,13 @@ GTK draws on the graphics chip. There is one way of drawing, and each line that 
 
 ### The budget
 
-The kernel says how much of the processor the drawing thread has used. After each picture the thread waits until this is one part in 34. A fast computer therefore draws every picture of the screen, and a slow one draws as many as it can afford. No picture waits longer than this:
+The kernel says how much of the processor the terminal has used. After each picture the thread that draws waits until this is one part in 34. The threads that read what programs write count too, but at most as much as the drawing, so a large output does not stop the pictures. A fast computer therefore draws every picture of the screen, and a slow one draws as many as it can afford. No picture waits longer than this:
 
 | Who looks | Longest wait |
 | :--- | ---: |
 | A person who has just typed, after the first picture | 34 ms |
 | A person who reads | 89 ms |
-| Another window is in use | 610 ms |
+| Another window is in use, or another shell of the tab | 987 ms |
 
 The first picture after a key never waits, and it is charged like every other. A key alone makes no picture: the answer of the program does. A picture before it would hold up the answer until the next one of the screen.
 
@@ -116,6 +116,18 @@ Notices come as OSC 9, 777 or 99, and progress as OSC 9;4. A notice is for a per
 
 The desktop asks for no pictures of a covered window. So a view that waits for a picture longer than a second listens without one. The line for the progress never moves by itself, so it costs no work.
 
+### Several shells in one tab
+
+A tab can be divided, beside or below, as often as there is room: a half has at least 55 pixels. Each division is a `gtk::Paned`, so the mouse, a finger and the keyboard move its border, and no border hides a shell behind it. A new shell starts in the folder of the one in use. When one ends, those beside it get its place.
+
+The shell in use has a frame in the accent colour, and the tab has its name. For the budget the others count like another window: they wait longer when the work runs short, and not otherwise. The way from one shell to the next comes from the divisions and not from pixels, so it is known before anything is drawn.
+
+One shell can have the whole tab for a while. The tab then says how many there are. The others go on, and a notice of theirs marks the tab as if another tab were in use.
+
+### Without a graphics chip
+
+GTK then draws with the processor, by itself. Everything works and looks the same, with more work. All window tests pass so.
+
 ### Closing while a command runs
 
 The window asks once before it stops a command. The button that closes looks like one that takes something away, and Return never presses it. Return, Escape and closing the question keep the command. The look and the order of the buttons are those of `docs/CONTROLS.md` in beonux-common.
@@ -142,7 +154,6 @@ The engine and the session build for 64-bit ARM, as in a Raspberry Pi 4 or 5, an
 ## What is missing
 
 - Shortcuts of one's own. A size of letters chosen with a key is not remembered; the file with settings has the usual one.
-- Several terminals side by side in one tab. tmux does this today.
 - Pictures inside the terminal.
 - The Mac app. The engine and its border to C and Swift (`border/`, with `beonux_terminal.h`) are ready; the app itself is not written, and nothing here has run on a Mac yet.
 - When the terminal itself is started by a script in the background, Ctrl+C does nothing in it. Linux hands this on to every program, and there is no safe way to undo it.

@@ -26,3 +26,8 @@
 .question .text { font-size: 13px; font-weight: 600; }
 .question .detail { margin-top: 5px; color: var(--bx-quiet); font-size: 13px; }
 .question .buttons { margin-top: 21px; }
+/* A frame round the program in use, if a tab has several. */
+.shared .pane { border: 2px solid transparent; }
+.shared .pane.on { border-color: var(--bx-accent); }
+/* Only the colour: GTK gives the thin line a wide place to grip it. */
+.shared paned > separator { background-color: var(--bx-edge); background-clip: content-box; }

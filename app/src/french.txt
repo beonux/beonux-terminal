@@ -27,3 +27,6 @@ Press a key to close. = Appuyez sur une touche pour fermer.
 Done after {} = Terminé après {}
 Progress = Progression
 Has a notice = A un message
+Shell beside = Shell à côté
+Shell below = Shell en dessous
+(1 of {}) = (1 sur {})

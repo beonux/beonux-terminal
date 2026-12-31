@@ -10,35 +10,38 @@ use super::Window;
 use crate::question::Question;
 use crate::tab::Tab;
 use crate::texts::say;
-use crate::view::Notice;
+use crate::view::{Notice, View};
 
 impl Window {
-    pub(super) fn hear(self: &Rc<Self>, at: usize, notice: Notice) {
-        let Some(tab) = self.tabs.borrow().get(at).cloned() else {
-            return;
-        };
+    pub(super) fn hear(self: &Rc<Self>, tab: &Tab, view: &View, notice: Notice) {
         match notice {
             Notice::Bell => WidgetExt::display(&self.window).beep(),
-            Notice::Ended if tab.view.stays() => {}
-            Notice::Ended => self.close(at),
-            Notice::Failed(error) => self.say_failure(at, &error),
-            Notice::Title => self.rename(at, &tab),
-            Notice::Note(note) => self.show_note(&tab, &note),
-            Notice::Progress(progress) => tab.show_progress(progress),
+            Notice::Ended => self.end(view),
+            Notice::Failed(error) => self.say_failure(view, &error),
+            Notice::Title => self.rename(tab),
+            Notice::Note(note) => self.show_note(tab, view, &note),
+            Notice::Progress(progress) => tab.take_progress(view, progress),
             Notice::Chosen(_) => {}
         }
     }
 
-    fn rename(&self, at: usize, tab: &Tab) {
+    fn end(self: &Rc<Self>, view: &View) {
+        if !view.stays() {
+            self.close(view);
+        }
+    }
+
+    /// Reads the name of a tab anew, and that of the window with it.
+    pub(super) fn rename(&self, tab: &Tab) {
         let name = tab.rename();
-        if at == self.seen.get() {
+        if self.tab().is_some_and(|seen| seen.number == tab.number) {
             self.window.set_title(Some(&name));
         }
     }
 
-    /// Shows a notice of a tab that nobody looks at.
-    fn show_note(&self, tab: &Tab, note: &Note) {
-        if tab.view.is_looked_at() {
+    /// Shows a notice of a program that nobody looks at.
+    fn show_note(&self, tab: &Tab, view: &View, note: &Note) {
+        if view.is_looked_at() {
             return;
         }
         tab.mark_news(true);
@@ -74,16 +77,16 @@ impl Window {
         }
     }
 
-    fn say_failure(self: &Rc<Self>, at: usize, error: &str) {
+    fn say_failure(self: &Rc<Self>, view: &View, error: &str) {
         let question = Question {
             text: &say(&format!("This program cannot start: {error}")),
             detail: "",
             danger: None,
             main: &say("Close"),
         };
-        let weak = Rc::downgrade(self);
+        let (weak, view) = (Rc::downgrade(self), view.clone());
         question.ask(&self.window, move |_| {
-            weak.upgrade().inspect(|window| window.close(at));
+            weak.upgrade().inspect(|window| window.close(&view));
         });
     }
 }

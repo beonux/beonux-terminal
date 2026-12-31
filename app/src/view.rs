@@ -25,12 +25,13 @@ use beonux_terminal::block::Stage;
 use beonux_terminal::selection::{find, Selection};
 use beonux_terminal::settings::Settings;
 use beonux_terminal::terminal::{Note, Progress, Terminal};
+use beonux_terminal_session::clock::used;
 use beonux_terminal_session::Size;
 use gtk::glib;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 
-use crate::budget::{thread_time, Budget, Watcher};
+use crate::budget::{Budget, Watcher};
 use crate::program::starter;
 use crate::session::Session;
 use crate::theme::Palette;
@@ -208,7 +209,7 @@ impl View {
             .with(|state| (state.drawn_at, state.acted_at))
             .unwrap_or_default();
         let ago = acted.map(|acted| now.saturating_duration_since(acted));
-        let watcher = Watcher::of(ago, self.is_elsewhere());
+        let watcher = Watcher::of(ago, self.is_elsewhere() || self.imp().is_beside.get());
         self.with(|state| {
             let session = state.session.as_ref();
             session.inspect(|session| session.collect_for(watcher));
@@ -427,14 +428,11 @@ impl View {
     }
 }
 
-/// Takes what this thread has done since the last picture out of the budget.
+/// Takes the work since the last picture out of the budget.
 fn pay() {
-    let Some(used) = thread_time() else {
-        return;
-    };
     BUDGET.with(|budget| {
         let mut paid = budget.get();
-        paid.pay(Instant::now(), used);
+        paid.pay(Instant::now(), used());
         budget.set(paid);
     });
 }

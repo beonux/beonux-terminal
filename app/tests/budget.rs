@@ -3,17 +3,19 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
-use beonux_terminal_app::budget::{thread_time, Budget, Watcher};
+use beonux_terminal_app::budget::{Budget, Watcher};
+use beonux_terminal_session::clock::Used;
 use std::time::{Duration, Instant};
 
 const SECOND: Duration = Duration::from_secs(1);
 
 /// Lets windows draw for ten seconds whenever they may, each picture at this cost. Says how many
-/// pictures each made, and the share of the time that drawing took.
-fn drawn(watchers: &[Watcher], cost: Duration) -> (Vec<u32>, f64) {
+/// pictures each made, and the share of the time that drawing took. For each picture others read
+/// for `reading`.
+fn drawn_beside(watchers: &[Watcher], cost: Duration, reading: Duration) -> (Vec<u32>, f64) {
     let start = Instant::now();
     let (mut now, mut budget) = (start, Budget::new(start));
-    let mut used = Duration::ZERO;
+    let mut used = Used::default();
     let mut last = vec![None; watchers.len()];
     let mut counts = vec![0; watchers.len()];
     while now < start + 10 * SECOND {
@@ -21,7 +23,8 @@ fn drawn(watchers: &[Watcher], cost: Duration) -> (Vec<u32>, f64) {
             if budget.wait(now, last[at], watcher).is_zero() {
                 last[at] = Some(now);
                 now += cost;
-                used += cost;
+                used.own += cost;
+                used.others += reading;
                 budget.pay(now, used);
                 counts[at] += 1;
             }
@@ -30,6 +33,25 @@ fn drawn(watchers: &[Watcher], cost: Duration) -> (Vec<u32>, f64) {
     }
     let all: u32 = counts.iter().sum();
     (counts, (cost * all).as_secs_f64() / 10.0)
+}
+
+fn drawn(watchers: &[Watcher], cost: Duration) -> (Vec<u32>, f64) {
+    drawn_beside(watchers, cost, Duration::ZERO)
+}
+
+#[test]
+fn reading_counts_as_much_as_drawing_at_most() {
+    let cost = Duration::from_micros(600);
+    let drawn = |reading| drawn_beside(&[Watcher::Reading], cost, reading).1;
+    let (alone, with_half, with_much) = (drawn(Duration::ZERO), drawn(cost / 2), drawn(SECOND));
+    assert!(
+        (with_half * 1.5 - alone).abs() < 0.002,
+        "{with_half} {alone}"
+    );
+    assert!(
+        (with_much * 2.0 - alone).abs() < 0.002,
+        "{with_much} {alone}"
+    );
 }
 
 #[test]
@@ -46,8 +68,8 @@ fn eight_windows_share_one_budget() {
     watchers[0] = Watcher::Reading;
     let (counts, share) = drawn(&watchers, Duration::from_micros(600));
     assert!(share < 0.0415, "{share}");
-    // None starves: each makes three pictures in two seconds at least.
-    assert!(counts.iter().all(|&count| count >= 15), "{counts:?}");
+    // None starves: each makes one picture a second at least.
+    assert!(counts.iter().all(|&count| count >= 10), "{counts:?}");
 }
 
 #[test]
@@ -61,21 +83,17 @@ fn a_person_who_types_waits_34_milliseconds_at_most() {
 fn the_first_picture_after_a_rest_comes_at_once() {
     let start = Instant::now();
     let mut budget = Budget::new(start);
-    budget.pay(start, SECOND);
+    let used = Used {
+        own: SECOND,
+        others: SECOND,
+    };
+    budget.pay(start, used);
     let later = start + SECOND;
     assert_eq!(
         budget.wait(later, Some(start), Watcher::Elsewhere),
         Duration::ZERO
     );
     assert_eq!(budget.wait(start, None, Watcher::Elsewhere), Duration::ZERO);
-}
-
-#[test]
-fn the_time_of_a_thread_goes_on_while_it_works() {
-    let before = thread_time().unwrap();
-    let start = Instant::now();
-    while start.elapsed() < Duration::from_millis(30) {}
-    assert!(thread_time().unwrap() > before);
 }
 
 #[test]

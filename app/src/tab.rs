@@ -1,20 +1,19 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! One tab: its button in the bar, and the program with what lies over it.
+//! One tab: its button in the bar, and the programs that share its page.
 
-use std::process::Command;
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use beonux_look::menu;
-use beonux_terminal::settings::Settings;
 use beonux_terminal::terminal::Progress;
 use gtk::accessible::Property;
 use gtk::prelude::*;
 
 use crate::notices::Teller;
-use crate::search::Search;
+use crate::pane::Pane;
+use crate::panes::{self, Way};
 use crate::texts::say;
-use crate::theme::Palette;
-use crate::view::{Notice, View};
+use crate::view::View;
 
 /// The width of a tab in the bar, a golden step.
 const TAB: i32 = 144;
@@ -45,10 +44,8 @@ fn next_number() -> u32 {
 /// A tab of a window.
 #[derive(Clone, Debug)]
 pub struct Tab {
-    /// The program.
-    pub view: View,
-    /// The program, with the menu of a block and the search over it.
-    pub page: gtk::Overlay,
+    /// The place that its programs share.
+    pub page: gtk::Box,
     /// Its place in the bar.
     pub head: gtk::Box,
     /// No other tab of this program has this number.
@@ -59,26 +56,18 @@ pub struct Tab {
     progress: gtk::ProgressBar,
     title: gtk::Button,
     close: gtk::Button,
-    more: gtk::MenuButton,
-    search: Search,
+    panes: Rc<RefCell<Vec<Pane>>>,
+    seen: Rc<Cell<usize>>,
+    /// The others are hidden, and the program in use had this width and height before.
+    hidden: Rc<Cell<Option<(i32, i32)>>>,
 }
 
 impl Tab {
-    /// A tab that starts this program.
+    /// A tab with this program.
     #[must_use]
-    pub fn new(command: Command, palette: Palette, settings: &Settings) -> Self {
-        let view = View::new(command, palette, settings.clone());
-        let page = gtk::Overlay::builder().child(&view).build();
-        let more = more();
-        page.add_overlay(&more);
-        let weak = view.downgrade();
-        more.popover().inspect(|popover| {
-            popover.connect_closed(move |_| {
-                weak.upgrade().inspect(View::focus_soon);
-            });
-        });
-        let search = Search::new(&view);
-        page.add_overlay(&search.bar);
+    pub fn new(pane: Pane) -> Self {
+        let page = gtk::Box::builder().build();
+        page.append(&pane.page);
         let name = gtk::Label::builder()
             .xalign(0.0)
             // As wide as the tab, whatever the name is.
@@ -112,7 +101,6 @@ impl Tab {
         head.append(&title);
         head.append(&close);
         Self {
-            view,
             page,
             head,
             number: next_number(),
@@ -121,30 +109,139 @@ impl Tab {
             progress,
             title,
             close,
-            more,
-            search,
+            panes: Rc::new(RefCell::new(vec![pane])),
+            seen: Rc::default(),
+            hidden: Rc::default(),
         }
     }
 
-    /// Calls these when a person chooses the tab, closes it, or something happens in it.
-    pub fn connect(
-        &self,
-        choose: impl Fn() + 'static,
-        close: impl Fn() + 'static,
-        notice: impl Fn(Notice) + 'static,
-    ) {
+    /// Calls these when a person chooses the tab, or closes it.
+    pub fn connect(&self, choose: impl Fn() + 'static, close: impl Fn() + 'static) {
         self.title.connect_clicked(move |_| choose());
         self.close.connect_clicked(move |_| close());
-        let (more, page) = (self.more.downgrade(), self.page.downgrade());
-        self.view.connect_notice(move |news| {
-            if let Notice::Chosen(top) = news {
-                if let (Some(more), Some(page)) = (more.upgrade(), page.upgrade()) {
-                    place(&more, top, page.height());
-                }
+    }
+
+    /// Its programs, in the order in which they came.
+    #[must_use]
+    pub fn panes(&self) -> Vec<Pane> {
+        self.panes.borrow().clone()
+    }
+
+    /// The program in use.
+    ///
+    /// # Panics
+    ///
+    /// If the last program was taken out. The tab is closed then.
+    #[must_use]
+    pub fn pane(&self) -> Pane {
+        self.panes.borrow()[self.seen.get()].clone()
+    }
+
+    /// What shows the program in use.
+    #[must_use]
+    pub fn view(&self) -> View {
+        self.pane().view
+    }
+
+    /// Whether this program is in the tab.
+    #[must_use]
+    pub fn has(&self, view: &View) -> bool {
+        self.panes.borrow().iter().any(|pane| pane.view == *view)
+    }
+
+    /// Puts another program beside the one in use, or below it. Says whether there is room.
+    pub fn divide(&self, along: gtk::Orientation, pane: Pane) -> bool {
+        let own = self.pane().page;
+        let now = (own.width(), own.height());
+        let (width, height) = self.hidden.get().unwrap_or(now);
+        let size = if along == gtk::Orientation::Horizontal {
+            width
+        } else {
+            height
+        };
+        self.show_all();
+        let has_room = panes::divide(own.upcast_ref(), pane.page.upcast_ref(), along, size);
+        if has_room {
+            let view = pane.view.clone();
+            self.panes.borrow_mut().push(pane);
+            self.enter(&view);
+        }
+        has_room
+    }
+
+    /// Takes a program out. Says whether others are left.
+    pub fn take_out(&self, view: &View) -> bool {
+        self.show_all();
+        let used = self.view();
+        let at = self.panes().iter().position(|pane| pane.view == *view);
+        if let Some(at) = at {
+            let pane = self.panes.borrow_mut().remove(at);
+            let last = self.panes.borrow().len().saturating_sub(1);
+            self.seen.set(at.saturating_sub(1).min(last));
+            panes::take_out(pane.page.upcast_ref());
+        }
+        if self.panes.borrow().is_empty() {
+            return false;
+        }
+        let next = if used == *view { self.view() } else { used };
+        self.enter(&next);
+        true
+    }
+
+    /// Makes this program the one in use.
+    pub fn enter(&self, view: &View) {
+        let panes = self.panes();
+        let Some(at) = panes.iter().position(|pane| pane.view == *view) else {
+            return;
+        };
+        self.seen.set(at);
+        for (other, pane) in panes.iter().enumerate() {
+            let is_beside = other != at;
+            pane.view.set_beside(is_beside);
+            if is_beside || panes.len() == 1 {
+                pane.page.remove_css_class("on");
             } else {
-                notice(news);
+                pane.page.add_css_class("on");
             }
-        });
+        }
+        if panes.len() > 1 {
+            self.page.add_css_class("shared");
+        } else {
+            self.page.remove_css_class("shared");
+        }
+    }
+
+    /// The next program in this way.
+    #[must_use]
+    pub fn next(&self, way: Way) -> Option<View> {
+        let panes = self.panes();
+        let places = panes
+            .iter()
+            .map(|pane| panes::place(pane.page.upcast_ref()));
+        let places: Vec<_> = places.collect();
+        let at = panes::next(places.get(self.seen.get())?, &places, way)?;
+        Some(panes[at].view.clone())
+    }
+
+    /// Moves the border of the program in use.
+    pub fn move_border(&self, way: Way) {
+        panes::move_border(self.pane().page.upcast_ref(), way);
+    }
+
+    /// Shows the program in use alone, or all of them again.
+    pub fn show_one_or_all(&self) {
+        let page = self.pane().page;
+        let hides = self.hidden.get().is_none() && self.panes.borrow().len() > 1;
+        self.hidden
+            .set(hides.then(|| (page.width(), page.height())));
+        panes::show_others(page.upcast_ref(), !hides);
+    }
+
+    /// Shows all of its programs.
+    pub fn show_all(&self) {
+        if self.hidden.get().is_some() {
+            self.show_one_or_all();
+        }
     }
 
     /// Marks the tab in the bar as the one that is seen.
@@ -158,9 +255,20 @@ impl Tab {
         self.title.update_state(&[state]);
     }
 
-    /// Shows how far the program has come. The line stands still when nothing changes, so it costs
-    /// no work.
-    pub fn show_progress(&self, progress: Option<Progress>) {
+    /// Keeps how far this program has come, and shows it.
+    pub fn take_progress(&self, view: &View, progress: Option<Progress>) {
+        let panes = self.panes();
+        let own = panes.iter().find(|pane| pane.view == *view);
+        own.inspect(|pane| pane.progress.set(progress));
+        self.show_progress();
+    }
+
+    /// Shows how far the program in use has come, or else the first of the others that says so. The
+    /// line stands still when nothing changes, so it costs no work.
+    pub fn show_progress(&self) {
+        let others = self.panes();
+        let mut others = others.iter().filter_map(|pane| pane.progress.get());
+        let progress = self.pane().progress.get().or_else(|| others.next());
         let (class, hundredths) = match progress {
             Some(Progress::Working(hundredths)) => ("working", hundredths),
             Some(Progress::Failed(hundredths)) => ("failed", hundredths),
@@ -188,74 +296,17 @@ impl Tab {
         self.title.update_property(&[Property::Description(&text)]);
     }
 
-    /// Reads the name anew, and says it.
+    /// Reads the name anew, and says it. If other programs are hidden, it says how many there are.
     pub fn rename(&self) -> String {
-        let name = self.view.title().unwrap_or_else(|| say("Terminal"));
+        let mut name = self.view().title().unwrap_or_else(|| say("Terminal"));
+        if self.hidden.get().is_some() {
+            let count = self.panes.borrow().len();
+            name = format!("{} {name}", say(&format!("(1 of {count})")));
+        }
         if self.name.label() != name {
             self.name.set_label(&name);
             self.title.set_tooltip_text(Some(&name));
         }
         name
     }
-
-    /// Opens the menu of the chosen block.
-    pub fn open_menu(&self) {
-        if self.more.is_visible() {
-            self.more.popup();
-        }
-    }
-
-    /// Closes the menu of the chosen block.
-    pub fn close_menu(&self) {
-        self.more.popdown();
-    }
-
-    /// Opens the search.
-    pub fn find(&self) {
-        self.search.open();
-    }
-}
-
-/// Puts the button of the chosen block at the right of its first line.
-fn place(more: &gtk::MenuButton, top: Option<f64>, height: i32) {
-    // 44 high, round a line of 21.
-    let top = top
-        .map(|top| top as i32 - 12)
-        .filter(|&top| top > -44 && top < height - 21);
-    if let Some(top) = top {
-        more.set_margin_top(top.max(0));
-    }
-    let is_seen = top.is_some();
-    if more.is_visible() != is_seen {
-        more.set_visible(is_seen);
-    }
-}
-
-/// The menu of a block, behind three dots.
-fn more() -> gtk::MenuButton {
-    let names = [say("Copy output"), say("Copy command"), say("Run again")];
-    let line = |at: usize, symbol, action| menu::Line {
-        symbol,
-        name: &names[at],
-        keys: "",
-        action,
-    };
-    let more = menu::of(
-        &say("Block menu"),
-        &[
-            line(0, "edit-copy-symbolic", "win.copy"),
-            line(1, "utilities-terminal-symbolic", "win.copy-command"),
-            line(2, "view-refresh-symbolic", "win.run-again"),
-        ],
-    );
-    more.set_icon_name("view-more-horizontal-symbolic");
-    more.set_primary(false);
-    more.set_halign(gtk::Align::End);
-    more.set_valign(gtk::Align::Start);
-    more.set_margin_end(8);
-    more.set_visible(false);
-    if let Some(popover) = more.popover() {
-        popover.set_halign(gtk::Align::End);
-    }
-    more
 }
