@@ -6,13 +6,13 @@ A terminal is a window in which you give commands by writing them. Beonux Termin
 
 ## Each command is a block
 
-A command, what it wrote, its result and its time belong together. A command that failed has a red line at its left and says so, with its code: "Failed after 0.02 s (code 3)". One that you ended yourself with Ctrl C says "Stopped".
+A command, what it wrote, its result and its time belong together. A command that failed has a red line at its left. It says so with its code: "Failed after 0.02 s (code 3)". One that you ended yourself with Ctrl C says "Stopped".
 
 - **Choose a block** with Ctrl Shift ↑ and ↓. Esc lets go of it.
 - **Its menu** opens with Ctrl Shift Enter: copy the output, copy the command, or run it again.
 - **Mark a part** with the mouse. With a finger, rest on a word and move on.
 
-Blocks work in bash, zsh, fish and Nushell. Other shells work too, only without blocks. A shell that you start by hand inside another one is a single block with all that you do in it.
+Blocks work in bash, zsh, fish and Nushell. Other shells work too, only without blocks. A shell that you start by hand inside another one is a single block. It has all that you do in it.
 
 ## Keys
 
@@ -48,7 +48,7 @@ The program never writes this file. A size that you chose with a key holds for t
 
 ## Many windows at once
 
-All windows share one limit for their work. The window that you use comes first, and the others show what is new a little later, after about 0.6 seconds at most. Nothing is lost.
+All windows share one limit for their work. The window that you use comes first. The others show what is new a little later, after about 0.6 seconds at most. Nothing is lost.
 
 ## When something does not work
 
