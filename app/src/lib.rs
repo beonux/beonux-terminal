@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
+pub mod bar;
 pub mod budget;
 pub mod choices;
 pub mod completions;

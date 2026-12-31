@@ -58,8 +58,18 @@ impl Stage {
             .with(|(app, program)| program.open(app, command))
             .expect("room for a window");
         let stage = Self { window, home };
+        // The shell does not wait for the window, and the window keeps the size it was started with.
+        let early = stage.size();
+        assert!(early.is_some(), "no shell before the window");
         stage.wait("prompt", |stage| stage.view().title().is_some());
+        assert_eq!(stage.size(), early);
         stage
+    }
+
+    /// Rows and columns, once the shell has started.
+    fn size(&self) -> Option<(usize, usize)> {
+        self.view()
+            .with_terminal(|terminal| terminal.screen().size())
     }
 
     pub fn view(&self) -> View {

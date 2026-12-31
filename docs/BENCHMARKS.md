@@ -57,7 +57,17 @@ The window now gives a program up to 3 milliseconds after a key, so the answer i
 
 ## Start
 
-From the call until a program in the window has run, the middle of six starts on 30 December: beonux-terminal 116 ms, Alacritty 82, Kitty 131, Ghostty 198. In later runs, with more work beside it, beonux-terminal started in 81 to 199 ms.
+From the call until a program in the window has run, the middle of ten starts in turn, on 31 December 2026, with a load of about 10 on 24 threads from other work:
+
+| Terminal | Until the program runs |
+| --- | --- |
+| WezTerm | 50 ms |
+| beonux-terminal | 80 ms |
+| Alacritty 0.17.0 | 101 ms |
+| Kitty 0.51.1 | 217 ms |
+| Ghostty 1.4.0 | 245 ms |
+
+The program starts while the window still opens. Before that change it ran after 88 milliseconds, and after 68 with it, in a trial of both in turn. This says nothing about when a window can be seen.
 
 ## Large outputs
 

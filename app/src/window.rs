@@ -5,11 +5,11 @@ use std::cell::{Cell, RefCell};
 use std::process::Command;
 use std::rc::Rc;
 
-use beonux_look::{button, menu};
 use gtk::prelude::*;
 use gtk::{gio, glib};
 
-use crate::program::{Program, SHORTCUTS};
+use crate::bar;
+use crate::program::Program;
 use crate::question::Question;
 use crate::tab::{self, Tab};
 use crate::texts::say;
@@ -67,6 +67,10 @@ pub struct Window {
     may_close: Cell<bool>,
 }
 
+/// The size of a new window in pixels, unless the desktop has another one for it.
+const WIDTH: i32 = 987;
+const HEIGHT: i32 = 610;
+
 impl Window {
     /// A window with one tab that runs this program.
     #[must_use]
@@ -74,22 +78,22 @@ impl Window {
         let window = gtk::ApplicationWindow::builder()
             .application(app)
             .title(say("Terminal"))
-            .default_width(987)
-            .default_height(610)
+            .default_width(WIDTH)
+            .default_height(HEIGHT)
             .css_classes(["beonux"])
             .build();
         let stack = gtk::Stack::new();
         window.set_child(Some(&stack));
-        let bar = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-        let menu = main_menu();
-        window.set_titlebar(Some(&head(&menu, &bar, program.has_buttons)));
+        let tabs = gtk::Box::new(gtk::Orientation::Horizontal, 0);
+        let menu = bar::main_menu();
+        window.set_titlebar(Some(&bar::head(&menu, &tabs, program.has_buttons)));
         let made = Rc::new(Self {
             window,
             program: Rc::clone(program),
             tabs: RefCell::default(),
             seen: Cell::new(0),
             letters: Cell::new(program.settings.borrow().letters),
-            bar,
+            bar: tabs,
             stack,
             may_close: Cell::new(false),
         });
@@ -97,9 +101,18 @@ impl Window {
         made.connect_closing();
         made.return_after(&menu);
         made.open(command);
+        made.start_early();
         made.window.present();
         made.follow_width();
         made
+    }
+
+    /// Starts the program before the window is there, at the size that it will most likely have.
+    fn start_early(&self) {
+        let bar = self.window.titlebar();
+        let bar = bar.map_or(0, |bar| bar.measure(gtk::Orientation::Vertical, -1).1);
+        let tab = self.tab();
+        tab.inspect(|tab| tab.view.settle(WIDTH, HEIGHT - bar));
     }
 
     /// The tabs grow and shrink with the window.
@@ -433,57 +446,4 @@ fn next_size<W: PartialEq>(now: f64, by: f64, usual: f64, width: impl Fn(f64) ->
     } else {
         alike.last().unwrap_or(next)
     }
-}
-
-/// The bar at the top. The tabs stay in its left half, because Beonux has a control in the middle
-/// of the upper edge of every window.
-fn head(menu: &gtk::MenuButton, tabs: &gtk::Box, has_buttons: bool) -> gtk::WindowHandle {
-    let half = |align| gtk::Box::builder().hexpand(true).halign(align).build();
-    let (left, right) = (half(gtk::Align::Fill), half(gtk::Align::End));
-    left.append(menu);
-    let scroller = gtk::ScrolledWindow::builder()
-        .child(tabs)
-        .vscrollbar_policy(gtk::PolicyType::Never)
-        .hscrollbar_policy(gtk::PolicyType::External)
-        .propagate_natural_width(true)
-        .build();
-    left.append(&scroller);
-    let more = button::round("list-add-symbolic", &say("New tab"));
-    more.set_action_name(Some("win.new-tab"));
-    left.append(&more);
-    if has_buttons {
-        right.append(&gtk::WindowControls::new(gtk::PackType::End));
-    }
-    let bar = gtk::Box::builder()
-        .homogeneous(true)
-        .css_classes(["bar"])
-        .build();
-    bar.append(&left);
-    bar.append(&right);
-    gtk::WindowHandle::builder().child(&bar).build()
-}
-
-fn main_menu() -> gtk::MenuButton {
-    let lines = [
-        ("tab-new-symbolic", "New tab", "win.new-tab"),
-        ("window-new-symbolic", "New window", "app.new-window"),
-        ("edit-find-symbolic", "Find", "win.find"),
-        ("zoom-in-symbolic", "Larger text", "win.larger"),
-        ("zoom-out-symbolic", "Smaller text", "win.smaller"),
-    ];
-    let texts = lines.map(|(_, name, action)| {
-        let keys = SHORTCUTS.iter().find(|(own, _, _)| *own == action);
-        (say(name), keys.map_or("", |(_, _, shown)| shown))
-    });
-    let lines: Vec<menu::Line<'_>> = lines
-        .iter()
-        .zip(&texts)
-        .map(|(&(symbol, _, action), (name, keys))| menu::Line {
-            symbol,
-            name,
-            keys,
-            action,
-        })
-        .collect();
-    menu::of(&say("Menu"), &lines)
 }

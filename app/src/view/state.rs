@@ -18,7 +18,7 @@ use gtk::subclass::prelude::*;
 use gtk::{gdk, glib};
 
 use super::ending::Hold;
-use super::glyphs::{self, Fonts};
+use super::glyphs::Fonts;
 use super::paint::Drawn;
 use super::Notice;
 use crate::session::Session;
@@ -59,22 +59,8 @@ impl ObjectImpl for Imp {}
 impl WidgetImpl for Imp {
     fn size_allocate(&self, width: i32, height: i32, baseline: i32) {
         self.parent_size_allocate(width, height, baseline);
-        let view = self.obj();
-        let scale = view
-            .native()
-            .and_then(|native| native.surface())
-            .map_or(1.0, |surface| surface.scale());
-        let letters = view.with(|state| state.settings.letters);
-        letters.inspect(|letters| glyphs::keep_whole(letters * scale));
-        let context = view.pango_context();
-        let size = view.with(|state| {
-            let size = state.fit(&context, scale, width.into(), height.into());
-            (size != state.size || state.command.is_some()).then_some(size)
-        });
-        if let Some(size) = size.flatten() {
-            view.take_size(size);
-        }
-        view.draw_soon();
+        self.obj().settle(width, height);
+        self.obj().draw_soon();
     }
 
     fn snapshot(&self, snapshot: &gtk::Snapshot) {
@@ -181,7 +167,13 @@ impl State {
     }
 
     /// How many letters fit.
-    fn fit(&mut self, context: &gtk::pango::Context, scale: f64, width: f64, height: f64) -> Size {
+    pub fn fit(
+        &mut self,
+        context: &gtk::pango::Context,
+        scale: f64,
+        width: f64,
+        height: f64,
+    ) -> Size {
         if self.fonts.is_none() || (self.scale - scale).abs() > f64::EPSILON {
             self.fonts = Some(Fonts::new(context, &self.settings, scale));
             self.scale = scale;

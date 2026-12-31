@@ -117,6 +117,21 @@ impl View {
         });
     }
 
+    /// Finds how many letters fit into so many pixels. A new window calls it before it is there: the
+    /// shell then starts while the graphics chip gets ready.
+    pub fn settle(&self, width: i32, height: i32) {
+        let surface = self.native().and_then(|native| native.surface());
+        let scale = surface.map_or(self.scale_factor().into(), |surface| surface.scale());
+        let letters = self.with(|state| state.settings.letters);
+        letters.inspect(|letters| glyphs::keep_whole(letters * scale));
+        let context = self.pango_context();
+        let size = self.with(|state| {
+            let size = state.fit(&context, scale, width.into(), height.into());
+            (size != state.size || state.command.is_some()).then_some(size)
+        });
+        size.flatten().inspect(|&size| self.take_size(size));
+    }
+
     /// Starts the program at its first size, and tells it every later one.
     fn take_size(&self, size: Size) {
         let command = self.with(|state| {

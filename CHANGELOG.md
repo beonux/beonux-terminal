@@ -13,6 +13,7 @@ All notable changes to this project will be documented in this file.
 ### Changes
 
 - Show the answer to a key at once. In a trial it stood in the window after 1 millisecond, and after 50 before.
+- Start the shell while the window still opens. In a trial a program ran 68 milliseconds after the call, and after 88 before.
 - Read large outputs faster: colours at twice the speed, plain text and other languages at half as much again.
 - The packages carry the licence texts of all crates inside the program, as most of them ask.
 - Many windows no longer end the terminal when the system allows few open files. It raises its limit, and refuses a window for which there is no room.
