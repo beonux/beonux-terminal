@@ -3,10 +3,18 @@
 # Runs a command on a screen that nobody sees: that of mutter, without a monitor.
 set -euo pipefail
 
+# Services of the desktop can start on the bus. One mounts a folder here and ends without taking it away,
+# others leave folders that nobody may write to. Nothing outside of this file system is touched.
+clean_up() {
+  fusermount3 -u -- "$BEONUX_HIDDEN/doc" 2>/dev/null || true
+  find "$BEONUX_HIDDEN" -xdev -type d ! -perm -u+w -exec chmod u+w -- {} + 2>/dev/null || true
+  rm -rf --one-file-system -- "$BEONUX_HIDDEN"
+}
+
 if [[ -z "${BEONUX_HIDDEN:-}" ]]; then
   # A bus of its own, which ends with it.
   BEONUX_HIDDEN="$(mktemp -d)"
-  trap 'rmdir -- "$BEONUX_HIDDEN" 2>/dev/null || rm -rf --one-file-system -- "$BEONUX_HIDDEN"' EXIT
+  trap clean_up EXIT
   # Nothing may be mounted in a folder that is deleted at the end.
   export BEONUX_HIDDEN GVFS_DISABLE_FUSE=1 GIO_USE_VFS=local GSETTINGS_BACKEND=memory GTK_A11Y=none
   export XDG_RUNTIME_DIR="$BEONUX_HIDDEN"
