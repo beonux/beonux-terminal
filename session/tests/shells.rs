@@ -52,6 +52,31 @@ fn bash_marks_its_commands() {
     assert!(session.text().contains("\n[yes]\n"), "{}", session.text());
 }
 
+/// As starship 1.27 does it: started late, it runs the older commands itself, and by then the code
+/// that it has restored is lost again.
+const LATE_STARSHIP: &str = r#"PS1='late> '
+restore() { return "$1"; }
+starship_precmd() {
+  STARSHIP_CMD_STATUS=$?
+  restore "$STARSHIP_CMD_STATUS"
+  if [[ -n "$older" ]]; then eval "$older"; fi
+}
+take_over() {
+  if [[ -z "${older-}" ]]; then older="$PROMPT_COMMAND" PROMPT_COMMAND=starship_precmd; fi
+}
+PROMPT_COMMAND=take_over
+"#;
+
+#[test]
+fn bash_tells_the_code_also_when_starship_starts_late() {
+    let mut session = Session::start("late", "/usr/bin/bash", &[(".bashrc", LATE_STARSHIP)]);
+    session.run("true");
+    for code in [3, 0, 4] {
+        let block = session.run(&format!("sh -c 'exit {code}'"));
+        assert_eq!(Session::exit(&block), Some(code));
+    }
+}
+
 #[test]
 fn a_restricted_bash_marks_its_commands_and_stays_restricted() {
     let files = [(".bashrc", "PS1='own> '\n")];

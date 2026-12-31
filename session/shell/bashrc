@@ -16,6 +16,10 @@ _beonux_none=""
 
 _beonux_before() {
   local exit_code=$? folder
+  # Starship that started later runs this itself, and has lost the code by then.
+  if [[ "${FUNCNAME[1]-}" == starship_precmd ]]; then
+    exit_code="${STARSHIP_CMD_STATUS:-$exit_code}"
+  fi
   if ((_beonux_ran)); then
     printf '\e]133;D;%s\a' "$exit_code"
   fi
