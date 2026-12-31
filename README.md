@@ -62,7 +62,7 @@
 Nothing is released yet. Until then, build it yourself. [The design](docs/DESIGN.md) says what is built and what is not.
 
 ```sh
-git clone --branch feat/v0.0.1 https://github.com/beonux/beonux-terminal.git
+git clone https://github.com/beonux/beonux-terminal.git
 cd beonux-terminal
 make app
 sudo make install
