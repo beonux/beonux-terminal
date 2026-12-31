@@ -54,7 +54,9 @@ impl Stage {
         let mut command = shell::command(Path::new("/usr/bin/bash"), &files(), None);
         shell::introduce(&mut command);
         command.env("HOME", &home).current_dir(&home);
-        let window = APP.with(|(app, program)| program.open(app, command));
+        let window = APP
+            .with(|(app, program)| program.open(app, command))
+            .expect("room for a window");
         let stage = Self { window, home };
         stage.wait("prompt", |stage| stage.view().title().is_some());
         stage

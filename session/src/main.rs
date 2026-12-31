@@ -13,6 +13,8 @@ use std::os::unix::process::CommandExt;
 use std::path::Path;
 use std::process::{Command, ExitCode, Stdio};
 
+use beonux_terminal_session::files::{restore_limit, VARIABLE};
+
 fn main() -> ExitCode {
     let mut words = std::env::args_os().skip(1);
     let Some(program) = words.next() else {
@@ -24,6 +26,8 @@ fn main() -> ExitCode {
         command = with_usual_signals();
         command.arg(&program);
     }
+    restore_limit(&std::env::var(VARIABLE).unwrap_or_default());
+    command.env_remove(VARIABLE);
     let error = become_program(command.args(words));
     eprintln!(
         "beonux-terminal-start: {}: {error}",

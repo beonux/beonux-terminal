@@ -8,6 +8,7 @@ use std::process::Command;
 use std::rc::{Rc, Weak};
 
 use beonux_terminal::settings::{Look, Settings};
+use beonux_terminal_session::files::{check_window, raise_limit};
 use beonux_terminal_session::shell;
 use gtk::prelude::*;
 use gtk::{gio, glib};
@@ -137,12 +138,18 @@ impl Program {
     }
 
     /// Opens a window with this program.
-    pub fn open(self: &Rc<Self>, app: &gtk::Application, command: Command) -> Rc<Window> {
+    pub fn open(self: &Rc<Self>, app: &gtk::Application, command: Command) -> Option<Rc<Window>> {
+        self.windows
+            .borrow_mut()
+            .retain(|window| window.strong_count() > 0);
+        let others = self.windows.borrow().len();
+        if let Err(error) = check_window(others) {
+            eprintln!("beonux-terminal: no room for a window: {error}");
+            return None;
+        }
         let window = Window::new(app, self, command);
-        let mut windows = self.windows.borrow_mut();
-        windows.retain(|window| window.strong_count() > 0);
-        windows.push(Rc::downgrade(&window));
-        window
+        self.windows.borrow_mut().push(Rc::downgrade(&window));
+        Some(window)
     }
 
     /// Takes the theme of the desktop, unless the person has chosen one.
@@ -261,6 +268,7 @@ pub fn run(words: Vec<OsString>) -> glib::ExitCode {
         print!("{text}");
         return glib::ExitCode::SUCCESS;
     }
+    raise_limit();
     let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default();
     let program = Program::new(!desktop.to_lowercase().contains("beonux"), files());
     let app = gtk::Application::builder()
@@ -274,7 +282,9 @@ pub fn run(words: Vec<OsString>) -> glib::ExitCode {
             return glib::ExitCode::from(2);
         };
         let is_held = options.is_held;
-        let window = program.open(app, program.command(options, line.cwd()));
+        let Some(window) = program.open(app, program.command(options, line.cwd())) else {
+            return glib::ExitCode::FAILURE;
+        };
         if is_held {
             window.tab().inspect(|tab| tab.view.hold());
         }

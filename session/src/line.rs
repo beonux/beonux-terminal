@@ -10,6 +10,7 @@ use std::os::unix::fs::OpenOptionsExt;
 use std::path::Path;
 use std::process::{Child, Command};
 
+use crate::files::{usual_limit, VARIABLE};
 use rustix::process::{kill_process_group, Pid, Signal};
 use rustix::pty::{grantpt, openpt, ptsname, unlockpt, OpenptFlags};
 use rustix::termios::{tcgetpgrp, tcsetwinsize, Winsize};
@@ -128,6 +129,7 @@ fn through(starter: &Path, command: &Command) -> Command {
             None => started.env_remove(name),
         };
     }
+    usual_limit().map(|usual| started.env(VARIABLE, usual.to_string()));
     command
         .get_current_dir()
         .map(|folder| started.current_dir(folder));

@@ -92,6 +92,10 @@ A second small program, `beonux-terminal-start`, takes the new terminal as its o
 
 bash and zsh read a small file of ours first. A package puts these files under `/usr/share`. Where none did, as after `cargo install`, the window carries them itself: at its start it puts them into the data folder of the person, `~/.local/share/beonux-terminal/shell`, and replaces them when they differ. If that fails, the shell starts as it always does, without blocks. The window looks for `beonux-terminal-start` in its own folder first, so both programs have to be installed.
 
+### Many windows
+
+GTK ends the whole process when it can open no more files, and every shell would go with it. So the terminal raises its limit for open files to 4,096 at the start, or as far as the system allows. A program in a window gets the limit back that the terminal was started with. No window opens without room for it: the terminal says so and goes on. It counts the windows for that, because a new one opens some of its files a moment later.
+
 ### What a program may ask
 
 | It may | It may not |

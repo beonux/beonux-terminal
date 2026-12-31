@@ -13,6 +13,7 @@ use std::time::{Duration, Instant};
 
 use beonux_terminal::colours::Theme;
 use beonux_terminal::terminal::{Terminal, MOST_ANSWERS};
+use beonux_terminal_session::files::{check_room, FOR_PROGRAM};
 use beonux_terminal_session::{Line, Size};
 
 use crate::budget::Watcher;
@@ -93,6 +94,12 @@ fn millis(watcher: Watcher) -> u64 {
     watcher.collecting().as_millis() as u64
 }
 
+/// Starts a program if there is room for its files: GTK ends the whole process when none is left.
+fn start_line(starter: &Path, command: &Command, size: Size) -> std::io::Result<(Line, Child)> {
+    check_room(FOR_PROGRAM)?;
+    Line::start(starter, command, size)
+}
+
 impl Session {
     /// Starts a program. `starter` is the path of `beonux-terminal-start`. `tell` is called in another thread after a change, once until the next
     /// [`Self::look`].
@@ -103,7 +110,7 @@ impl Session {
         (kept_lines, theme): (usize, Theme),
         tell: impl Fn() + Send + 'static,
     ) -> std::io::Result<Self> {
-        let (line, child) = Line::start(starter, command, size)?;
+        let (line, child) = start_line(starter, command, size)?;
         let terminal = Terminal::new(size.rows.into(), size.columns.into(), kept_lines, theme);
         let shared = Arc::new(Shared {
             terminal: Mutex::new(terminal),
