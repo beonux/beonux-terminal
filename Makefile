@@ -87,6 +87,7 @@ verify-prefix:
 	@$(MAKE) --no-print-directory install DESTDIR="$(CURDIR)/target/stage"
 	@python3 -I scripts/check_install.py target/stage $(PREFIX)
 	@python3 -I scripts/check_manual.py man/beonux-terminal.1 target/stage$(PREFIX)/bin/beonux-terminal
+	@python3 -I scripts/check_snippets.py "beonux-terminal=target/stage$(PREFIX)/bin/beonux-terminal --help"
 	@bash -n target/stage$(PREFIX)/share/bash-completion/completions/beonux-terminal
 	@fish --no-execute target/stage$(PREFIX)/share/fish/vendor_completions.d/beonux-terminal.fish
 	@zsh -n target/stage$(PREFIX)/share/zsh/site-functions/_beonux-terminal

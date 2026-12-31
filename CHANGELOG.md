@@ -4,6 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## [0.0.1] - Unreleased
 
+- Every command on the pages is held against the help of the programs, so none of them can get old unseen.
 - Offer every option on Tab in bash, fish and zsh. `--completions` prints the texts, made from the one of `--help`. `-V` and `-h` work.
 - Add a recipe for Fedora, and try every package in a clean Arch, Debian, Fedora and Ubuntu. Each direct dependency has its reason, and a check keeps it so.
 - [VERIFYING.md](docs/VERIFYING.md) shows how to check a signature, with the keys in `KEYS.asc`. A job builds the development container from nothing and runs every test in it.
