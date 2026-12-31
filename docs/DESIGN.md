@@ -58,6 +58,8 @@ A line of the history keeps its text as UTF-8 and one entry of 8 bytes for each 
 
 When the window gets narrower or wider, long lines are broken anew, and the cursor stays at its letter.
 
+Nothing is cut off in a quarter of a screen of 1280 pixels, also when two shells share it. The search gets shorter there, and stands on two lines when that is not enough. A tab without room for its close button has none: Super with W or the end of the shell closes it.
+
 ### The commands
 
 The shell marks where its question, the command and the output begin, with the marks known as OSC 133. zsh and bash learn them when they start, and the files of the person are read as always. A block is a command with its output, its result and its time. fish and Nushell mark them themselves. A restricted bash (rbash) is served like bash. A shell without marks, such as sh, dash, ksh, mksh, tcsh, csh, ash, Xonsh, Elvish or PowerShell, works too, only without blocks. A program that is killed cannot put the line back as it was; zsh and bash repair it before the next prompt. A test lives through a day in zsh, bash and fish: it corrects, completes, searches, stops, pastes, resizes, opens a full-screen program and leaves.

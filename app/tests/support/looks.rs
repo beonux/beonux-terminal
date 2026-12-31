@@ -138,6 +138,36 @@ pub fn keeps_tabs_whole_in_a_narrow_window() {
     stage.wait("the usual tab", |_| tab.head.width() == 144);
 }
 
+/// In a quarter of a small screen the search stays over its own shell, and no button is cut.
+pub fn fits_a_quarter_of_a_small_screen() {
+    let stage = Stage::new("quarter", "$ ");
+    stage.wait("a narrow window", |stage| {
+        stage.window.window.set_default_size(302, 372);
+        stage.window.window.width() == 302
+    });
+    let tab = stage.window.tab().unwrap();
+    let bar = tab.head.parent().and_then(|bar| bar.parent()).unwrap();
+    stage.wait("the whole tab", |_| tab.head.width() <= bar.width());
+    for name in ["find", "shell-beside", "find"] {
+        act(&stage, name);
+        stage.settle();
+    }
+    stage.shoot("quarter");
+    for pane in tab.panes() {
+        pane.find();
+        stage.settle();
+        let page = pane.page.width() as f32;
+        let place = pane
+            .page
+            .last_child()
+            .unwrap()
+            .compute_bounds(&pane.page)
+            .unwrap();
+        assert!(place.x() >= 0.0, "{place:?} in {page}");
+        assert!(place.x() + place.width() <= page, "{place:?} in {page}");
+    }
+}
+
 /// The rows and the columns of the screen.
 fn size(stage: &Stage) -> (usize, usize) {
     let of = |terminal: &beonux_terminal::terminal::Terminal| terminal.screen().size();

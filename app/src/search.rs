@@ -8,6 +8,8 @@ use gtk::prelude::*;
 use crate::texts::say;
 use crate::view::View;
 
+mod fold;
+
 /// An entry and its buttons.
 #[derive(Clone, Debug)]
 pub struct Search {
@@ -26,10 +28,13 @@ impl Search {
             .halign(gtk::Align::End)
             .valign(gtk::Align::Start)
             .visible(false)
+            .layout_manager(&fold::Fold::default())
             .build();
         let entry = gtk::Entry::builder()
             .placeholder_text(say("Find"))
-            .width_chars(21)
+            // Shorter in a narrow window.
+            .width_chars(3)
+            .max_width_chars(21)
             .build();
         bar.append(&entry);
         let made = Self {

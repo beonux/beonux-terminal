@@ -183,9 +183,9 @@ impl Window {
 
     /// Gives each tab its part of the bar.
     fn share_bar(&self) {
-        let width = tab::width(self.window.width(), self.count());
+        let (width, count) = (self.window.width(), self.count());
         for tab in self.tabs.borrow().iter() {
-            tab.head.set_width_request(width);
+            tab.fit(width, count);
         }
     }
 

@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- Keep the search over its own shell, and every button whole, in a window as small as a quarter of a small screen.
 - Sign notices with the name Terminal, and no longer with that of the program.
 - Open the keyboard on the screen only for a tap at the prompt, and no longer for one on the empty part above it.
 - Show what a program tells you while you look elsewhere, such as an AI agent that waits: a notice on the desktop, a ring at its tab, and a line for its progress. A long command tells its end by itself. `notices = no` keeps them off the desktop.
