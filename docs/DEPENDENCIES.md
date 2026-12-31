@@ -38,7 +38,9 @@ The engine, which reads what programs write, has no foreign crate at all. `depen
 | `fedora` | 44, by digest | A trial of the package, in CI only |
 | `archlinux` | by digest | A trial of the package, in CI only |
 
-`reuse` 6.3.0 looks in CI that every file names its licence.
+`ruff`, in `.github/ruff.txt` with its checksum, checks our Python in CI.
+
+`reuse` 6.3.0 with `chardet` 7.8.0 looks in CI that every file names its licence. Both, and what they need, are in `.github/reuse.txt` with their checksums.
 
 ## For CI and releases
 

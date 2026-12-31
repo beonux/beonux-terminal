@@ -12,7 +12,8 @@
 | `make work` | The work and the memory with one and with eight busy windows; fails above the limits | GTK 4.14, mutter, Python |
 | `make border` | The calls for the Mac app, from a program in C | a C compiler |
 | `make lean` | Checks the proofs | the Lean that `proofs/lean-toolchain` names |
-| `cargo +1.85.1 test --locked -p beonux-terminal` | The engine with the oldest Rust that it promises. The window promises 1.92.0: `cargo +1.92.0 build --locked -p beonux-terminal-app` | both versions of Rust |
+| `ruff check .` | The lint of our Python programs | ruff 0.17.8 |
+| `cargo +1.85.1 build --locked`, `cargo +1.85.1 test --locked -p beonux-terminal` | The engine, the session and the border with the oldest Rust that they promise. The window promises 1.92.0: `cargo +1.92.0 build --locked -p beonux-terminal-app` | both versions of Rust |
 | `make fuzz` | Sends the engine whatever comes | cargo-fuzz, nightly Rust |
 | `make licences` | Checks that every file names its licence | reuse |
 
@@ -22,6 +23,8 @@
 SHOTS=/tmp/pictures scripts/hidden_screen.sh cargo test -p beonux-terminal-app --test hidden -- found
 ```
 
+On a Mac, CI runs `cargo test --locked -p beonux-terminal -p beonux-terminal-border`, `cargo check --locked -p beonux-terminal-session` and `make border`.
+
 Start the tests from a terminal, or with `env --default-signal=INT,QUIT`. A script that runs in the background ignores Ctrl+C, and so does all that it starts.
 
 ## Releases
@@ -30,6 +33,14 @@ Start the tests from a terminal, or with `env --default-signal=INT,QUIT`. A scri
 
 ```sh
 for part in source program sums; do scripts/release.sh beonux-terminal "$part"; done
+scripts/release.sh beonux-terminal notes
+```
+
+The package of these files is tried in a new container, here Arch Linux. Debian, Ubuntu and Fedora are in `release.yml`:
+
+```sh
+docker run --rm -v "$PWD/dist:/dist:ro" -v "$PWD/scripts:/scripts:ro" archlinux:base-devel \
+  /scripts/try_package.sh /dist beonux-terminal "$(python3 -I scripts/check_versions.py --print)" beonux-terminal
 ```
 
 [Packaging](docs/PACKAGING.md) says what is in them.
