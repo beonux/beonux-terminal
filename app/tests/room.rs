@@ -9,6 +9,9 @@ use std::time::Duration;
 
 /// The program, which may have so few files open that ten windows need more.
 fn start() -> Child {
+    // Never in front of the person who works here.
+    let is_hidden = std::env::var_os("BEONUX_HIDDEN").is_some();
+    assert!(is_hidden, "run this with scripts/hidden_screen.sh");
     let program = env!("CARGO_BIN_EXE_beonux-terminal");
     let mut command = Command::new("sh");
     command.args(["-c", "ulimit -n 200; exec \"$0\" -e sleep 60", program]);

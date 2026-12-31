@@ -19,6 +19,9 @@ struct Trial {
 
 impl Trial {
     fn new(name: &str) -> Self {
+        // Never in front of the person who works here.
+        let is_hidden = std::env::var_os("BEONUX_HIDDEN").is_some();
+        assert!(is_hidden, "run this with scripts/hidden_screen.sh");
         let folder = format!("back-{name}-{}", std::process::id());
         let home = Path::new(env!("CARGO_TARGET_TMPDIR")).join(folder);
         std::fs::create_dir_all(home.join("work")).unwrap();

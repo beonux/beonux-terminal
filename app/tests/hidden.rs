@@ -107,7 +107,12 @@ fn main() {
         .skip(1)
         .filter(|word| !word.starts_with('-'))
         .collect();
-    gtk::init().expect("a screen, such as that of scripts/hidden_screen.sh");
+    // Without it the windows would open in front of the person who works here, with their own files.
+    if std::env::var_os("BEONUX_HIDDEN").is_none() {
+        eprintln!("Run this with scripts/hidden_screen.sh, as make window does.");
+        std::process::exit(2);
+    }
+    gtk::init().expect("the hidden screen");
     for (name, run) in TRIES {
         if wanted.is_empty() || wanted.iter().any(|word| name.contains(word.as_str())) {
             let start = std::time::Instant::now();
