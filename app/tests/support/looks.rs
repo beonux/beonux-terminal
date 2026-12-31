@@ -4,6 +4,7 @@
 use gtk::gio;
 use gtk::prelude::*;
 
+use crate::acts::act;
 use crate::stage::Stage;
 
 const PROMPT: &str = r"\[\e[36m\]~/recipes\[\e[m\] \[\e[32m\]main\[\e[m\] ";
@@ -128,4 +129,40 @@ pub fn keeps_tabs_whole_in_a_narrow_window() {
     assert!(bar.width() >= 95, "{}", bar.width());
     stage.window.window.set_default_size(987, 610);
     stage.wait("the usual tab", |_| tab.head.width() == 144);
+}
+
+/// The rows and the columns of the screen.
+fn size(stage: &Stage) -> (usize, usize) {
+    let of = |terminal: &beonux_terminal::terminal::Terminal| terminal.screen().size();
+    stage.view().with_terminal(of).unwrap()
+}
+
+/// Presses three times, and says which sizes were seen.
+///
+/// The width of a letter is a whole number of pixels, so a step of one point can leave it alone.
+/// Each press must show.
+fn sizes_seen(stage: &Stage, act_name: &str) -> Vec<(usize, usize)> {
+    let mut seen = vec![size(stage)];
+    for last in 0..3 {
+        act(stage, act_name);
+        stage.wait(act_name, |stage| size(stage).1 != seen[last].1);
+        seen.push(size(stage));
+    }
+    seen
+}
+
+pub fn changes_the_size_of_letters() {
+    let stage = Stage::new("letters", "$ ");
+    let usual = size(&stage);
+    for (there, back) in [("larger", "smaller"), ("smaller", "larger")] {
+        let seen = sizes_seen(&stage, there);
+        assert_eq!(seen[0], usual);
+        assert_eq!(seen[3].1 < usual.1, there == "larger");
+        let mut again = sizes_seen(&stage, back);
+        again.reverse();
+        assert_eq!(seen, again, "the way back leads through the same sizes");
+    }
+    act(&stage, "larger");
+    act(&stage, "usual-size");
+    stage.wait("the usual size", |stage| size(stage) == usual);
 }

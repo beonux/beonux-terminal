@@ -11,7 +11,8 @@ use crate::stage::{save, Stage};
 
 const NONE: ModifierType = ModifierType::empty();
 
-fn act(stage: &Stage, name: &str) {
+/// Does one of the acts of a window.
+pub fn act(stage: &Stage, name: &str) {
     stage
         .window
         .window
@@ -272,34 +273,6 @@ fn answer(class: &str) {
         button = one.next_sibling();
     }
     panic!("no button is {class}");
-}
-
-pub fn changes_the_size_of_letters() {
-    let stage = Stage::new("letters", "$ ");
-    let columns = |stage: &Stage| {
-        stage
-            .view()
-            .with_terminal(|terminal| terminal.screen().size().1)
-            .unwrap()
-    };
-    let before = columns(&stage);
-    (0..5).for_each(|_| act(&stage, "larger"));
-    stage.wait("fewer columns", |stage| columns(stage) < before);
-    act(&stage, "usual-size");
-    stage.wait("as many columns", |stage| columns(stage) == before);
-    // The width of a letter is a whole number of pixels, so a step of one point can leave it alone.
-    for name in ["larger", "larger", "smaller", "smaller", "smaller"] {
-        let before = columns(&stage);
-        act(&stage, name);
-        let is_so = |now: usize| {
-            if name == "larger" {
-                now < before
-            } else {
-                now > before
-            }
-        };
-        stage.wait(name, |stage| is_so(columns(stage)));
-    }
 }
 
 pub fn waits_after_the_end() {

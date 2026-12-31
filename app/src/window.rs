@@ -333,20 +333,16 @@ impl Window {
         if by == 0.0 {
             return self.renew_letters();
         }
-        let width = || {
-            self.tab()
-                .map(|tab| tab.view.letter_width(&self.settings()))
+        let usual = self.program.settings.borrow().letters;
+        let width = |letters| {
+            let settings = Settings {
+                letters,
+                ..self.settings()
+            };
+            self.tab().map(|tab| tab.view.letter_width(&settings))
         };
-        let before = width();
-        // A letter is whole pixels wide, so a single step can leave its width alone.
-        loop {
-            let size = (self.letters.get() + by).clamp(LETTERS.0, LETTERS.1);
-            let is_last = size == LETTERS.0 || size == LETTERS.1;
-            self.letters.set(size);
-            if is_last || width() != before {
-                break;
-            }
-        }
+        self.letters
+            .set(next_size(self.letters.get(), by, usual, width));
         self.show_letters();
     }
 
@@ -415,6 +411,27 @@ impl Window {
             weak.upgrade().inspect(|window| work(window));
         });
         self.window.add_action(&action);
+    }
+}
+
+/// This size of letters and those after it, as far as they are allowed.
+fn sizes(from: f64, by: f64) -> impl Iterator<Item = f64> {
+    let is_allowed = |size: &f64| (LETTERS.0..=LETTERS.1).contains(size);
+    std::iter::successors(Some(from), move |size| Some(size + by).filter(is_allowed))
+}
+
+/// The size of letters after `now`. A letter is whole pixels wide, so a single step can leave its
+/// width alone: this goes on until the width changes. Each width has one size, the usual one or else
+/// the smallest, so that the way back leads through the same sizes.
+fn next_size<W: PartialEq>(now: f64, by: f64, usual: f64, width: impl Fn(f64) -> W) -> f64 {
+    let are_alike = |one: f64, other: f64| width(one) == width(other);
+    let next = sizes(now, by).find(|size| !are_alike(*size, now));
+    let next = next.unwrap_or(now);
+    let alike = sizes(next, -STEP).take_while(|size| are_alike(*size, next));
+    if are_alike(next, usual) {
+        usual
+    } else {
+        alike.last().unwrap_or(next)
     }
 }
 

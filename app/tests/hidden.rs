@@ -39,7 +39,10 @@ const TRIES: [(&str, fn()); 23] = [
         "a busy tab asks before it closes",
         acts::asks_before_it_stops_a_command,
     ),
-    ("letters grow and shrink", acts::changes_the_size_of_letters),
+    (
+        "letters grow and shrink",
+        looks::changes_the_size_of_letters,
+    ),
     (
         "each shortcut means one thing",
         acts::gives_each_shortcut_one_meaning,
