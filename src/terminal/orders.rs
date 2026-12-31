@@ -5,11 +5,14 @@ use super::{Shape, State};
 use crate::colours::{contrast, Name};
 use crate::reader::Sequence;
 use crate::screen::Part;
+use crate::sixel::COLOURS;
 
 /// The most titles that `CSI 22 t` keeps.
 const MOST_TITLES: usize = 16;
-/// What we say we are: a VT220 with colours, that can write to the clipboard.
-const DEVICE: &str = "\x1b[?62;22;52c";
+/// The sides of a Sixel picture that programs are told. A larger one would go over the limit.
+const MOST_WIDE: u32 = 4096;
+/// What we say we are: a VT220 with colours and Sixel, that can write to the clipboard.
+const DEVICE: &str = "\x1b[?62;4;22;52c";
 
 impl State {
     pub(super) fn feed_line(&mut self) {
@@ -180,6 +183,7 @@ impl State {
                 self.answer(&format!("\x1b[?{flags}u"));
             }
             b'J' => self.erase_in_screen(sequence.numbers()[0]),
+            b'S' => self.answer_limit(sequence.numbers()[0]),
             b'n' if sequence.numbers()[0] == 996 => self.answer_theme(),
             _ => {}
         }
@@ -269,8 +273,23 @@ impl State {
         if number == 3 {
             self.screen().clear_history();
         } else if let Some(part) = part(number) {
+            let cursor = self.screen().cursor();
+            let is_at_start = (cursor.row, cursor.column) == (0, 0);
+            if part == Part::All || part == Part::After && is_at_start {
+                // Also one that begins above the screen.
+                self.clear_pictures();
+            }
             self.screen().erase_in_screen(part);
         }
+    }
+
+    /// How many colours and pixels a Sixel picture may have (XTSMGRAPHICS).
+    fn answer_limit(&mut self, item: u16) {
+        self.answer(&match item {
+            1 => format!("\x1b[?1;0;{COLOURS}S"),
+            2 => format!("\x1b[?2;0;{MOST_WIDE};{MOST_WIDE}S"),
+            _ => format!("\x1b[?{item};1S"),
+        });
     }
 
     fn repeat(&mut self, count: usize) {
@@ -296,6 +315,18 @@ impl State {
     /// one program could put orders in it that another would then read as typed text.
     fn obey_window(&mut self, order: u16) {
         match order {
+            14 | 16 => {
+                let (rows, columns) = self.screen().size();
+                let [width, height] = self.cell;
+                self.answer(&match order {
+                    14 => format!(
+                        "\x1b[4;{};{}t",
+                        height * rows as u32,
+                        width * columns as u32
+                    ),
+                    _ => format!("\x1b[6;{height};{width}t"),
+                });
+            }
             18 => {
                 let (rows, columns) = self.screen().size();
                 self.answer(&format!("\x1b[8;{rows};{columns}t"));

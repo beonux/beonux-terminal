@@ -67,6 +67,9 @@ fn main() {
     let cells: String = (1..=50)
         .map(|row| format!("\x1b[{row};1H\x1b[38;5;{row}m{}", "x".repeat(160)))
         .collect();
+    let pixels = "A".repeat(4096);
+    let picture = format!("\x1b_Ga=T,i=1,q=2,f=24,s=64,v=16;{pixels}\x1b\\\x1b[H");
+    let sixel = format!("\x1bPq{}\x1b\\\x1b[H", "#1!9~#2BCDEFGHIJ-".repeat(20));
     let samples = [
         (
             "plain text",
@@ -79,6 +82,8 @@ fn main() {
         ("many languages", "日本語のテキスト, Ελληνικά, français\r\n"),
         ("short lines", "y\r\n"),
         ("a full screen", &cells),
+        ("pictures", &picture),
+        ("sixel pictures", &sixel),
     ];
     // `cargo bench -- plain` measures only what has this word in its name.
     let wanted = std::env::args()

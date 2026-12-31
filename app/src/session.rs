@@ -101,6 +101,12 @@ fn start_line(starter: &Path, command: &Command, size: Size) -> std::io::Result<
     Line::start(starter, command, size)
 }
 
+/// Tells the size of a cell, which decides how large pictures are.
+fn set_cell(terminal: &mut Terminal, size: Size) {
+    let side = |pixels: u16, count: u16| u32::from(pixels / count.max(1));
+    terminal.set_cell(side(size.width, size.columns), side(size.height, size.rows));
+}
+
 impl Session {
     /// Starts a program. `starter` is the path of `beonux-terminal-start`. `tell` is called in another thread after a change, once until the next
     /// [`Self::look`].
@@ -113,6 +119,7 @@ impl Session {
     ) -> std::io::Result<Self> {
         let (line, child) = start_line(starter, &start.command, size)?;
         let mut terminal = Terminal::new(size.rows.into(), size.columns.into(), kept_lines, theme);
+        set_cell(&mut terminal, size);
         terminal.show_kept(&start.text);
         let shared = Arc::new(Shared {
             terminal: Mutex::new(terminal),
@@ -195,8 +202,10 @@ impl Session {
 
     /// Tells the program and the terminal a new size.
     pub fn resize(&self, size: Size) {
-        self.terminal()
-            .resize(size.rows.into(), size.columns.into());
+        let mut terminal = self.terminal();
+        set_cell(&mut terminal, size);
+        terminal.resize(size.rows.into(), size.columns.into());
+        drop(terminal);
         // It fails when the program has ended.
         let _ = self.line.resize(size);
     }

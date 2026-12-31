@@ -5,7 +5,6 @@ use super::{Event, State};
 use crate::base64;
 use crate::block::Stage;
 use crate::colours::{read, written, Name};
-use crate::line::Marks;
 use crate::selection::text_of;
 use std::time::Instant;
 
@@ -185,10 +184,8 @@ impl State {
             self.main.unmark(number);
         }
         let block = self.blocks.begin(self.folder.clone());
-        self.main.current_row().marks = Marks {
-            block,
-            is_output: false,
-        };
+        let marks = &mut self.main.current_row().marks;
+        (marks.block, marks.is_output) = (block, false);
         self.typed_from = None;
         self.tell(Event::Block);
     }

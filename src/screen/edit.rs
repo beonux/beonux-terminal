@@ -3,7 +3,7 @@
 
 use super::{Cursor, Screen};
 use crate::history::History;
-use crate::line::Cell;
+use crate::line::{Cell, COVERED};
 use std::ops::Range;
 
 /// Which part to erase, seen from the cursor.
@@ -168,6 +168,14 @@ impl Screen {
         row.is_wrapped &= !is_to_end;
         row.is_short &= !is_to_end;
         self.cursor.is_past_end = false;
+    }
+
+    /// Puts a picture over so many cells from the cursor on.
+    pub(crate) fn cover(&mut self, count: usize) {
+        let Cursor { row, column, .. } = self.cursor;
+        let end = column.saturating_add(count).min(self.columns);
+        self.erase_cells(row, column..end);
+        self.rows[row].cells_to(end)[column..].fill(Cell::new(COVERED, 0));
     }
 
     /// Makes room at the cursor. What goes over the end of the row is lost.

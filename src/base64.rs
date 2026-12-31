@@ -1,40 +1,65 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Reads base64, in which programs send text for the clipboard.
+//! Reads base64, in which programs send text for the clipboard, and pictures.
+
+/// No digit.
+const WRONG: u8 = 0xFF;
+/// The value of each byte. A picture has millions of them, so nothing is compared.
+const VALUES: [u8; 256] = values();
+
+const fn values() -> [u8; 256] {
+    let digits = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut values = [WRONG; 256];
+    let mut place = 0;
+    while place < digits.len() {
+        values[digits[place] as usize] = place as u8;
+        place += 1;
+    }
+    values
+}
+
+/// Three bytes from four digits, and all values together: every one is below 64, so a wrong digit
+/// shows in the highest bits.
+fn group(digits: [u8; 4]) -> ([u8; 3], u8) {
+    let [one, two, three, four] = digits.map(|digit| VALUES[usize::from(digit)]);
+    let bytes = [
+        one << 2 | two >> 4,
+        two << 4 | three >> 2,
+        three << 6 | four,
+    ];
+    (bytes, one | two | three | four)
+}
 
 /// The bytes that this text stands for, or nothing if it is not base64.
 pub fn decoded(text: &[u8]) -> Option<Vec<u8>> {
     let text = text.trim_ascii_end();
     let padding = text.iter().rev().take_while(|&&sign| sign == b'=').count();
     let digits = &text[..text.len() - padding];
-    if padding > 2 {
+    if padding > 2 || digits.len() % 4 == 1 {
         return None;
     }
-    let mut bytes = Vec::with_capacity(digits.len());
-    for group in digits.chunks(4) {
-        bytes.extend_from_slice(&whole_bytes(group)?);
+    let mut bytes = Vec::with_capacity(digits.len().div_ceil(4) * 3);
+    let mut seen = 0;
+    for part in digits.chunks(4) {
+        // The last group may have fewer digits, and then holds one byte less than it has.
+        let mut whole = *b"AAAA";
+        whole[..part.len()].copy_from_slice(part);
+        let (three, values) = group(whole);
+        seen |= values;
+        bytes.extend_from_slice(&three[..part.len() - 1]);
     }
-    Some(bytes)
+    (seen < 64).then_some(bytes)
 }
 
-/// What a group of up to four digits holds: one byte less than it has digits.
-fn whole_bytes(group: &[u8]) -> Option<Vec<u8>> {
-    let mut bits = 0;
-    for &sign in group {
-        bits = bits << 6 | value(sign)?;
-    }
-    bits <<= 6 * (4 - group.len());
-    let whole = 1..group.len();
-    (!whole.is_empty()).then(|| bits.to_be_bytes()[whole].to_vec())
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-fn value(sign: u8) -> Option<u32> {
-    let value = match sign {
-        b'A'..=b'Z' => sign - b'A',
-        b'a'..=b'z' => sign - b'a' + 26,
-        b'0'..=b'9' => sign - b'0' + 52,
-        b'+' => 62,
-        b'/' => 63,
-        _ => return None,
-    };
-    Some(value.into())
+    #[test]
+    fn every_digit_has_its_value() {
+        assert_eq!(values(), VALUES);
+        assert_eq!(VALUES.iter().filter(|&&value| value < 64).count(), 64);
+        let ends = *b"AZaz09+/";
+        let ends = ends.map(|digit| VALUES[usize::from(digit)]);
+        assert_eq!(ends, [0, 25, 26, 51, 52, 61, 62, 63]);
+    }
 }

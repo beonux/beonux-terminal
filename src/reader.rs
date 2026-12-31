@@ -2,7 +2,8 @@
 //! Reads what a program writes, and tells text, controls and escape sequences apart.
 //!
 //! The bytes come from programs that nobody has checked, so everything kept here has a limit:
-//! [`MOST_NUMBERS`] numbers in a sequence and [`LONGEST_COMMAND`] bytes in a command. What goes
+//! [`MOST_NUMBERS`] numbers in a sequence, and [`LONGEST_COMMAND`] or [`LONGEST_DEVICE`] bytes in a
+//! string. What goes
 //! over a limit is dropped whole, never cut, because half an order can mean something else.
 
 mod sequence;
@@ -11,6 +12,8 @@ pub use sequence::{Sequence, MOST_NUMBERS};
 
 /// The most bytes in one operating system command (OSC), such as a title or a clipboard text.
 pub const LONGEST_COMMAND: usize = 1 << 20;
+/// The most bytes in one device control string (DCS), which can hold a whole picture.
+pub const LONGEST_DEVICE: usize = 1 << 24;
 
 /// What a command may keep allocated after it ends.
 const KEPT_ROOM: usize = 4096;
@@ -33,6 +36,10 @@ pub trait Receiver {
     fn sequence(&mut self, sequence: &Sequence);
     /// An operating system command (OSC), without its frame.
     fn command(&mut self, bytes: &[u8]);
+    /// A device control string (DCS), without its frame.
+    fn device(&mut self, _: &[u8]) {}
+    /// An application program command (APC), without its frame.
+    fn application(&mut self, _: &[u8]) {}
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -46,7 +53,7 @@ enum State {
     Command,
     /// A command that is too long: read to its end, then forgotten.
     LongCommand,
-    /// Device control, application and privacy strings, which are read and not used.
+    /// Privacy strings and starts of strings, which are read and not used.
     Unused,
 }
 
@@ -62,6 +69,8 @@ pub struct Reader {
     is_broken: bool,
     sequence: Sequence,
     command: Vec<u8>,
+    /// The byte that has begun it: `]` for OSC, `P` for DCS and `_` for APC.
+    kind: u8,
 }
 
 impl Reader {
@@ -225,11 +234,12 @@ impl Reader {
                 self.sequence = Sequence::default();
                 self.state = State::Sequence;
             }
-            (None, b']') => {
+            (None, b']' | b'P' | b'_') => {
+                self.kind = byte;
                 self.command.clear();
                 self.state = State::Command;
             }
-            (None, b'P' | b'X' | b'^' | b'_') => self.state = State::Unused,
+            (None, b'X' | b'^') => self.state = State::Unused,
             _ if self.is_broken => {}
             // The end of a string, which its ESC has already ended.
             (None, b'\\') => {}
@@ -241,13 +251,19 @@ impl Reader {
         let length = text_length(bytes);
         if length == 0 {
             match bytes[0] {
+                BELL if self.kind != b']' => {}
                 BELL | ESCAPE => self.end_command(bytes[0], receiver),
                 CANCEL | SUBSTITUTE => self.state = State::Text,
                 _ => {}
             }
             return 1;
         }
-        if self.command.len() + length > LONGEST_COMMAND {
+        let longest = if self.kind == b'P' {
+            LONGEST_DEVICE
+        } else {
+            LONGEST_COMMAND
+        };
+        if self.command.len() + length > longest {
             self.command = Vec::new();
             self.state = State::LongCommand;
         } else {
@@ -258,7 +274,11 @@ impl Reader {
 
     fn end_command(&mut self, byte: u8, receiver: &mut impl Receiver) {
         self.state = State::Text;
-        receiver.command(&self.command);
+        match self.kind {
+            b'P' => receiver.device(&self.command),
+            b'_' => receiver.application(&self.command),
+            _ => receiver.command(&self.command),
+        }
         self.command.clear();
         self.command.shrink_to(KEPT_ROOM);
         if byte == ESCAPE {
@@ -278,7 +298,9 @@ impl Reader {
                 self.is_broken = false;
             }
             CANCEL | SUBSTITUTE => self.state = State::Text,
-            BELL if self.state == State::LongCommand => self.state = State::Text,
+            BELL if self.state == State::LongCommand && self.kind == b']' => {
+                self.state = State::Text
+            }
             _ => {}
         }
         1

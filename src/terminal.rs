@@ -7,22 +7,28 @@ mod links;
 mod modes;
 mod notices;
 mod orders;
+mod pictures;
 
 pub use modes::{Modes, Mouse};
 pub use notices::{Note, Progress};
+pub use pictures::Shown;
 
 use crate::block::Blocks;
 use crate::colours::{Colours, Theme};
 use crate::history::History;
 use crate::line::Marks;
+use crate::pictures::Pictures;
 use crate::reader::{Reader, Receiver, Sequence};
 use crate::screen::{Cursor, Screen};
 use crate::selection::text_of;
 use links::Links;
 use notices::Pieces;
+use pictures::Coming;
 
 /// The most answers, in bytes, that wait for a program that does not read them.
 pub const MOST_ANSWERS: usize = 1 << 16;
+/// The size of a cell, until the window says it.
+const CELL: [u32; 2] = [8, 21];
 /// The most events that wait for the window.
 const MOST_EVENTS: usize = 256;
 
@@ -89,6 +95,11 @@ struct State {
     progress: Option<Progress>,
     /// The notice that comes in pieces.
     pieces: Pieces,
+    /// The picture that comes in pieces.
+    coming: Option<Coming>,
+    pictures: Pictures,
+    /// Width and height of a cell in pixels.
+    cell: [u32; 2],
 }
 
 impl Terminal {
@@ -117,6 +128,9 @@ impl Terminal {
             events: Vec::new(),
             progress: None,
             pieces: Pieces::default(),
+            coming: None,
+            pictures: Pictures::default(),
+            cell: CELL,
         };
         Self {
             reader: Some(Reader::new()),
@@ -292,6 +306,8 @@ impl State {
         self.set_in_use = 0;
         (self.shape, self.blinks) = (Shape::default(), true);
         self.show_progress(None);
+        self.coming = None;
+        self.pictures.clear();
         self.main.reset();
     }
 }
@@ -333,6 +349,14 @@ impl Receiver for State {
 
     fn command(&mut self, bytes: &[u8]) {
         self.obey_command(bytes);
+    }
+
+    fn device(&mut self, bytes: &[u8]) {
+        self.obey_device(bytes);
+    }
+
+    fn application(&mut self, bytes: &[u8]) {
+        self.obey_application(bytes);
     }
 }
 

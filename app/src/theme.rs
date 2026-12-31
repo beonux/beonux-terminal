@@ -12,8 +12,8 @@ const DARK: [&str; 16] = [
     "#B4B4CE", "#FF9487", "#7EE0AA", "#F7C97E", "#B8BCFF", "#ED9CC0", "#57D2DF", "#F1F0F8",
 ];
 const LIGHT: [&str; 16] = [
-    "#FBF8F3", "#961F17", "#175933", "#724300", "#3E429A", "#8C2754", "#0A565F", "#4A403A",
-    "#4A403A", "#92261E", "#185933", "#704406", "#3E429A", "#872B55", "#0C565F", "#2A2320",
+    "#FBF8F3", "#961F17", "#175933", "#724300", "#393D8F", "#8C2754", "#0A565F", "#4A403A",
+    "#4A403A", "#92261E", "#185933", "#704406", "#393D8F", "#872B55", "#0C565F", "#2A2320",
 ];
 
 /// All that the window draws with.
@@ -62,7 +62,7 @@ pub fn palette(is_dark: bool) -> Palette {
         card: rgba(card),
         quiet: rgba(quiet),
         rim: rgba(rim),
-        marked: rgba(if is_dark { "#4448C1" } else { "#3E429A" }),
+        marked: rgba(if is_dark { "#4448C1" } else { "#393D8F" }),
         marked_text: rgba("#FFFFFF"),
         failed: rgba(numbered[1]),
     }

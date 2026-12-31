@@ -180,6 +180,7 @@ impl State {
             self.alternate = Some(screen);
         } else {
             self.alternate = None;
+            self.prune_pictures();
             if mode == 1049 {
                 self.keep_or_restore_cursor(false);
             }

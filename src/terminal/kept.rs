@@ -3,6 +3,7 @@
 
 use super::Terminal;
 use crate::block::Stage;
+use crate::line::COVERED;
 
 impl Terminal {
     /// The last lines before the prompt, at most so many, with their colours. Links and blocks are
@@ -22,7 +23,7 @@ impl Terminal {
             for run in &line.runs {
                 let next = place + run.bytes as usize;
                 text.push_str(&run.style.order());
-                text.push_str(&line.text[place..next]);
+                text.push_str(&line.text[place..next].replace(COVERED, " "));
                 place = next;
             }
             text.push_str(if line.is_wrapped { "" } else { "\x1b[m\r\n" });

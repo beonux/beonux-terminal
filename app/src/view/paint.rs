@@ -2,7 +2,7 @@
 //! One line of text as GTK draws it.
 
 use beonux_terminal::colours::{Colours, Name};
-use beonux_terminal::line::{Line, Run};
+use beonux_terminal::line::{Line, Run, COVERED};
 use beonux_terminal::shapes::{shape, Shape, SIGN};
 use beonux_terminal::style::{attribute, Colour, Style, Underline};
 use beonux_terminal::width::width;
@@ -130,6 +130,9 @@ impl Painter<'_> {
     fn other(&mut self, text: &str, end: usize, style: &Style, column: usize, colour: &RGBA) {
         let (letter, after) = text.split_at(end);
         let character = letter.chars().next().unwrap_or(' ');
+        if character == COVERED {
+            return;
+        }
         let is_wide = character == SIGN && after.starts_with(' ');
         let cells = if is_wide { 2.0 } else { 1.0 };
         let size = [cells * self.fonts.width, self.fonts.height];

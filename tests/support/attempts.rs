@@ -56,6 +56,15 @@ fn check(terminal: &Terminal) {
         // larger one.
         assert!(wide <= columns.max(2));
     }
+    let lines = screen.numbers();
+    for shown in terminal.pictures(lines.start..=lines.end - 1) {
+        let [left, top, wide, high] = shown.place.part;
+        let [width, height] = shown.picture.size;
+        assert!(wide > 0 && high > 0 && left + wide <= width && top + high <= height);
+        let lengths = shown.place.size.into_iter().chain(shown.place.offset);
+        assert!(shown.place.size[0] > 0.0 && lengths.into_iter().all(f32::is_finite));
+        assert!(lines.contains(&shown.line));
+    }
 }
 
 /// The same bytes give the same picture, wherever a read has cut them in two.

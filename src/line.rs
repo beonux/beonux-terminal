@@ -7,6 +7,8 @@ use crate::width::width;
 use std::ops::Range;
 
 const NOTHING: char = '\0';
+/// Stands in a cell with a picture, until something is written there. Nobody can see it.
+pub const COVERED: char = '\u{10EEEE}';
 /// How many cells are copied at once.
 pub(crate) const GROUP: usize = 64;
 
@@ -70,6 +72,8 @@ pub struct Marks {
     pub block: u32,
     /// Whether the output of a command begins here.
     pub is_output: bool,
+    /// The number by which pictures know the line they begin in, or 0.
+    pub anchor: u32,
 }
 
 /// A row of the screen.
@@ -231,7 +235,8 @@ pub struct Line {
 }
 
 impl Line {
-    /// Its characters, each with the column it begins in. A mark has that of its character.
+    /// Its characters, each with the column it begins in. A mark has that of its character. A
+    /// picture is a blank.
     pub fn characters(&self) -> impl Iterator<Item = (usize, char)> + '_ {
         let (mut last, mut next) = (0, 0);
         self.text.chars().map(move |character| {
@@ -240,7 +245,7 @@ impl Line {
                 last = next;
                 next += columns;
             }
-            (last, character)
+            (last, if character == COVERED { ' ' } else { character })
         })
     }
 

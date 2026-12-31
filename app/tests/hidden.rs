@@ -11,12 +11,14 @@ mod acts;
 mod looks;
 #[path = "support/news.rs"]
 mod news;
+#[path = "support/pictures.rs"]
+mod pictures;
 #[path = "support/shared.rs"]
 mod shared;
 #[path = "support/stage.rs"]
 mod stage;
 
-const TRIES: [(&str, fn()); 31] = [
+const TRIES: [(&str, fn()); 33] = [
     (
         "a prompt that moves is still tapped",
         acts::taps_while_the_window_changes,
@@ -92,6 +94,11 @@ const TRIES: [(&str, fn()); 31] = [
     ("a border moves", shared::moves_the_border_between_shells),
     ("one shell alone", shared::shows_one_shell_alone),
     ("a shell of a tab closes", shared::closes_one_shell_of_a_tab),
+    ("programs show pictures", pictures::shows_what_programs_send),
+    (
+        "text goes over a picture",
+        pictures::goes_where_text_is_written,
+    ),
     ("a window comes back", shared::brings_a_window_back),
 ];
 

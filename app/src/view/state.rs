@@ -20,6 +20,7 @@ use gtk::{gdk, glib};
 use super::ending::Hold;
 use super::glyphs::Fonts;
 use super::paint::Drawn;
+use super::pictures::Wanted;
 use super::Notice;
 use crate::session::Session;
 use crate::start::Start;
@@ -101,6 +102,10 @@ pub struct State {
     pub unfinished: String,
     /// Lines that did not change since the last picture, by their number, with their stamp.
     pub lines: HashMap<u64, (u64, Drawn)>,
+    /// Pictures of programs that are seen, by their number. Nothing for one that is not ready.
+    pub textures: HashMap<u64, Option<gdk::Texture>>,
+    /// Those that another thread should read.
+    pub wanted: Vec<Wanted>,
     pub colours: Option<Colours>,
     pub was_alternate: bool,
     /// Where the lines are in the last picture.
@@ -143,6 +148,8 @@ impl State {
             chosen: None,
             unfinished: String::new(),
             lines: HashMap::new(),
+            textures: HashMap::new(),
+            wanted: Vec::new(),
             colours: None,
             was_alternate: false,
             placed: Vec::new(),
@@ -196,12 +203,15 @@ impl State {
             .fonts
             .as_ref()
             .map_or(8.0, |fonts| f64::from(fonts.width));
-        let columns = ((width - 2.0 * SIDE) / cell).max(1.0);
+        let columns = ((width - 2.0 * SIDE) / cell).max(1.0) as u16;
+        let rows = self.measures().rows(height) as u16;
+        // Programs divide these to know the size of a cell, so the empty sides do not count.
+        let pixels = |count: u16, side: f64| (f64::from(count) * side * scale).round() as u16;
         Size {
-            rows: self.measures().rows(height) as u16,
-            columns: columns as u16,
-            width: (width * scale) as u16,
-            height: (height * scale) as u16,
+            rows,
+            columns,
+            width: pixels(columns, cell),
+            height: pixels(rows, self.measures().line),
         }
     }
 

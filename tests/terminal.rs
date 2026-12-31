@@ -13,7 +13,7 @@ use support::{after, answer, rows};
 #[test]
 fn questions_get_their_answers() {
     for (question, expected) in [
-        ("\x1b[c", "\x1b[?62;22;52c"),
+        ("\x1b[c", "\x1b[?62;4;22;52c"),
         ("\x1b[>c", "\x1b[>1;1;0c"),
         ("\x1b[>q", "\x1bP>|Beonux Terminal 0.0.1\x1b\\"),
         ("\x1b[5n", "\x1b[0n"),

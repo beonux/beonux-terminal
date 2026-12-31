@@ -70,8 +70,8 @@ pub fn as_drawn() {
     stage.shoot("tabs");
 }
 
-/// How light the pixels of one column of the page are, from the top.
-fn column(stage: &Stage, at: usize) -> Vec<u8> {
+/// The pixels of the page, four bytes for each, and how many bytes a row has.
+pub fn pixels(stage: &Stage) -> (Vec<u8>, usize) {
     stage.settle();
     let view = stage.view();
     let (width, height) = (view.width(), view.height());
@@ -83,6 +83,12 @@ fn column(stage: &Stage, at: usize) -> Vec<u8> {
     let line = width as usize * 4;
     let mut bytes = vec![0; line * height as usize];
     texture.download(&mut bytes, line);
+    (bytes, line)
+}
+
+/// How light the pixels of one column of the page are, from the top.
+fn column(stage: &Stage, at: usize) -> Vec<u8> {
+    let (bytes, line) = pixels(stage);
     bytes.chunks(line).map(|row| row[at * 4 + 1]).collect()
 }
 

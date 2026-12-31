@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Cuts lines of one width into lines of another.
 
-use crate::line::{Line, Marks, Run};
+use crate::line::{Line, Marks, Run, COVERED};
 use crate::width::width;
 use std::collections::VecDeque;
 
@@ -113,6 +113,11 @@ impl Wrapping {
             rest = after;
             for character in own.chars() {
                 let columns = width(character);
+                // What does not fit of a picture is cut and not put into the next line.
+                if character == COVERED && piece.columns == self.columns {
+                    start += 1;
+                    continue;
+                }
                 if piece.columns > 0 && piece.columns + columns > self.columns {
                     let end = start + piece.columns;
                     self.find_cursor(open.cursor, start..end);

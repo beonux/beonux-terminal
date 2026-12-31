@@ -3,7 +3,7 @@
 #![allow(dead_code)]
 
 use beonux_terminal::colours::Theme;
-use beonux_terminal::terminal::Terminal;
+use beonux_terminal::terminal::{Shown, Terminal};
 
 /// Colours that are easy to tell apart.
 pub const THEME: Theme = Theme {
@@ -47,4 +47,18 @@ pub fn place(terminal: &Terminal) -> (usize, usize) {
 /// What the terminal answers when a program writes this.
 pub fn answer(text: &str) -> String {
     String::from_utf8(after(5, 20, text).take_answers()).unwrap()
+}
+
+/// Two red pixels next to each other.
+pub const RED: &str = "/wAA/wAA";
+
+/// An order of the Kitty terminal.
+pub fn order(keys: &str, text: &str) -> String {
+    format!("\x1b_G{keys};{text}\x1b\\")
+}
+
+/// All pictures, from the lowest to the highest.
+pub fn all(terminal: &Terminal) -> Vec<Shown<'_>> {
+    let numbers = terminal.screen().numbers();
+    terminal.pictures(numbers.start..=numbers.end - 1)
 }

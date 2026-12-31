@@ -46,8 +46,8 @@ What is left of it is mostly drawing, which its budget holds at 3 percent. The m
 
 - 0.0.2: the Mac app in Swift, on the border that is there.
 - Blocks in a shell that was started by hand inside another one.
-- An AI agent, workflows, several terminals in one tab, and the return of a session. The owner put tabs and blocks first.
-- Shortcuts of one's own, and pictures.
+- An AI agent and workflows. The owner put tabs and blocks first.
+- Shortcuts of one's own.
 
 ## What the owner decides
 

@@ -150,9 +150,10 @@ Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, 
 | Programs | Full-screen programs such as btm, with the mouse and 24-bit colours | Seen in a test machine |
 | Programs | Finished pictures only, for programs that announce them (mode 2026) | Tested without a window |
 | Work | At most 5 % of one processor core with eight busy windows | Measured |
+| Programs | Pictures between the text: the way of Kitty and Sixel, also in tmux | Tested in a real window; tmux seen |
 | Computers | 64-bit ARM, as in a Raspberry Pi | The code compiles; not tried on a real one |
 
-It has no pictures inside the terminal yet.
+Pictures that move are not shown.
 
 ---
 
@@ -161,7 +162,7 @@ It has no pictures inside the terminal yet.
 | Project | Start here for | What you get | What you need |
 | :--- | :---: | :---: | :---: |
 | beonux-terminal | Many busy windows in little memory | Tabs, blocks and terminals side by side | GTK 4 |
-| Kitty | Pictures and many settings | Tabs and terminals side by side | OpenGL |
+| Kitty | Many settings and small programs | Tabs and terminals side by side | OpenGL |
 | Alacritty | A plain window | One terminal | OpenGL |
 
 See [the comparison](docs/COMPARISON.md) for more projects.
@@ -253,7 +254,7 @@ fn title(written: &[u8], theme: Theme) -> String {
 
 ## When not to use beonux-terminal
 
-Do not use it yet when you need pictures in the terminal or shortcuts of your own.
+Do not use it yet when you need shortcuts of your own, or pictures that move.
 
 ---
 

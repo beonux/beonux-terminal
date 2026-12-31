@@ -14,6 +14,7 @@ mod hand;
 mod keeping;
 mod news;
 pub mod paint;
+mod pictures;
 mod state;
 mod typing;
 
@@ -263,6 +264,7 @@ impl View {
             });
             return;
         };
+        self.read_wanted();
         self.imp().is_late.set(false);
         self.with(|state| {
             state.drawn_at = Some(Instant::now());

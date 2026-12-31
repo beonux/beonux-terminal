@@ -5,8 +5,9 @@ use crate::style::Style;
 use std::collections::HashMap;
 use std::hash::Hash;
 
-/// The most marks, such as accents, that one cell keeps. More are dropped.
-pub const MOST_MARKS: usize = 2;
+/// The most marks, such as accents, that one cell keeps. More are dropped. A part of a picture has
+/// three.
+pub const MOST_MARKS: usize = 3;
 /// How many values a table holds before the unused ones are looked for.
 const FIRST_LIMIT: usize = 1024;
 

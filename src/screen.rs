@@ -193,7 +193,8 @@ impl Screen {
     pub(crate) fn unmark(&mut self, block: u32) {
         let marked = self.rows.iter_mut().filter(|row| row.marks.block == block);
         for row in marked {
-            row.marks = Marks::default();
+            row.marks.block = 0;
+            row.marks.is_output = false;
             row.stamp = 0;
         }
     }

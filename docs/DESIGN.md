@@ -106,6 +106,7 @@ GTK ends the whole process when it can open no more files, and every shell would
 | Put text on the clipboard | Read the clipboard |
 | Mark a link | Open one: only a person does, with Ctrl and a click |
 | Show a notice, while nobody looks at its tab | Put a link or a picture into one, or show more than one each second |
+| Show a picture that it sends itself | Make the terminal open a file |
 | Ask for the mouse and for the whole screen | Keep them when the shell asks for the next command |
 
 Pasted text loses the signs that would end the paste early, so it cannot run by itself in a shell that knows this.
@@ -123,6 +124,17 @@ A tab can be divided, beside or below, as often as there is room: a half has at 
 The shell in use has a frame in the accent colour, and the tab has its name. For the budget the others count like another window: they wait longer when the work runs short, and not otherwise. The way from one shell to the next comes from the divisions and not from pixels, so it is known before anything is drawn.
 
 One shell can have the whole tab for a while. The tab then says how many there are. The others go on, and a notice of theirs marks the tab as if another tab were in use.
+
+### Pictures
+
+Programs send pictures in two ways: with the orders of the Kitty terminal, or as Sixel. tmux knows Sixel and hands it on. For the other way it moves characters that stand for parts of a picture, and the terminal draws those parts there.
+
+- A row has a number if a picture begins in it. So the picture goes where its row goes, also into the history, and is gone with it.
+- A Sixel picture lies in its cells, as programs expect: what is written there later takes its place. Other pictures lie before the text or behind it until a program takes them away.
+- Sizes are kept in cells, so a picture grows with the letters.
+- A picture has at most 16 million pixels, a side at most 10,000, and all pictures of a shell 64 MB. A Sixel picture that would paint for longer than a tenth of a second is refused.
+- GTK reads PNG files. One with more than 262,144 pixels is read in another thread, so that the window never waits for it.
+- Only the pictures that can be seen are kept ready for the graphics chip.
 
 ### Windows that come back
 
@@ -167,6 +179,6 @@ The engine and the session build for 64-bit ARM, as in a Raspberry Pi 4 or 5, an
 ## What is missing
 
 - Shortcuts of one's own. A size of letters chosen with a key is not remembered; the file with settings has the usual one.
-- Pictures inside the terminal.
+- Pictures that move, and those of iTerm2 (OSC 1337).
 - The Mac app. The engine and its border to C and Swift (`border/`, with `beonux_terminal.h`) are ready; the app itself is not written, and nothing here has run on a Mac yet.
 - When the terminal itself is started by a script in the background, Ctrl+C does nothing in it. Linux hands this on to every program, and there is no safe way to undo it.

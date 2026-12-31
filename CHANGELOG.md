@@ -16,6 +16,9 @@ All notable changes to this project will be documented in this file.
 - Divide a tab between several shells, beside and below each other, by keys, menu, mouse or touch.
 - Hold the limit of 5 % on a slow processor too: reading what programs write now counts, and windows in the background wait up to 987 milliseconds when the work runs short.
 - Bring the windows, tabs and folders back after a restart or crash. The text comes back too with `keep-text = yes`; without it, nothing that programs wrote is on the disk.
+- Show pictures that programs send, in the way of Kitty or as Sixel, also in tmux. No program can make the terminal open a file for it.
+- Tell programs the size of the letters without the empty sides of the window, so that pictures have the right size.
+- Use the darker accent of Beonux in light, and the lighter quiet text in dark.
 - Hear the bell of a window that is covered.
 - Show the answer to a key at once. In a trial it stood in the window after 1 millisecond, and after 50 before.
 - Start the shell while the window still opens. In a trial a program ran 68 milliseconds after the call, and after 88 before.

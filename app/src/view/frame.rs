@@ -134,13 +134,16 @@ impl State {
         if !scene.terminal.is_alternate() {
             chosen = self.blocks(scene, &mut nodes);
         }
-        self.lines(scene, &mut nodes);
+        let pictures = self.pictures(scene);
+        self.lines(scene, pictures.behind, &mut nodes);
+        nodes.extend(pictures.before);
         self.cursor(scene, &mut nodes);
         self.picture = together(&nodes).map(|node| cut(&node, all));
         chosen
     }
 
-    fn lines(&mut self, scene: &Scene<'_>, nodes: &mut Vec<RenderNode>) {
+    /// Draws the grounds of all lines, then what lies behind the text, then the text.
+    fn lines(&mut self, scene: &Scene<'_>, behind: Vec<RenderNode>, nodes: &mut Vec<RenderNode>) {
         let Some(fonts) = &self.fonts else { return };
         let mut kept = HashMap::with_capacity(self.placed.len());
         let mut texts = Vec::with_capacity(self.placed.len());
@@ -154,6 +157,7 @@ impl State {
             texts.extend(made.text.iter().map(|node| at(node, SIDE as f32, top)));
             kept.insert(placed.number, (stamp, made));
         }
+        nodes.extend(behind);
         nodes.append(&mut texts);
         for placed in self.placed.iter().filter(|_| self.selection.is_some()) {
             nodes.extend(self.marked(scene, placed, fonts));
