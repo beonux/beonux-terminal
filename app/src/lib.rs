@@ -13,6 +13,7 @@ pub mod notices;
 pub mod options;
 pub mod pane;
 pub mod panes;
+pub mod portal;
 pub mod program;
 pub mod question;
 pub mod search;

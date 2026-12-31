@@ -12,6 +12,8 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- The window comes also when the portal of the desktop does not answer. It waited for it without a word.
+- The code of conduct names an address for a private report.
 - Write the time of a command with a comma in French.
 - Keep the search over its own shell, and every button whole, in a window as small as a quarter of a small screen.
 - Sign notices with the name Terminal, and no longer with that of the program.

@@ -17,6 +17,7 @@ use crate::choices;
 use crate::keeper::{Keeper, SOON};
 use crate::notices;
 use crate::options::{self, Options, APP};
+use crate::portal;
 use crate::start::Start;
 use crate::texts::say;
 use crate::theme::{self, Palette};
@@ -311,6 +312,7 @@ impl Program {
 
 fn prepare(command: &mut Command, folder: Option<PathBuf>) {
     shell::introduce(command);
+    portal::give_back(command);
     let folder = folder
         .filter(|folder| folder.is_dir())
         .unwrap_or_else(glib::home_dir);
@@ -377,13 +379,15 @@ pub fn run(words: Vec<OsString>) -> glib::ExitCode {
         print!("{text}");
         return glib::ExitCode::SUCCESS;
     }
+    let name = options.class.as_deref().unwrap_or(APP);
+    portal::pass_by(name, &words);
     raise_limit();
     // The desktop signs our notices with this name.
     glib::set_application_name(&say("Terminal"));
     let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default();
     let program = Program::new(!desktop.to_lowercase().contains("beonux"), files());
     let app = gtk::Application::builder()
-        .application_id(options.class.as_deref().unwrap_or(APP))
+        .application_id(name)
         .flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE)
         .build();
     let own = Rc::clone(&program);
