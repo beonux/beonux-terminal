@@ -171,11 +171,12 @@ pub fn has_failed(block: &Block) -> bool {
     matches!(block.stage, Stage::Ended { exit: Some(exit), .. } if exit != 0 && exit != STOPPED)
 }
 
+/// How long a command ran, as the person writes numbers.
 pub fn lasted(time: Duration) -> String {
     let seconds = time.as_secs();
     match seconds {
-        0..10 => format!("{:.2} s", time.as_secs_f64()),
-        10..60 => format!("{:.1} s", time.as_secs_f64()),
+        0..10 => say(&format!("{:.2} s", time.as_secs_f64())),
+        10..60 => say(&format!("{:.1} s", time.as_secs_f64())),
         60..3600 => format!("{} min {} s", seconds / 60, seconds % 60),
         _ => format!("{} h {} min", seconds / 3600, seconds % 3600 / 60),
     }

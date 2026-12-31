@@ -17,3 +17,18 @@ thread_local! {
 pub fn say(text: &str) -> String {
     CHOSEN.with(|chosen| chosen.get_or_init(|| Language::chosen(FRENCH)).say(text))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_time_has_a_comma_in_french() {
+        let french = Language::new("fr_FR.UTF-8", FRENCH);
+        assert_eq!(french.say("14.0 s"), "14,0\u{a0}s");
+        assert_eq!(french.say("0.06 s"), "0,06\u{a0}s");
+        let ended = format!("Done after {}", french.say("14.0 s"));
+        assert_eq!(french.say(&ended), "Terminé après 14,0\u{a0}s");
+        assert_eq!(Language::new("en", FRENCH).say("14.0 s"), "14.0 s");
+    }
+}

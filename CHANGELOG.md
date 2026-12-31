@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- Write the time of a command with a comma in French.
 - Keep the search over its own shell, and every button whole, in a window as small as a quarter of a small screen.
 - Sign notices with the name Terminal, and no longer with that of the program.
 - Open the keyboard on the screen only for a tap at the prompt, and no longer for one on the empty part above it.

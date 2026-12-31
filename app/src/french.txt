@@ -24,6 +24,7 @@ It stops if you close it. = Si vous fermez, elle s’arrêtera.
 This program cannot start: {} = Ce programme ne peut pas démarrer : {}
 Nothing found = Aucun résultat
 Press a key to close. = Appuyez sur une touche pour fermer.
+{} s = {} s
 Done after {} = Terminé après {}
 Progress = Progression
 Has a notice = A un message
