@@ -18,7 +18,7 @@ use crate::selection::text_of;
 use links::Links;
 
 /// The most answers, in bytes, that wait for a program that does not read them.
-const MOST_ANSWERS: usize = 1 << 16;
+pub const MOST_ANSWERS: usize = 1 << 16;
 /// The most events that wait for the window.
 const MOST_EVENTS: usize = 256;
 

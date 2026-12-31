@@ -5,14 +5,14 @@
 use std::io::{Read, Write};
 use std::path::Path;
 use std::process::{Child, Command};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::{channel, Sender};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread::Thread;
 use std::time::{Duration, Instant};
 
 use beonux_terminal::colours::Theme;
-use beonux_terminal::terminal::Terminal;
+use beonux_terminal::terminal::{Terminal, MOST_ANSWERS};
 use beonux_terminal_session::{Line, Size};
 
 use crate::budget::Watcher;
@@ -29,6 +29,9 @@ const FULL: usize = 4000;
 /// So long a key waits for its answer. A shell needs less than one millisecond.
 const ANSWERING: Duration = Duration::from_millis(3);
 
+/// Bytes for the program, and how many of them count as answers.
+type Sent = (Vec<u8>, usize);
+
 /// What the window and the reader share.
 struct Shared {
     terminal: Mutex<Terminal>,
@@ -44,13 +47,27 @@ struct Shared {
     is_closed: AtomicBool,
     /// How many milliseconds the reader collects small pieces.
     collecting: AtomicU64,
+    /// How many bytes of answers the program has not read yet.
+    unread: AtomicUsize,
+}
+
+impl Shared {
+    /// Sends an answer. A program that asks without end and never reads loses the rest of them,
+    /// or they would fill the memory of the computer.
+    fn send_answer(&self, answer: Vec<u8>, to: &Sender<Sent>) {
+        let length = answer.len();
+        if self.unread.load(Ordering::Relaxed) + length <= MOST_ANSWERS {
+            self.unread.fetch_add(length, Ordering::Relaxed);
+            let _ = to.send((answer, length));
+        }
+    }
 }
 
 /// A program and its terminal.
 pub struct Session {
     shared: Arc<Shared>,
     line: Line,
-    typed: Sender<Vec<u8>>,
+    typed: Sender<Sent>,
     /// The thread that reads, to wake it up while it collects.
     reader: Thread,
     child: Child,
@@ -96,14 +113,16 @@ impl Session {
             is_told: AtomicBool::new(false),
             is_closed: AtomicBool::new(false),
             collecting: AtomicU64::new(millis(Watcher::Reading)),
+            unread: AtomicUsize::new(0),
         });
-        let (typed, to_write) = channel::<Vec<u8>>();
-        let mut writer = line.try_clone()?;
+        let (typed, to_write) = channel::<Sent>();
+        let (mut writer, own) = (line.try_clone()?, Arc::clone(&shared));
         thread("write", move || {
-            while let Ok(bytes) = to_write.recv() {
+            while let Ok((bytes, answers)) = to_write.recv() {
                 if writer.write_all(&bytes).is_err() {
                     break;
                 }
+                own.unread.fetch_sub(answers, Ordering::Relaxed);
             }
         })?;
         let (ours, answers, own) = (line.try_clone()?, typed.clone(), Arc::clone(&shared));
@@ -144,7 +163,7 @@ impl Session {
     /// Writes to the program, without waiting for it.
     pub fn write(&self, bytes: Vec<u8>) {
         // It fails when the program has ended, and then nobody reads.
-        let _ = self.typed.send(bytes);
+        let _ = self.typed.send((bytes, 0));
         self.reader.unpark();
     }
 
@@ -187,7 +206,7 @@ impl Drop for Session {
     }
 }
 
-fn read(mut line: Line, shared: &Shared, answers: &Sender<Vec<u8>>, tell: impl Fn()) {
+fn read(mut line: Line, shared: &Shared, answers: &Sender<Sent>, tell: impl Fn()) {
     let mut bytes = vec![0; 1 << 16];
     let mut asked = Instant::now();
     while let Ok(length @ 1..) = line.read(&mut bytes) {
@@ -211,7 +230,7 @@ fn read(mut line: Line, shared: &Shared, answers: &Sender<Vec<u8>>, tell: impl F
         // A program that asks something waits for more answers, so it is not held up.
         let is_asking = !answer.is_empty();
         if is_asking {
-            let _ = answers.send(answer);
+            shared.send_answer(answer, answers);
         }
         if !shared.is_told.swap(true, Ordering::AcqRel) {
             tell();

@@ -15,6 +15,7 @@ All notable changes to this project will be documented in this file.
 - Show the answer to a key at once. In a trial it stood in the window after 1 millisecond, and after 50 before.
 - Read large outputs faster: colours at twice the speed, plain text and other languages at half as much again.
 - The packages carry the licence texts of all crates inside the program, as most of them ask.
+- A program that asks without end and never reads the answers no longer fills the memory. It loses the answers that it leaves unread.
 - A release names its parts in a second language too: CycloneDX 1.6 beside SPDX, made from the same list.
 - The text of a release has the layout of the organisation: highlights, changes, checksums.
 - Every command on the pages is held against the help of the programs, so none of them can get old unseen.
