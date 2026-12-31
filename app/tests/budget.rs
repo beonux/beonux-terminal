@@ -90,3 +90,11 @@ fn who_types_in_a_window_is_there_whatever_the_desktop_says() {
     assert_eq!(Watcher::of(ago(377), true), Watcher::Elsewhere);
     assert_eq!(Watcher::of(None, true), Watcher::Elsewhere);
 }
+
+#[test]
+fn a_reader_collects_for_less_than_the_time_between_two_pictures() {
+    for watcher in [Watcher::Acting, Watcher::Reading, Watcher::Elsewhere] {
+        assert!(watcher.collecting() < watcher.patience(), "{watcher:?}");
+    }
+    assert!(Watcher::Acting.collecting() < Watcher::Elsewhere.collecting());
+}

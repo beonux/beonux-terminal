@@ -202,6 +202,10 @@ impl View {
             .unwrap_or_default();
         let ago = acted.map(|acted| now.saturating_duration_since(acted));
         let watcher = Watcher::of(ago, self.is_elsewhere());
+        self.with(|state| {
+            let session = state.session.as_ref();
+            session.inspect(|session| session.collect_for(watcher));
+        });
         BUDGET.with(|budget| budget.get().wait(now, drawn, watcher))
     }
 

@@ -5,7 +5,7 @@
 use std::io::{Read, Write};
 use std::path::Path;
 use std::process::{Child, Command};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{channel, Sender};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
@@ -14,14 +14,13 @@ use beonux_terminal::colours::Theme;
 use beonux_terminal::terminal::Terminal;
 use beonux_terminal_session::{Line, Size};
 
+use crate::budget::Watcher;
+
 /// Enough for the few calls of a thread, and little of the memory.
 const STACK: usize = 128 * 1024;
 
 /// A program that lets the reader wait for so long is not in a hurry.
 const PAUSE: Duration = Duration::from_millis(1);
-/// How long the reader collects small pieces while the window has not drawn the last one. It is
-/// shorter than the time between two pictures, so nobody sees it.
-const COLLECTING: Duration = Duration::from_millis(13);
 
 /// What the window and the reader share.
 struct Shared {
@@ -32,6 +31,8 @@ struct Shared {
     is_told: AtomicBool,
     /// Nobody looks any more, so what a program still writes is lost.
     is_closed: AtomicBool,
+    /// How many milliseconds the reader collects small pieces.
+    collecting: AtomicU64,
 }
 
 /// A program and its terminal.
@@ -58,6 +59,10 @@ fn thread(name: &str, work: impl FnOnce() + Send + 'static) -> std::io::Result<(
     Ok(())
 }
 
+fn millis(watcher: Watcher) -> u64 {
+    watcher.collecting().as_millis() as u64
+}
+
 impl Session {
     /// Starts a program. `starter` is the path of `beonux-terminal-start`. `tell` is called in another thread after a change, once until the next
     /// [`Self::look`].
@@ -75,6 +80,7 @@ impl Session {
             is_wanted: AtomicBool::new(false),
             is_told: AtomicBool::new(false),
             is_closed: AtomicBool::new(false),
+            collecting: AtomicU64::new(millis(Watcher::Reading)),
         });
         let (typed, to_write) = channel::<Vec<u8>>();
         let mut writer = line.try_clone()?;
@@ -111,6 +117,12 @@ impl Session {
     pub fn look(&self) -> MutexGuard<'_, Terminal> {
         self.shared.is_told.store(false, Ordering::Release);
         self.terminal()
+    }
+
+    /// Lets the reader collect as long as this person can wait.
+    pub fn collect_for(&self, watcher: Watcher) {
+        let collecting = millis(watcher);
+        self.shared.collecting.store(collecting, Ordering::Relaxed);
     }
 
     /// Writes to the program, without waiting for it.
@@ -167,7 +179,8 @@ fn read(mut line: Line, shared: &Shared, answers: &Sender<Vec<u8>>, tell: impl F
         if !shared.is_told.swap(true, Ordering::AcqRel) {
             tell();
         } else if has_paused && !is_asking {
-            std::thread::sleep(COLLECTING);
+            let collecting = shared.collecting.load(Ordering::Relaxed);
+            std::thread::sleep(Duration::from_millis(collecting));
         }
         asked = Instant::now();
     }

@@ -51,6 +51,16 @@ impl Watcher {
             Self::Elsewhere => 610,
         })
     }
+
+    /// How long the reader collects small pieces while the window has not drawn the last one. It
+    /// is shorter than the time between two pictures, so nobody sees it.
+    #[must_use]
+    pub const fn collecting(self) -> Duration {
+        Duration::from_millis(match self {
+            Self::Acting | Self::Reading => 13,
+            Self::Elsewhere => 55,
+        })
+    }
 }
 
 /// What the thread that draws has used, and when it may draw again.

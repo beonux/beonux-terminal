@@ -80,7 +80,7 @@ The kernel says how much of the processor the drawing thread has used. After eac
 
 A tab behind another one is not drawn at all. All these numbers are from the Fibonacci series, so each step is close to a power of the golden ratio.
 
-A reader wakes up for each piece that a program writes. When the program pauses between them and the window has not drawn the last one yet, the reader collects for 13 milliseconds. A program that writes without a pause is read at full speed.
+A reader wakes up for each piece that a program writes. When the program pauses between them and the window has not drawn the last one yet, the reader collects for 13 milliseconds, or for 55 while another window is in use. A program that writes without a pause is read at full speed.
 
 ### Starting a program
 
