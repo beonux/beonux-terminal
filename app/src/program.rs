@@ -3,7 +3,7 @@
 
 use std::cell::{Cell, RefCell};
 use std::ffi::OsString;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::Command;
 use std::rc::{Rc, Weak};
 
@@ -212,16 +212,12 @@ fn prepare(command: &mut Command, folder: Option<PathBuf>) {
     command.current_dir(folder);
 }
 
-/// The files for the shells: those beside the source after a build, those of a package, or else our
-/// own copy in the data folder of the person, as after `cargo install`.
+/// The files for the shells: those of a package if this program is a part of it, or else our own
+/// copy in the data folder of the person, as after a build or `cargo install`.
 fn files() -> PathBuf {
-    let own = Path::new(env!("CARGO_MANIFEST_DIR")).join("../session/shell");
-    let is_built_here = std::env::current_exe().is_ok_and(|here| !here.starts_with("/usr"));
-    if is_built_here && own.is_dir() {
-        return own;
-    }
     let installed = PathBuf::from(INSTALLED);
-    if installed.is_dir() {
+    let is_installed = std::env::current_exe().is_ok_and(|here| here.starts_with("/usr"));
+    if is_installed && installed.is_dir() {
         return installed;
     }
     let kept = glib::user_data_dir().join("beonux-terminal/shell");

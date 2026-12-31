@@ -52,6 +52,10 @@ program)
     export RUSTFLAGS="--remap-path-prefix=$PWD=/usr/src/$name --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/usr/src/cargo"
     make --no-print-directory build
     make --no-print-directory install DESTDIR="$stage/$name-$version-$system"
+    if grep -rlaF -e "$PWD" -e "$HOME/" "$stage"; then
+        echo "release.sh: these files name a folder of this computer" >&2
+        exit 1
+    fi
     pack "$name-$version-$system.tar.gz" "$stage" "$name-$version-$system"
     ;;
 sums)
