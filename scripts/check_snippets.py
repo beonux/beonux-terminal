@@ -45,25 +45,24 @@ def known(arguments: list[str]) -> dict[str, set[str]]:
     return words
 
 
-def fault(line: str, programs: dict[str, set[str]], targets: set[str]) -> str:
+def asked(rest: list[str]) -> list[str]:
+    """The commands and options among the words after a program."""
+    # What follows -e is the command of another program. A path or a number is up to the person.
+    own = rest[: rest.index("-e") + 1] if "-e" in rest else rest
+    return [word for word in (word.partition("=")[0] for word in own) if WORD.fullmatch(word)]
+
+
+def fault(line: str, programs: dict[str, set[str]]) -> str:
     """What is wrong with one command, or nothing."""
     try:
         words = shlex.split(line, comments=True)
     except ValueError:
         return "is not a whole command"
-    if words[:1] == ["sudo"]:
-        words = words[1:]
-    name, *rest = words or [""]
+    name, *rest = words[words[:1] == ["sudo"] :] or [""]
     name = name.rpartition("/")[2]
     if name == "make":
-        lost = [word for word in rest if "=" not in word and word not in targets]
-    elif name in programs:
-        # What follows -e is the command of another program. A path or a number is up to the person.
-        rest = rest[: rest.index("-e") + 1] if "-e" in rest else rest
-        lost = [word.partition("=")[0] for word in rest if WORD.fullmatch(word.partition("=")[0])]
-        lost = [word for word in lost if word not in programs[name]]
-    else:
-        return ""
+        rest = [word for word in rest if "=" not in word]
+    lost = [word for word in asked(rest) if word not in programs.get(name, {word})]
     return f"{name} does not know {', '.join(lost)}" if lost else ""
 
 
@@ -73,12 +72,13 @@ def main() -> int:
         print(__doc__, file=sys.stderr)
         return 2
     programs = known(sys.argv[1:])
-    targets = set(re.findall(r"^([a-z][a-z-]*):", (ROOT / "Makefile").read_text(encoding="utf-8"), re.M))
+    makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+    programs["make"] = set(re.findall(r"^([a-z][a-z-]*):", makefile, re.M))
     seen, faults = 0, []
     for page in PAGES:
         for number, line in commands((ROOT / page).read_text(encoding="utf-8")):
             seen += 1
-            said = fault(line, programs, targets)
+            said = fault(line, programs)
             faults += [f"{page}:{number}: {said}"] if said else []
     print("\n".join(faults) or f"commands on the pages: {seen} looked at, all known")
     return 1 if faults else 0
