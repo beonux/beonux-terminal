@@ -19,6 +19,9 @@ wanted = {
     "share/licenses/beonux-terminal/Apache-2.0.txt",
     "share/licenses/beonux-terminal/MIT.txt",
     "share/man/man1/beonux-terminal.1",
+    "share/bash-completion/completions/beonux-terminal",
+    "share/fish/vendor_completions.d/beonux-terminal.fish",
+    "share/zsh/site-functions/_beonux-terminal",
 }
 wanted = {f"{prefix}/{name}" for name in wanted}
 found = {str(path.relative_to(stage)) for path in stage.rglob("*") if path.is_file()}

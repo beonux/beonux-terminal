@@ -2,7 +2,7 @@
 
 # Packaging beonux-terminal
 
-For people who make a package for a distribution. Nothing is released yet; the addresses below are those that a release will have. [`pkg/`](../pkg/) has a recipe for Arch and one for Debian and Ubuntu.
+For people who make a package for a distribution. Nothing is released yet; the addresses below are those that a release will have. [`pkg/`](../pkg/) has a recipe for Arch, one for Debian and Ubuntu, and one for Fedora. Each trial of a release builds all of them in clean containers, installs the package, asks the program for its version and takes it away again.
 
 ## What you take
 
@@ -66,6 +66,7 @@ Please keep `Cargo.lock`. The build uses `--locked`, and only these versions are
 | `/usr/share/beonux-terminal/shell/` | What bash and zsh read to mark their commands. Without these files the window writes its own copy for each person |
 | `/usr/share/applications/org.beonux.Terminal.desktop` | The entry in the menu |
 | `/usr/share/man/man1/beonux-terminal.1` | The manual page |
+| `/usr/share/bash-completion/completions/`, `/usr/share/fish/vendor_completions.d/`, `/usr/share/zsh/site-functions/` | What each shell offers on Tab. `make install` lets the program write them |
 | `/usr/share/licenses/beonux-terminal/` | The licences |
 
 `make verify-install` compares an installation with this list, and looks that `make uninstall` leaves nothing behind.
@@ -78,6 +79,6 @@ The menu entry names the icon `org.beonux.Terminal`. It is not in this repositor
 
 ## Tests
 
-- `cargo test --frozen` tests the engine, with nothing but Rust.
-- `cargo test --frozen -p beonux-terminal-session` starts real shells, and needs bash, fish, zsh and less.
+- `cargo test --frozen -p beonux-terminal` tests the engine, with nothing but Rust.
+- `make test-package` tests the engine and the session. It starts real shells, and needs bash, fish, zsh and less.
 - `make window` needs mutter and is meant for our CI.

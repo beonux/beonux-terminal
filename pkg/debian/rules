@@ -17,7 +17,7 @@ clean:
 build build-arch:
 	$(MAKE) build
 ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
-	cargo test --frozen
+	$(MAKE) test-package
 endif
 
 build-indep binary-indep:

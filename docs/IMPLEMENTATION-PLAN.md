@@ -15,13 +15,14 @@ As of 31 December 2026, for version 0.0.1. Nothing is released yet.
 | 5 | Four rules, proved on models | [proofs](../proofs) |
 | 6 | The border for C and Swift | [border](../border) |
 | 7 | The default terminal in the image of Beonux | the image test of beonux-core |
-| 8 | `make install`, `make uninstall`, a manual page, recipes for Arch, Debian and Ubuntu | `make verify-install`, [PACKAGING.md](PACKAGING.md) |
-| 9 | A trial of a release: source, crates, programs for two processors, a list of parts, checksums | [release.yml](../.github/workflows/release.yml) |
+| 8 | `make install`, `make uninstall`, a manual page, completions, recipes for Arch, Debian, Fedora and Ubuntu | `make verify-install`, [PACKAGING.md](PACKAGING.md) |
+| 9 | A trial of a release: source, crates, programs for two processors, a list of parts, checksums, and each package tried in a clean system | [release.yml](../.github/workflows/release.yml) |
 
 ## Left
 
 | What | Why it is open |
 | :--- | :--- |
+| Homebrew, Nix and Flathub | They need a release that can be downloaded. The Mac app is for 0.0.2 |
 | A real Raspberry Pi | Tests ran on 64-bit ARM in the CI only, never on the board itself |
 | A real screen, by a person | The tests use a hidden screen and a virtual computer |
 | The window as a crate | Its tests read files outside of its own package |
@@ -34,6 +35,8 @@ The limit is 5 percent of one core. In the case "eight builds" of `scripts/measu
 | :--- | :--- |
 | `168342a`, in the image of 04:15 | 4.2 to 6.2: around the limit, and sometimes above. `a2ed268` before it was the same |
 | `4ea7275`, where the readers of unused windows wake up less | 3.1 to 4.5, in six runs |
+
+In the image `dev.259` it was 4.6 percent with eight windows, 2.9 with one, and 3.5 in the overview, on a virtual computer.
 
 With eight AI agents the same version took 3.2 to 5.0 in four runs, so there the limit holds with no room to spare. One window took 1.7 to 3.2.
 

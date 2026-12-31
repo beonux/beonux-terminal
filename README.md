@@ -275,6 +275,7 @@ No crate that runs in the terminal has `unsafe` code. One small crate beside it 
 - [The design](docs/DESIGN.md)
 - [Benchmarks](docs/BENCHMARKS.md)
 - [Packaging, for distributions](docs/PACKAGING.md)
+- [Dependencies, each with its reason](docs/DEPENDENCIES.md)
 - [The guide for developers](DEVELOPMENT.md)
 - [Decisions](docs/adr), and [the plan](docs/IMPLEMENTATION-PLAN.md)
 - [How to contribute](CONTRIBUTING.md)

@@ -15,7 +15,7 @@
 # make lean      what is proved about the rules, checked by Lean
 # make licences  every file names its licence (reuse)
 
-.PHONY: check test border app build install uninstall verify-install verify-prefix window fmt lint doc deny complexity dependencies names tables pages coverage bench work fuzz lean licences clean
+.PHONY: check test border app build test-package inventory install uninstall verify-install verify-prefix window fmt lint doc deny complexity dependencies names tables pages coverage bench work fuzz lean licences clean
 
 # The engine and the shells build without GTK. `make window` is for the window.
 CORE := -p beonux-terminal -p beonux-terminal-border -p beonux-terminal-session
@@ -37,6 +37,10 @@ app:
 # Recipes for packages call it like this in every repository.
 build: app
 
+# What a recipe for a package can test: the engine and the shells, without a screen or a network.
+test-package:
+	@cargo test --release --locked $(CORE)
+
 PREFIX ?= /usr
 
 # The window finds lib and share beside its own folder bin, whatever the prefix is.
@@ -50,6 +54,13 @@ install:
 	@install -Dm0644 app/data/org.beonux.Terminal.desktop "$(DESTDIR)$(PREFIX)/share/applications/org.beonux.Terminal.desktop"
 	@install -Dm0644 man/beonux-terminal.1 "$(DESTDIR)$(PREFIX)/share/man/man1/beonux-terminal.1"
 	@install -Dm0644 -t "$(DESTDIR)$(PREFIX)/share/licenses/beonux-terminal" LICENSES/MIT.txt LICENSES/Apache-2.0.txt
+	@mkdir -p "$(DESTDIR)$(PREFIX)/share/bash-completion/completions" "$(DESTDIR)$(PREFIX)/share/fish/vendor_completions.d" "$(DESTDIR)$(PREFIX)/share/zsh/site-functions"
+	@target/release/beonux-terminal --completions bash > "$(DESTDIR)$(PREFIX)/share/bash-completion/completions/beonux-terminal"
+	@target/release/beonux-terminal --completions fish > "$(DESTDIR)$(PREFIX)/share/fish/vendor_completions.d/beonux-terminal.fish"
+	@target/release/beonux-terminal --completions zsh > "$(DESTDIR)$(PREFIX)/share/zsh/site-functions/_beonux-terminal"
+	@chmod 0644 "$(DESTDIR)$(PREFIX)/share/bash-completion/completions/beonux-terminal" \
+		"$(DESTDIR)$(PREFIX)/share/fish/vendor_completions.d/beonux-terminal.fish" \
+		"$(DESTDIR)$(PREFIX)/share/zsh/site-functions/_beonux-terminal"
 
 # Takes away what `make install` has put there, and no file of anybody else.
 uninstall:
@@ -59,6 +70,9 @@ uninstall:
 		"$(DESTDIR)$(PREFIX)/share/beonux-terminal/shell/zsh/.zshenv" \
 		"$(DESTDIR)$(PREFIX)/share/applications/org.beonux.Terminal.desktop" \
 		"$(DESTDIR)$(PREFIX)/share/man/man1/beonux-terminal.1" \
+		"$(DESTDIR)$(PREFIX)/share/bash-completion/completions/beonux-terminal" \
+		"$(DESTDIR)$(PREFIX)/share/fish/vendor_completions.d/beonux-terminal.fish" \
+		"$(DESTDIR)$(PREFIX)/share/zsh/site-functions/_beonux-terminal" \
 		"$(DESTDIR)$(PREFIX)/share/licenses/beonux-terminal/MIT.txt" \
 		"$(DESTDIR)$(PREFIX)/share/licenses/beonux-terminal/Apache-2.0.txt"
 	@for folder in lib/beonux-terminal share/beonux-terminal/shell/zsh share/beonux-terminal/shell share/beonux-terminal share/licenses/beonux-terminal; do \
@@ -73,6 +87,9 @@ verify-prefix:
 	@$(MAKE) --no-print-directory install DESTDIR="$(CURDIR)/target/stage"
 	@python3 -I scripts/check_install.py target/stage $(PREFIX)
 	@python3 -I scripts/check_manual.py man/beonux-terminal.1 target/stage$(PREFIX)/bin/beonux-terminal
+	@bash -n target/stage$(PREFIX)/share/bash-completion/completions/beonux-terminal
+	@fish --no-execute target/stage$(PREFIX)/share/fish/vendor_completions.d/beonux-terminal.fish
+	@zsh -n target/stage$(PREFIX)/share/zsh/site-functions/_beonux-terminal
 	@$(MAKE) --no-print-directory uninstall DESTDIR="$(CURDIR)/target/stage"
 	@test -z "$$(find target/stage -type f)" || { echo "uninstall leaves files behind" >&2; exit 1; }
 
@@ -82,7 +99,7 @@ window:
 	@cargo build --locked -p beonux-terminal-session
 	@scripts/hidden_screen.sh cargo test --locked -p beonux-terminal-app
 
-check: fmt lint doc deny complexity dependencies names tables pages
+check: fmt lint doc deny complexity dependencies inventory names tables pages
 
 fmt:
 	@cargo fmt --all -- --check
@@ -104,6 +121,10 @@ complexity:
 
 dependencies:
 	@python3 -I scripts/dependency_check.py
+
+# Every direct dependency has its reason in docs/DEPENDENCIES.md.
+inventory:
+	@python3 -I scripts/check_inventory.py
 
 names:
 	@python3 -I scripts/check_names.py

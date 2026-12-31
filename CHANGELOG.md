@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [0.0.1] - Unreleased
 
+- Offer every option on Tab in bash, fish and zsh. `--completions` prints the texts, made from the one of `--help`. `-V` and `-h` work.
+- Add a recipe for Fedora, and try every package in a clean Arch, Debian, Fedora and Ubuntu. Each direct dependency has its reason, and a check keeps it so.
 - Add the engine: it reads what programs write, and keeps the screen, 10,000 lines of history and the commands. It uses no other crate and no unsafe code.
 - Add a border for programs in C and Swift, such as the coming Mac app: `border/include/beonux_terminal.h`.
 - Add the session: it starts a program in a terminal of its own, and teaches bash and zsh to mark their commands. fish and Nushell do so by themselves.

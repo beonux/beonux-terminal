@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! The words of the command line.
 
+use crate::completions::completions;
 use std::ffi::OsString;
 use std::path::PathBuf;
 
@@ -15,8 +16,9 @@ Usage: beonux-terminal [OPTIONS] [-e PROGRAM [WORDS...]]
   --hold                   keep the window after the program has ended, until a key is pressed
   --directory FOLDER       start in this folder
   --class NAME             the name of the window for the desktop
-  --version                say the version
-  --help                   say this
+  --completions SHELL      print what bash, fish or zsh offers on Tab
+  -V, --version            say the version
+  -h, --help               say this
 ";
 
 /// What a window is asked to do.
@@ -64,25 +66,65 @@ fn read_word(
         Some((name, value)) => (name, Some(value.into())),
         None => (word, None),
     };
+    if let Some(text) = answer(name) {
+        options.says = Some(text);
+        return Ok(());
+    }
     match name {
-        "--version" => {
-            options.says = Some(format!("beonux-terminal {}\n", env!("CARGO_PKG_VERSION")));
-        }
         "--hold" => options.is_held = true,
-        "--help" | "-h" => options.says = Some(HELP.to_owned()),
-        "--directory" | "--working-directory" | "--class" | "--app-id" => {
+        "--directory" | "--working-directory" | "--class" | "--app-id" | "--completions" => {
             let value = value.or_else(|| words.next()).ok_or(name)?;
-            take_value(options, name, value);
+            take_value(options, name, value)?;
         }
         _ => return Err(word.to_owned()),
     }
     Ok(())
 }
 
-fn take_value(options: &mut Options, name: &str, value: OsString) {
+/// The text that an option asks for in the place of a window.
+fn answer(name: &str) -> Option<String> {
+    match name {
+        "--help" | "-h" => Some(HELP.to_owned()),
+        "--version" | "-V" => Some(format!("beonux-terminal {}\n", env!("CARGO_PKG_VERSION"))),
+        _ => None,
+    }
+}
+
+fn take_value(options: &mut Options, name: &str, value: OsString) -> Result<(), String> {
     if name.ends_with("directory") {
         options.folder = Some(value.into());
+        return Ok(());
+    }
+    let value = value.to_string_lossy().into_owned();
+    if name == "--completions" {
+        options.says = Some(completions(&value).ok_or(value)?);
     } else {
-        options.class = Some(value.to_string_lossy().into_owned());
+        options.class = Some(value);
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn said(words: &[&str]) -> Result<Options, String> {
+        read(words.iter().map(OsString::from))
+    }
+
+    #[test]
+    fn the_short_and_the_long_option_say_the_same() {
+        for (short, long) in [("-h", "--help"), ("-V", "--version")] {
+            assert!(said(&[short]).unwrap().says.is_some());
+            assert_eq!(said(&[short]), said(&[long]));
+        }
+    }
+
+    #[test]
+    fn completions_are_printed_for_a_known_shell_only() {
+        let fish = said(&["--completions", "fish"]).unwrap().says.unwrap();
+        assert!(fish.starts_with("complete -c beonux-terminal"));
+        assert_eq!(said(&["--completions=cmd"]), Err("cmd".to_owned()));
+        assert_eq!(said(&["--completions"]), Err("--completions".to_owned()));
     }
 }

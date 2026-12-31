@@ -5,6 +5,7 @@
 
 pub mod budget;
 pub mod choices;
+pub mod completions;
 pub mod input;
 pub mod options;
 pub mod program;

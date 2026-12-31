@@ -51,7 +51,7 @@ program)
     # What the program says of its source does not name the folders of the computer that builds.
     export RUSTFLAGS="--remap-path-prefix=$PWD=/usr/src/$name --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/usr/src/cargo"
     make --no-print-directory build
-    make --no-print-directory install DESTDIR="$stage/$name-$version-$system"
+    make --no-print-directory install PREFIX=/usr DESTDIR="$stage/$name-$version-$system"
     if grep -rlaF -e "$PWD" -e "$HOME/" "$stage"; then
         echo "release.sh: these files name a folder of this computer" >&2
         exit 1

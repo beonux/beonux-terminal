@@ -19,7 +19,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-OPTION = re.compile(r"(?<![\w-])--?[a-z][\w-]*")
+OPTION = re.compile(r"(?<![\w-])--?[A-Za-z][\w-]*")
 
 
 def help_of(program: str, ask: str) -> str:
