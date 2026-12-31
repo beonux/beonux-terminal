@@ -123,7 +123,8 @@ pub fn shows_large_letters_whole() {
 pub fn keeps_tabs_whole_in_a_narrow_window() {
     let stage = Stage::new("narrow", "$ ");
     let tab = stage.window.tab().unwrap();
-    assert_eq!(tab.head.width(), 144);
+    // The shell can be ready before the window has given its tabs a place.
+    stage.wait("the usual tab", |_| tab.head.width() == 144);
     // A busy desktop may forget the first wish.
     stage.wait("a narrow window", |stage| {
         stage.window.window.set_default_size(377, 377);
