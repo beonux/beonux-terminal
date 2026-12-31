@@ -35,7 +35,9 @@ On Beonux, Super does the same as Ctrl and Shift together for T, N, W, F, C, V, 
 
 ## Several shells in one tab
 
-Choose **Shell beside** or **Shell below** in the menu, or press the keys above. The new shell starts in the same folder. The one with the frame gets what you type; a click goes to another. Pull the line between two to give one of them more room. If there is no room for another one, you hear the bell.
+Choose **Shell beside** or **Shell below** in the menu, or press the keys above. The new shell starts in the same folder. The one with the frame gets what you type; a click goes to another.
+
+Pull the line between two to give one of them more room. If there is no room for another one, you hear the bell.
 
 Ctrl Shift W closes the shell in use, and the tab with the last one. The cross in the tab closes all of its shells.
 
