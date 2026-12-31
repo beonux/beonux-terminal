@@ -5,6 +5,7 @@
 # make border    a program in C uses the engine, as the Mac app will
 # make app       build the program as a package needs it
 # make install   put it, the files for the shells, the menu entry and the licences under DESTDIR
+# make uninstall take them away again
 # make window    the window: lints, and its tests on a screen that nobody sees. Needs GTK 4.14 and
 #                mutter
 # make coverage  every line, function and region of the engine is reached by a test
@@ -14,7 +15,7 @@
 # make lean      what is proved about the rules, checked by Lean
 # make licences  every file names its licence (reuse)
 
-.PHONY: check test border app install verify-install window fmt lint doc deny complexity dependencies names tables pages coverage bench work fuzz lean licences clean
+.PHONY: check test border app build install uninstall verify-install window fmt lint doc deny complexity dependencies names tables pages coverage bench work fuzz lean licences clean
 
 # The engine and the shells build without GTK. `make window` is for the window.
 CORE := -p beonux-terminal -p beonux-terminal-border -p beonux-terminal-session
@@ -33,6 +34,9 @@ border:
 app:
 	@cargo build --release --locked -p beonux-terminal-app -p beonux-terminal-session
 
+# Recipes for packages call it like this in every repository.
+build: app
+
 # The window looks for its files in /usr/lib and /usr/share, so there is no other prefix.
 # After `make app` it builds nothing, so root needs no Rust.
 install:
@@ -42,11 +46,29 @@ install:
 	@install -Dm0644 session/shell/bashrc "$(DESTDIR)/usr/share/beonux-terminal/shell/bashrc"
 	@install -Dm0644 session/shell/zsh/.zshenv "$(DESTDIR)/usr/share/beonux-terminal/shell/zsh/.zshenv"
 	@install -Dm0644 app/data/org.beonux.Terminal.desktop "$(DESTDIR)/usr/share/applications/org.beonux.Terminal.desktop"
+	@install -Dm0644 man/beonux-terminal.1 "$(DESTDIR)/usr/share/man/man1/beonux-terminal.1"
 	@install -Dm0644 -t "$(DESTDIR)/usr/share/licenses/beonux-terminal" LICENSES/MIT.txt LICENSES/Apache-2.0.txt
+
+# Takes away what `make install` has put there, and no file of anybody else.
+uninstall:
+	@rm -f "$(DESTDIR)/usr/bin/beonux-terminal" \
+		"$(DESTDIR)/usr/lib/beonux-terminal/beonux-terminal-start" \
+		"$(DESTDIR)/usr/share/beonux-terminal/shell/bashrc" \
+		"$(DESTDIR)/usr/share/beonux-terminal/shell/zsh/.zshenv" \
+		"$(DESTDIR)/usr/share/applications/org.beonux.Terminal.desktop" \
+		"$(DESTDIR)/usr/share/man/man1/beonux-terminal.1" \
+		"$(DESTDIR)/usr/share/licenses/beonux-terminal/MIT.txt" \
+		"$(DESTDIR)/usr/share/licenses/beonux-terminal/Apache-2.0.txt"
+	@for folder in lib/beonux-terminal share/beonux-terminal/shell/zsh share/beonux-terminal/shell share/beonux-terminal share/licenses/beonux-terminal; do \
+		[ ! -d "$(DESTDIR)/usr/$$folder" ] || rmdir --ignore-fail-on-non-empty "$(DESTDIR)/usr/$$folder"; \
+	done
 
 verify-install: app
 	@$(MAKE) --no-print-directory install DESTDIR="$(CURDIR)/target/stage"
 	@python3 -I scripts/check_install.py target/stage
+	@python3 -I scripts/check_manual.py man/beonux-terminal.1 target/stage/usr/bin/beonux-terminal
+	@$(MAKE) --no-print-directory uninstall DESTDIR="$(CURDIR)/target/stage"
+	@test -z "$$(find target/stage -type f)" || { echo "uninstall leaves files behind" >&2; exit 1; }
 
 window:
 	@cargo clippy -p beonux-terminal-app --all-targets --locked -- -D warnings
@@ -88,6 +110,8 @@ pages:
 	@python3 scripts/check-readme.py
 	@python3 scripts/check-name.py
 	@python3 scripts/check-diagrams.py
+	@python3 -I scripts/check_links.py
+	@python3 -I scripts/check_versions.py
 
 coverage:
 	@cargo llvm-cov --locked $(CORE) --fail-under-lines 100 --fail-under-functions 100 --fail-under-regions 100

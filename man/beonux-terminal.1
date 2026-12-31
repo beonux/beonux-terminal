@@ -1,0 +1,68 @@
+.\" SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors
+.\" SPDX-License-Identifier: MIT OR Apache-2.0
+.TH BEONUX-TERMINAL 1 2026-12-31 "beonux-terminal 0.0.1" "User Commands"
+.SH NAME
+beonux-terminal \- a terminal in which each command is a block
+.SH SYNOPSIS
+.B beonux-terminal
+.RI [ OPTIONS ]
+.RB [ \-e
+.I PROGRAM
+.RI [ WORDS ...]]
+.SH DESCRIPTION
+Beonux Terminal opens a window with your shell.
+In bash, zsh, fish and Nushell each command is one block with its output, its result and its time.
+A block can be copied or run again.
+.PP
+When it is already running, the running one opens the new window.
+.SH OPTIONS
+.TP
+.BI \-e " PROGRAM " \fR[\fIWORDS\fR...]
+Run this program in the place of the shell.
+.TP
+.B \-\-hold
+Keep the window after the program has ended, until a key is pressed.
+.TP
+.BI \-\-directory " FOLDER"
+Start in this folder.
+.TP
+.BI \-\-class " NAME"
+The name of the window for the desktop.
+.TP
+.B \-\-version
+Say the version.
+.TP
+.B \-\-help
+Say what the options are.
+.SH FILES
+.TP
+.I ~/.config/beonux-terminal/settings
+The size and the font of the letters, the lines of the history, and the theme.
+The program reads this file and never writes it.
+A change counts at once.
+.TP
+.I ~/.local/share/beonux-terminal/shell
+The files for bash and zsh, where no package has put them.
+.TP
+.I /usr/share/beonux-terminal/shell
+The same files from a package.
+.TP
+.I /usr/lib/beonux-terminal/beonux-terminal-start
+The program that starts your shell in its own terminal.
+.SH ENVIRONMENT
+.TP
+.B SHELL
+The shell to start.
+.TP
+.BR LC_ALL ", " LC_MESSAGES ", " LANG
+The first one that is set chooses English or French.
+.SH EXIT STATUS
+0 when the last window was closed, 2 when an option makes no sense.
+.SH EXAMPLES
+.TP
+.B beonux-terminal \-e tmux new\-session
+A window with tmux.
+.SH REPORTING BUGS
+https://github.com/beonux/beonux-terminal/issues
+.PP
+A weakness in security: https://github.com/beonux/beonux-terminal/security/advisories/new

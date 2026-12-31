@@ -1,0 +1,18 @@
+Source: beonux-terminal
+Section: x11
+Priority: optional
+Maintainer: Sebastien Rousseau <sebastienrousseau@users.noreply.github.com>
+Build-Depends: bash, cargo (>= 1.92) | rustup, fish, less, libgtk-4-dev (>= 4.14), pkgconf, zsh
+Standards-Version: 4.7.2
+Homepage: https://github.com/beonux/beonux-terminal
+Rules-Requires-Root: no
+
+Package: beonux-terminal
+Architecture: amd64 arm64
+Depends: ${shlibs:Depends}
+Provides: x-terminal-emulator
+Description: small terminal in which each command is a block
+ Beonux Terminal shows each command with its output, its result and its time as
+ one block, which can be copied or run again. It has tabs, a search, and light
+ and dark colours with a contrast of at least 7 to 1. All its windows share one
+ limit for their work, so that many busy programs do not slow the computer.

@@ -68,7 +68,7 @@ make app
 sudo make install
 ```
 
-`make install` puts two programs on your computer, and the window needs both: `beonux-terminal`, the window, and `beonux-terminal-start`, which starts your shell. If you copy them by hand, keep them in one folder.
+`make install` puts two programs on your computer, and the window needs both: `beonux-terminal`, the window, and `beonux-terminal-start`, which starts your shell. If you copy them by hand, keep them in one folder. `sudo make uninstall` takes both away again. `man beonux-terminal` shows the options.
 
 ---
 
@@ -271,8 +271,12 @@ No crate that runs in the terminal has `unsafe` code. One small crate beside it 
 
 ## Documentation
 
+- [User manual](docs/USER-MANUAL.md)
 - [The design](docs/DESIGN.md)
 - [Benchmarks](docs/BENCHMARKS.md)
+- [Packaging, for distributions](docs/PACKAGING.md)
+- [The guide for developers](DEVELOPMENT.md)
+- [Decisions](docs/adr), and [the plan](docs/IMPLEMENTATION-PLAN.md)
 - [How to contribute](CONTRIBUTING.md)
 - [Beonux organisation](https://github.com/beonux)
 
@@ -280,7 +284,9 @@ No crate that runs in the terminal has `unsafe` code. One small crate beside it 
 
 ## Stability guarantees
 
-None before the first release: everything can change.
+None before the first release: everything can change. From then on the changelog names whatever stops working as before: an option, a setting, a key, a function of the engine, or how the screen shows the same bytes.
+
+The oldest Rust goes up only in a release that says so. The engine and the session follow Debian Stable. The window follows the `gtk4` crate, which needs a newer one.
 
 ---
 

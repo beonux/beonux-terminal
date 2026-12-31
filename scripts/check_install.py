@@ -18,6 +18,7 @@ wanted = {
     "usr/share/applications/org.beonux.Terminal.desktop",
     "usr/share/licenses/beonux-terminal/Apache-2.0.txt",
     "usr/share/licenses/beonux-terminal/MIT.txt",
+    "usr/share/man/man1/beonux-terminal.1",
 }
 found = {str(path.relative_to(stage)) for path in stage.rglob("*") if path.is_file()}
 if found != wanted:

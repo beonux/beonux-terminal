@@ -4,6 +4,8 @@
 | :--- | :--- | :--- |
 | `make test` | Format, lints, documentation, licences of crates, complexity, names, pages, tests | cargo-deny, rust-code-analysis-cli, shellcheck, nightly Rust for the fuzz lints; bash, zsh and fish |
 | `make app`, `make install DESTDIR=…` | Builds the program and its starter, and puts them where a package has them | GTK 4.14 |
+| `make uninstall DESTDIR=…` | Takes them away again | |
+| `make verify-install` | Compares an installation with the list, the manual page with `--help`, and looks that nothing stays after `make uninstall` | GTK 4.14, groff, Python |
 | `make window` | The window: lints, and its tests on a screen that nobody sees | GTK 4.14, mutter |
 | `make coverage` | Fails below 100 percent of lines, functions and regions of the engine and the session | cargo-llvm-cov, llvm-tools |
 | `make bench` | How fast the engine reads each kind of text | Rust |
@@ -18,5 +20,15 @@ SHOTS=/tmp/pictures scripts/hidden_screen.sh cargo test -p beonux-terminal-app -
 ```
 
 Start the tests from a terminal, or with `env --default-signal=INT,QUIT`. A script that runs in the background ignores Ctrl+C, and so does all that it starts.
+
+## Releases
+
+`.github/workflows/release.yml` writes the files of a release. A change of it on a `feat/` branch or in a pull request, or a start by hand, is a trial: the files stay with the run for a week, and nothing is published. A signed tag whose checks have passed makes a draft, and only the owner publishes it. The same files can be made here:
+
+```sh
+for part in source program sums; do scripts/release.sh beonux-terminal "$part"; done
+```
+
+[Packaging](docs/PACKAGING.md) says what is in them.
 
 See `AGENTS.md` for repository rules and versioning (`0.0.1` increments).
