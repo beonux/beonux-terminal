@@ -17,6 +17,7 @@ on:
       - "scripts/release.sh"
       - "scripts/release_notes.py"
       - "scripts/sbom.py"
+      - "scripts/cyclonedx.py"
       - "scripts/try_package.sh"
       - "Makefile"
   pull_request:

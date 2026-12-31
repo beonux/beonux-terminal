@@ -22,6 +22,7 @@ CORE := -p beonux-terminal -p beonux-terminal-border -p beonux-terminal-session
 
 test: check border
 	@cargo test --locked $(CORE)
+	@python3 -I tests/test_cyclonedx.py --quiet
 
 # A program in C, with a watch over every use of memory. The library stays as it is in use.
 border:
