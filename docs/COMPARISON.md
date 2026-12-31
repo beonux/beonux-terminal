@@ -15,4 +15,4 @@ Kitty, Alacritty and Ghostty were measured on the same computer; see [the benchm
 
 ## What Kitty has and we do not
 
-Pictures, hundreds of settings, shortcuts of one's own, sessions that come back after a restart, and small programs of its own such as `icat`.
+Pictures, hundreds of settings, shortcuts of one's own, sessions that one writes down in a file, and small programs of its own such as `icat`.

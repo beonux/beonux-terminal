@@ -12,6 +12,10 @@ if [[ -z "${BEONUX_HIDDEN:-}" ]]; then
   export XDG_RUNTIME_DIR="$BEONUX_HIDDEN"
   # The style that a person has chosen for GTK has no say in a test.
   export XDG_CONFIG_HOME="$BEONUX_HIDDEN/config"
+  # No window of a person comes back here, and none of a test comes back to a person.
+  # mise, if it runs our Python, still finds its own.
+  export MISE_STATE_DIR="${MISE_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/mise}"
+  export XDG_STATE_HOME="$BEONUX_HIDDEN/state"
   # What the command leaves in its folder for a while is gone at the end, also when it fails.
   export TMPDIR="$BEONUX_HIDDEN/tmp"
   mkdir -- "$TMPDIR"

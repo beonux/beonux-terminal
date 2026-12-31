@@ -124,6 +124,19 @@ The shell in use has a frame in the accent colour, and the tab has its name. For
 
 One shell can have the whole tab for a while. The tab then says how many there are. The others go on, and a notice of theirs marks the tab as if another tab were in use.
 
+### Windows that come back
+
+A file says which windows, tabs and shells there are, and in which folders. It lies in the folder for the state of programs, `~/.local/state/beonux-terminal`, and only its person can read it. It goes with the last window. So if it is there at the start, the computer or the terminal has stopped, and the windows come back.
+
+- It is written two seconds after a change, whole or not at all, and only if it says something else.
+- The old file is gone before its windows open. Should they end the terminal, the next start is empty.
+- If one line makes no sense, nothing comes back. Half of a window would be worse than none.
+- When the system stops, it may end the shells first. So the file stays as it was for ten seconds after a shell was killed.
+- Only shells come back. Nobody knows what another program would do a second time.
+- A tab that nobody has looked at has its name and no shell yet. So forty tabs open as fast as one.
+
+What programs wrote may hold a password. So the text stays off the disk, unless the person sets `keep-text = yes`. Then the last 1,000 lines of each shell come back with their colours, without blocks and links. They are written after 34 seconds at the soonest.
+
 ### Without a graphics chip
 
 GTK then draws with the processor, by itself. Everything works and looks the same, with more work. All window tests pass so.

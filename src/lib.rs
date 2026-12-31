@@ -12,6 +12,7 @@ pub mod layout;
 pub mod line;
 mod looks;
 pub mod mouse;
+pub mod places;
 pub mod reader;
 pub mod screen;
 pub mod selection;

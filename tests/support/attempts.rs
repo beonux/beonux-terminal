@@ -6,6 +6,7 @@
 use beonux_terminal::colours::Theme;
 use beonux_terminal::keys::pasted;
 use beonux_terminal::layout::{Measures, Position};
+use beonux_terminal::places;
 use beonux_terminal::selection::{find, Selection, Unit};
 use beonux_terminal::settings::{read, LETTERS, MOST_LINES};
 use beonux_terminal::terminal::Terminal;
@@ -153,4 +154,11 @@ pub fn settings(bytes: &[u8]) {
     assert!((LETTERS.0..=LETTERS.1).contains(&settings.letters));
     assert!(settings.lines <= MOST_LINES && !settings.font.is_empty());
     assert!(faults.is_sorted() && faults.iter().all(|&line| line <= text.lines().count()));
+}
+
+/// A file with windows is read whole or not at all, and says the same when it is written again.
+pub fn places(bytes: &[u8]) {
+    if let Some(windows) = places::read(&String::from_utf8_lossy(bytes)) {
+        assert_eq!(places::read(&places::write(&windows)), Some(windows));
+    }
 }

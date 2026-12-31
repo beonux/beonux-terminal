@@ -142,9 +142,10 @@ Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, 
 | Commands | Copy a command, its output or both, or run it again | Tested in a real window |
 | Window | Tabs, each new one in the same folder | Tested in a real window |
 | Window | Several shells in one tab, beside and below each other | Tested in a real window |
+| Window | Windows, tabs and folders that come back after a restart or crash | Tested with the real program |
 | Window | A search in everything that was written | Tested in a real window |
 | Window | Mouse, touch and keyboard | Tested in a real window |
-| Window | A file with settings that counts at once: letters, font, lines, theme, notices | Tested in a real window |
+| Window | A file with settings that counts at once: letters, font, lines, theme, notices, kept text | Tested in a real window |
 | Window | Light and dark, English and French | Tested in a real window |
 | Programs | Full-screen programs such as btm, with the mouse and 24-bit colours | Seen in a test machine |
 | Programs | Finished pictures only, for programs that announce them (mode 2026) | Tested without a window |
@@ -213,6 +214,7 @@ font = Beonux Sans Mono  # one in which all letters are equally wide
 lines = 10000            # above the screen, for new tabs, 100000 at most
 theme = system           # or light, or dark
 notices = yes            # or no: none on the desktop
+keep-text = no           # or yes: the text comes back after a restart
 ```
 
 A line that makes no sense is named in the journal and changes nothing. These keys work in every window; Super is the same as Ctrl and Shift together for T, N, W, F, C and V.

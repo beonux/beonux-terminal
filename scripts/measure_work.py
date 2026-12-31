@@ -94,7 +94,7 @@ def divide() -> None:
 def measured(terminal: str, script: str, windows: int, is_divided: bool) -> tuple[float, float]:
     """Work and memory of the first process, which holds all windows."""
     words = [terminal, "-e", "python3", script]
-    first = subprocess.Popen(words, env={**os.environ, "SHELL": script}, **QUIET)
+    first = subprocess.Popen(words, env={**os.environ, "SHELL": script, "XDG_STATE_HOME": f"{script}.state"}, **QUIET)
     try:
         wait_for(f"{script}.runs", first)
         time.sleep(2)

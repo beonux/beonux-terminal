@@ -41,10 +41,14 @@ Say what the options are.
 .SH FILES
 .TP
 .I ~/.config/beonux-terminal/settings
-The size and the font of the letters, the lines of the history, the theme, and
-whether programs may show notices.
+The size and the font of the letters, the lines of the history, the theme,
+whether programs may show notices, and whether the text comes back after a restart.
 The program reads this file and never writes it.
 A change counts at once.
+.TP
+.I ~/.local/state/beonux-terminal/org.beonux.Terminal.windows
+Which windows, tabs and folders there are, to bring them back after a restart.
+It goes with the last window.
 .TP
 .I ~/.local/share/beonux-terminal/shell
 The files for bash and zsh, where no package has put them.

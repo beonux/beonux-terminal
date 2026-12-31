@@ -153,7 +153,7 @@ work: app
 	@scripts/hidden_screen.sh python3 -I scripts/measure_work.py target/release/beonux-terminal
 
 fuzz:
-	@for target in stream window paste settings border; do \
+	@for target in stream window paste settings places border; do \
 		cargo +nightly fuzz run $$target -- -max_total_time=20 -max_len=4000 || exit 1; \
 	done
 

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Several programs in one tab, and how each of them opens and closes.
 
-use std::process::Command;
 use std::rc::Rc;
 
 use gtk::prelude::*;
@@ -11,6 +10,7 @@ use super::Window;
 use crate::pane::Pane;
 use crate::panes::Way;
 use crate::question::Question;
+use crate::start::Start;
 use crate::tab::Tab;
 use crate::texts::say;
 use crate::view::View;
@@ -44,8 +44,8 @@ impl Window {
     }
 
     /// Something that runs this program, with the colours and letters of this window.
-    pub(super) fn pane(&self, command: Command) -> Pane {
-        Pane::new(command, self.program.palette.get(), &self.settings())
+    pub(super) fn pane(&self, start: Start) -> Pane {
+        Pane::new(start, self.program.palette.get(), &self.settings())
     }
 
     /// Finds the tab of the program each time, because its place changes when others close.

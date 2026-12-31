@@ -32,3 +32,8 @@ fn any_paste_keeps_its_frame() {
 fn any_file_with_settings_gives_ones_that_work() {
     replay("settings", attempts::settings);
 }
+
+#[test]
+fn any_file_with_places_gives_ones_that_work() {
+    replay("places", attempts::places);
+}

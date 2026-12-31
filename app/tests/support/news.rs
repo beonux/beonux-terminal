@@ -41,13 +41,15 @@ pub fn marks_a_tab_with_a_notice() {
 pub fn shows_the_progress_in_the_tab() {
     let stage = Stage::new("progress", "$ ");
     assert!(!line(&stage).is_visible());
-    let command = "printf '\\e]9;4;1;38\\a'; sleep 0.8; printf '\\e]9;4;2;50\\a'; read -r\r";
+    let command = "printf '\\e]9;4;1;38\\a'; read -r; printf '\\e]9;4;2;50\\a'; read -r\r";
     stage.view().write(command.as_bytes().to_vec());
     stage.wait("a line", |stage| line(stage).is_visible());
     assert!((line(&stage).fraction() - 0.38).abs() < 0.001);
     stage.shoot("progress");
     // Also behind another tab.
+    let view = stage.view();
     act(&stage, "new-tab");
+    view.write(b"\r".to_vec());
     stage.wait("the fault", |stage| line(stage).has_css_class("failed"));
     act(&stage, "next-tab");
     stage.view().write(b"\r".to_vec());

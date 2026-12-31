@@ -18,7 +18,7 @@ fn divide(stage: &Stage, name: &str) -> View {
     let count = views(stage).len();
     act(stage, name);
     assert_eq!(views(stage).len(), count + 1);
-    stage.wait("a shell", |stage| stage.view().title().is_some());
+    stage.wait("a shell", Stage::has_prompt);
     stage.settle();
     stage.view()
 }
@@ -121,4 +121,31 @@ pub fn closes_one_shell_of_a_tab() {
     assert!(stage.view() == first && first.is_focus());
     assert_eq!(columns(&first), whole);
     stage.run("echo still here");
+}
+
+pub fn brings_a_window_back() {
+    let stage = Stage::new("back", "$ ");
+    stage.run("mkdir inner; cd inner");
+    let inner = stage.home.join("inner");
+    divide(&stage, "shell-beside");
+    act(&stage, "border-left");
+    divide(&stage, "shell-below");
+    act(&stage, "new-tab");
+    stage.wait("a shell", Stage::has_prompt);
+    act(&stage, "next-tab");
+    act(&stage, "go-up");
+    let kept = stage.window.kept().expect("shells");
+    assert_eq!((kept.tabs.len(), kept.seen, kept.tabs[0].used), (2, 0, 1));
+
+    let again = stage.again(&kept);
+    again.wait("a shell", |stage| stage.view().is_ready());
+    again.settle();
+    assert_eq!(again.window.kept().as_ref(), Some(&kept), "nothing drifts");
+    assert_eq!(views(&again).len(), 3);
+    // The other tab has its name, and no shell before somebody looks at it.
+    act(&again, "next-tab");
+    let waiting = again.view();
+    assert_eq!(waiting.title().as_deref(), Some("inner"));
+    again.wait("a shell", |_| waiting.is_ready());
+    assert_eq!(waiting.folder(), Some(inner));
 }

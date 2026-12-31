@@ -2,7 +2,6 @@
 //! A window: the "b" with its menu, the tabs, and the program of one of them.
 
 use std::cell::{Cell, RefCell};
-use std::process::Command;
 use std::rc::{Rc, Weak};
 
 use gtk::prelude::*;
@@ -10,11 +9,14 @@ use gtk::{gio, glib};
 
 use crate::bar;
 use crate::program::Program;
+use crate::start::Start;
 use crate::tab::{self, Tab};
 use crate::texts::say;
 use crate::view::View;
+use beonux_terminal::places;
 use beonux_terminal::settings::{Settings, LETTERS};
 
+mod back;
 mod heard;
 mod shared;
 
@@ -74,12 +76,33 @@ const HEIGHT: i32 = 610;
 impl Window {
     /// A window with one tab that runs this program.
     #[must_use]
-    pub fn new(app: &gtk::Application, program: &Rc<Program>, command: Command) -> Rc<Self> {
+    pub fn new(app: &gtk::Application, program: &Rc<Program>, start: Start) -> Rc<Self> {
+        Self::with(app, program, (WIDTH, HEIGHT), |window| {
+            window.open(start);
+            window.start_early();
+        })
+    }
+
+    /// A window as it was before a restart.
+    #[must_use]
+    pub fn again(app: &gtk::Application, program: &Rc<Program>, kept: &places::Window) -> Rc<Self> {
+        Self::with(app, program, kept.size, |window| {
+            kept.tabs.iter().for_each(|tab| window.bring_back(tab));
+            window.choose(kept.seen.min(window.count().saturating_sub(1)));
+        })
+    }
+
+    fn with(
+        app: &gtk::Application,
+        program: &Rc<Program>,
+        (width, height): (i32, i32),
+        fill: impl FnOnce(&Rc<Self>),
+    ) -> Rc<Self> {
         let window = gtk::ApplicationWindow::builder()
             .application(app)
             .title(say("Terminal"))
-            .default_width(WIDTH)
-            .default_height(HEIGHT)
+            .default_width(width)
+            .default_height(height)
             .css_classes(["beonux"])
             .build();
         let stack = gtk::Stack::new();
@@ -101,8 +124,7 @@ impl Window {
         made.connect_closing();
         made.follow_keyboard();
         made.return_after(&menu);
-        made.open(command);
-        made.start_early();
+        fill(&made);
         made.window.present();
         made.follow_width();
         let weak = Rc::downgrade(&made);
@@ -143,15 +165,19 @@ impl Window {
     }
 
     /// Opens another tab with this program.
-    pub fn open(self: &Rc<Self>, command: Command) {
-        let pane = self.pane(command);
-        let tab = Tab::new(pane.clone());
+    pub fn open(self: &Rc<Self>, start: Start) {
+        let pane = self.pane(start);
+        self.connect_pane(&pane);
+        self.add_tab(Tab::new(pane));
+        self.choose(self.count() - 1);
+    }
+
+    fn add_tab(self: &Rc<Self>, tab: Tab) {
+        tab.rename();
         self.stack.add_child(&tab.page);
         self.bar.append(&tab.head);
         self.connect_tab(&tab);
-        self.connect_pane(&pane);
         self.tabs.borrow_mut().push(tab);
-        self.choose(self.count() - 1);
         self.share_bar();
     }
 
@@ -268,6 +294,7 @@ impl Window {
             };
             if window.may_close.get() || !window.views().iter().any(View::is_busy) {
                 window.tabs.borrow_mut().clear();
+                window.program.keep_soon();
                 own.take();
                 return glib::Propagation::Proceed;
             }

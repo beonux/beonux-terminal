@@ -28,6 +28,15 @@ impl Colour {
         Self(u32::from_be_bytes([Self::EXACT, red, green, blue]))
     }
 
+    /// The part of a sequence that sets it: for text with 38, ground with 48, a line with 58.
+    fn order(self, code: u8) -> String {
+        match self.kind() {
+            Kind::Usual => String::new(),
+            Kind::Numbered(number) => format!(";{code};5;{number}"),
+            Kind::Exact(red, green, blue) => format!(";{code};2;{red};{green};{blue}"),
+        }
+    }
+
     /// What kind of colour it is.
     #[must_use]
     pub const fn kind(self) -> Kind {
@@ -63,6 +72,20 @@ pub enum Underline {
     Dashed,
 }
 
+impl Underline {
+    /// The part of a sequence that sets it.
+    const fn order(self) -> &'static str {
+        match self {
+            Self::None => "",
+            Self::Single => ";4",
+            Self::Double => ";4:2",
+            Self::Curly => ";4:3",
+            Self::Dotted => ";4:4",
+            Self::Dashed => ";4:5",
+        }
+    }
+}
+
 /// Bits of [`Style::attributes`].
 pub mod attribute {
     /// Heavier letters.
@@ -80,6 +103,17 @@ pub mod attribute {
     /// A line through the letters.
     pub const STRUCK: u8 = 1 << 6;
 }
+
+/// The code that sets each bit.
+const CODES: [(u8, &str); 7] = [
+    (attribute::BOLD, ";1"),
+    (attribute::FAINT, ";2"),
+    (attribute::ITALIC, ";3"),
+    (attribute::BLINK, ";5"),
+    (attribute::INVERSE, ";7"),
+    (attribute::HIDDEN, ";8"),
+    (attribute::STRUCK, ";9"),
+];
 
 /// Everything about the look of a character.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -99,6 +133,19 @@ pub struct Style {
 }
 
 impl Style {
+    /// The sequence that sets this style and no other. A link is no part of it.
+    #[must_use]
+    pub fn order(self) -> String {
+        let codes = CODES.iter().filter(|(bit, _)| self.has(*bit));
+        let codes: String = codes.map(|(_, code)| *code).collect();
+        let [text, ground, line] = [(self.text, 38), (self.ground, 48), (self.line, 58)]
+            .map(|(colour, code)| colour.order(code));
+        format!(
+            "\x1b[0{codes}{}{text}{ground}{line}m",
+            self.underline.order()
+        )
+    }
+
     /// Whether all these bits are set.
     #[must_use]
     pub const fn has(self, bits: u8) -> bool {

@@ -2,7 +2,6 @@
 //! One program in a tab, with what lies over it: the menu of a block, and the search.
 
 use std::cell::Cell;
-use std::process::Command;
 use std::rc::Rc;
 
 use beonux_look::menu;
@@ -11,6 +10,7 @@ use beonux_terminal::terminal::Progress;
 use gtk::prelude::*;
 
 use crate::search::Search;
+use crate::start::Start;
 use crate::texts::say;
 use crate::theme::Palette;
 use crate::view::{Notice, View};
@@ -31,8 +31,8 @@ pub struct Pane {
 impl Pane {
     /// Starts this program, as soon as it has a place.
     #[must_use]
-    pub fn new(command: Command, palette: Palette, settings: &Settings) -> Self {
-        let view = View::new(command, palette, settings.clone());
+    pub fn new(start: Start, palette: Palette, settings: &Settings) -> Self {
+        let view = View::new(start, palette, settings.clone());
         let page = gtk::Overlay::builder()
             .child(&view)
             .css_classes(["pane"])

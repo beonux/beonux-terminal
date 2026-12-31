@@ -14,6 +14,7 @@ use crate::view::{Notice, View};
 
 impl Window {
     pub(super) fn hear(self: &Rc<Self>, tab: &Tab, view: &View, notice: Notice) {
+        self.program.keep_soon();
         match notice {
             Notice::Bell => WidgetExt::display(&self.window).beep(),
             Notice::Ended => self.end(view),
@@ -26,6 +27,9 @@ impl Window {
     }
 
     fn end(self: &Rc<Self>, view: &View) {
+        if view.was_killed() {
+            self.program.keeper.wait_for_the_end();
+        }
         if !view.stays() {
             self.close(view);
         }

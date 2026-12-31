@@ -17,6 +17,7 @@ use beonux_terminal_session::files::{check_room, FOR_PROGRAM};
 use beonux_terminal_session::{Line, Size};
 
 use crate::budget::Watcher;
+use crate::start::Start;
 
 /// Enough for the few calls of a thread, and little of the memory.
 const STACK: usize = 128 * 1024;
@@ -105,13 +106,14 @@ impl Session {
     /// [`Self::look`].
     pub fn start(
         starter: &Path,
-        command: &Command,
+        start: &Start,
         size: Size,
         (kept_lines, theme): (usize, Theme),
         tell: impl Fn() + Send + 'static,
     ) -> std::io::Result<Self> {
-        let (line, child) = start_line(starter, command, size)?;
-        let terminal = Terminal::new(size.rows.into(), size.columns.into(), kept_lines, theme);
+        let (line, child) = start_line(starter, &start.command, size)?;
+        let mut terminal = Terminal::new(size.rows.into(), size.columns.into(), kept_lines, theme);
+        terminal.show_kept(&start.text);
         let shared = Arc::new(Shared {
             terminal: Mutex::new(terminal),
             pieces: AtomicU64::new(0),

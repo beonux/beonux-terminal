@@ -16,7 +16,7 @@ mod shared;
 #[path = "support/stage.rs"]
 mod stage;
 
-const TRIES: [(&str, fn()); 30] = [
+const TRIES: [(&str, fn()); 31] = [
     (
         "a prompt that moves is still tapped",
         acts::taps_while_the_window_changes,
@@ -92,6 +92,7 @@ const TRIES: [(&str, fn()); 30] = [
     ("a border moves", shared::moves_the_border_between_shells),
     ("one shell alone", shared::shows_one_shell_alone),
     ("a shell of a tab closes", shared::closes_one_shell_of_a_tab),
+    ("a window comes back", shared::brings_a_window_back),
 ];
 
 fn main() {

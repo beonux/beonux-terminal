@@ -14,13 +14,14 @@ fn an_empty_file_changes_nothing() {
 #[test]
 fn each_setting_is_taken_over() {
     let text =
-        "letters = 16.5 # larger\nfont=Fira Code\r\n lines = 500\ntheme = dark\nnotices = no";
+        "letters = 16.5 # larger\nfont=Fira Code\r\n lines = 500\ntheme = dark\nnotices = no\nkeep-text = yes";
     let expected = Settings {
         letters: 16.5,
         font: "Fira Code".to_owned(),
         lines: 500,
         look: Look::Dark,
         has_notices: false,
+        keeps_text: true,
     };
     assert_eq!(read(text), (expected, vec![]));
 }

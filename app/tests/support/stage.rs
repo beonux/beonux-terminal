@@ -6,6 +6,7 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use beonux_terminal_app::program::Program;
+use beonux_terminal_app::start::Start;
 use beonux_terminal_app::view::View;
 use beonux_terminal_app::window::Window;
 use beonux_terminal_session::shell;
@@ -55,15 +56,31 @@ impl Stage {
         shell::introduce(&mut command);
         command.env("HOME", &home).current_dir(&home);
         let window = APP
-            .with(|(app, program)| program.open(app, command))
+            .with(|(app, program)| program.open(app, Start::shell(command)))
             .expect("room for a window");
         let stage = Self { window, home };
         // The shell does not wait for the window, and the window keeps the size it was started with.
         let early = stage.size();
         assert!(early.is_some(), "no shell before the window");
-        stage.wait("prompt", |stage| stage.view().title().is_some());
+        stage.wait("prompt", Stage::has_prompt);
         assert_eq!(stage.size(), early);
         stage
+    }
+
+    /// Another window, with what this one had.
+    pub fn again(&self, kept: &beonux_terminal::places::Window) -> Self {
+        let window = APP.with(|(app, program)| Window::again(app, program, kept));
+        let home = self.home.clone();
+        Self { window, home }
+    }
+
+    /// Whether the shell has said something, if only its folder.
+    pub fn has_prompt(&self) -> bool {
+        let has = self.view().with_terminal(|terminal| {
+            let is_named = !terminal.title().is_empty();
+            is_named || terminal.folder().is_some()
+        });
+        has == Some(true)
     }
 
     /// Rows and columns, once the shell has started.

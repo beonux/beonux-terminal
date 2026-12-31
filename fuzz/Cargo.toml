@@ -47,6 +47,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "places"
+path = "fuzz_targets/places.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "border"
 path = "fuzz_targets/border.rs"
 test = false

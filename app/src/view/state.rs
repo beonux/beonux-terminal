@@ -3,7 +3,7 @@
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
-use std::process::Command;
+use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Instant;
 
@@ -22,6 +22,7 @@ use super::glyphs::Fonts;
 use super::paint::Drawn;
 use super::Notice;
 use crate::session::Session;
+use crate::start::Start;
 use crate::theme::Palette;
 
 /// Left and right of the text.
@@ -41,6 +42,14 @@ pub struct Imp {
     pub is_late: Cell<bool>,
     /// Another program in the same tab is in use.
     pub is_beside: Cell<bool>,
+    /// It runs a shell of the person.
+    pub is_shell: Cell<bool>,
+    /// Where the shell starts.
+    pub first_folder: RefCell<Option<PathBuf>>,
+    /// The system may have ended its program.
+    pub is_killed: Cell<bool>,
+    /// The text that comes back, and when it was made.
+    pub kept_text: RefCell<(Option<Instant>, String)>,
     /// The view listens in a moment, though nobody sees it.
     pub is_listening: Cell<bool>,
     pub hold: Cell<Hold>,
@@ -78,7 +87,7 @@ impl WidgetImpl for Imp {
 pub struct State {
     pub session: Option<Session>,
     /// The program, until it starts.
-    pub command: Option<Command>,
+    pub start: Option<Start>,
     pub size: Size,
     pub palette: Palette,
     /// The letters, and how many lines are kept above the screen.
@@ -120,10 +129,10 @@ pub struct State {
 }
 
 impl State {
-    pub fn new(command: Command, palette: Palette, settings: Settings) -> Self {
+    pub fn new(start: Start, palette: Palette, settings: Settings) -> Self {
         Self {
             session: None,
-            command: Some(command),
+            start: Some(start),
             size: Size::default(),
             palette,
             settings,

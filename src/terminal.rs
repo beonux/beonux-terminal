@@ -2,6 +2,7 @@
 //! A whole terminal: it obeys what programs write, and answers what they ask.
 
 mod commands;
+mod kept;
 mod links;
 mod modes;
 mod notices;

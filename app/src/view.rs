@@ -11,14 +11,13 @@ mod finger;
 mod frame;
 pub mod glyphs;
 mod hand;
+mod keeping;
 mod news;
 pub mod paint;
 mod state;
 mod typing;
 
 use std::cell::Cell;
-use std::path::PathBuf;
-use std::process::Command;
 use std::time::{Duration, Instant};
 
 use beonux_terminal::block::Stage;
@@ -34,6 +33,7 @@ use gtk::subclass::prelude::*;
 use crate::budget::{Budget, Watcher};
 use crate::program::starter;
 use crate::session::Session;
+use crate::start::Start;
 use crate::theme::Palette;
 use glyphs::Fonts;
 use state::State;
@@ -41,7 +41,7 @@ use state::State;
 /// What the window should know.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Notice {
-    /// The title or the folder may be another one.
+    /// The title, the folder or the size may be another one.
     Title,
     /// The program asks for attention.
     Bell,
@@ -72,13 +72,18 @@ thread_local! {
 impl View {
     /// A view that starts this program as soon as it has a size.
     #[must_use]
-    pub fn new(command: Command, palette: Palette, settings: Settings) -> Self {
+    pub fn new(start: Start, palette: Palette, settings: Settings) -> Self {
         let view: Self = glib::Object::new();
         view.set_focusable(true);
         view.set_hexpand(true);
         view.set_vexpand(true);
         view.set_overflow(gtk::Overflow::Hidden);
-        let state = State::new(command, palette, settings);
+        if start.is_shell {
+            let folder = start.command.get_current_dir().map(Into::into);
+            view.imp().first_folder.replace(folder);
+        }
+        view.imp().is_shell.set(start.is_shell);
+        let state = State::new(start, palette, settings);
         *view.imp().state.borrow_mut() = Some(state);
         hand::connect(&view);
         typing::connect(&view);
@@ -133,26 +138,28 @@ impl View {
         let context = self.pango_context();
         let size = self.with(|state| {
             let size = state.fit(&context, scale, width.into(), height.into());
-            (size != state.size || state.command.is_some()).then_some(size)
+            (size != state.size || state.start.is_some()).then_some(size)
         });
         size.flatten().inspect(|&size| self.take_size(size));
     }
 
     /// Starts the program at its first size, and tells it every later one.
     fn take_size(&self, size: Size) {
-        let command = self.with(|state| {
+        let start = self.with(|state| {
             state.size = size;
             if let Some(session) = &state.session {
                 session.resize(size);
             }
-            state.command.take()
+            state.start.take()
         });
-        if let Some(command) = command.flatten() {
-            self.start(command, size);
+        if let Some(start) = start.flatten() {
+            self.start(&start, size);
         }
+        // The window may want to keep another size.
+        self.tell_later(Notice::Title);
     }
 
-    fn start(&self, command: Command, size: Size) {
+    fn start(&self, start: &Start, size: Size) {
         let look = self.with(|state| (state.settings.lines, state.palette.theme));
         let Some(look) = look else {
             return;
@@ -164,7 +171,7 @@ impl View {
                 weak.upgrade().inspect(Self::hear);
             });
         };
-        match Session::start(&starter(), &command, size, look, tell) {
+        match Session::start(&starter(), start, size, look, tell) {
             Ok(session) => {
                 self.watch(session.process_number());
                 self.with(|state| state.session = Some(session));
@@ -176,8 +183,11 @@ impl View {
     /// Tells the window when the program has ended.
     fn watch(&self, process: u32) {
         let weak = self.downgrade();
-        glib::child_watch_add_local(glib::Pid(process.cast_signed()), move |_, _| {
-            weak.upgrade().inspect(|view| view.tell(Notice::Ended));
+        glib::child_watch_add_local(glib::Pid(process.cast_signed()), move |_, status| {
+            weak.upgrade().inspect(|view| {
+                view.note_end(status);
+                view.tell(Notice::Ended);
+            });
         });
     }
 
@@ -295,33 +305,6 @@ impl View {
         });
         self.queue_allocate();
         self.draw_soon();
-    }
-
-    /// The name for its tab: what the program says, or the folder, or nothing.
-    #[must_use]
-    pub fn title(&self) -> Option<String> {
-        self.with_terminal(|terminal| {
-            let title = terminal.title();
-            if !title.is_empty() {
-                return Some(title.to_owned());
-            }
-            let folder = std::path::Path::new(terminal.folder()?);
-            if Some(folder.as_os_str()) == std::env::var_os("HOME").as_deref() {
-                return Some("~".to_owned());
-            }
-            let name = folder.file_name().map_or(folder.as_os_str(), |name| name);
-            Some(name.to_string_lossy().into_owned())
-        })
-        .flatten()
-    }
-
-    /// The folder of the shell, if it is one of this computer.
-    #[must_use]
-    pub fn folder(&self) -> Option<PathBuf> {
-        let folder = self
-            .with_terminal(|terminal| terminal.folder().map(PathBuf::from))
-            .flatten();
-        folder.filter(|folder| folder.is_dir())
     }
 
     /// Whether a command runs that a person would miss.

@@ -1,0 +1,8 @@
+beonux-terminal 1
+window 987 610 0
+tab 1
+beside 500
+shell /home/ada
+below 618
+shell /home/ada/work%20of%FF one%0D%0A
+shell /tmp

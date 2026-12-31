@@ -235,7 +235,7 @@ pub fn opens_and_closes_tabs() {
 pub fn asks_before_it_stops_a_command() {
     let stage = Stage::new("asks", "$ ");
     act(&stage, "new-tab");
-    stage.wait("a shell", |stage| stage.view().title().is_some());
+    stage.wait("a shell", Stage::has_prompt);
     stage.view().write(b"sleep 60\r".to_vec());
     stage.wait("a busy tab", |stage| stage.view().is_busy());
     act(&stage, "close-tab");

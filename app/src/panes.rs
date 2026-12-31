@@ -2,6 +2,9 @@
 //! How the programs of a tab share its place. Each division is a `gtk::Paned`, so a mouse, a finger
 //! and a screen reader find a border that they know.
 
+use std::cell::Cell;
+
+use beonux_terminal::places::{Divided, Place, Shell};
 use gtk::graphene::Rect;
 use gtk::prelude::*;
 use gtk::Orientation;
@@ -92,6 +95,65 @@ pub fn divide(page: &gtk::Widget, new: &gtk::Widget, along: Orientation, size: i
     paned.set_start_child(Some(page));
     paned.set_end_child(Some(new));
     paned.set_position(half);
+    keep_inside(&paned);
+    true
+}
+
+/// Two places that share one, of which the first has so many thousandths.
+#[must_use]
+pub fn halves(first: &gtk::Widget, second: &gtk::Widget, is_beside: bool, part: u16) -> gtk::Paned {
+    let along = if is_beside {
+        Orientation::Horizontal
+    } else {
+        Orientation::Vertical
+    };
+    let paned = gtk::Paned::builder().orientation(along).build();
+    paned.set_start_child(Some(first));
+    paned.set_end_child(Some(second));
+    // The size is not known before somebody looks at it. The name keeps the part until then.
+    paned.set_widget_name(&part.to_string());
+    let has_size = Cell::new(false);
+    paned.connect_max_position_notify(move |paned| {
+        if !has_size.replace(true) {
+            paned.set_position(paned.max_position() * i32::from(part) / 1000);
+            keep_inside(paned);
+        }
+    });
+    paned
+}
+
+/// How many thousandths the first half has.
+fn part(paned: &gtk::Paned) -> u16 {
+    let (now, most) = (paned.position(), paned.max_position());
+    let named = paned.widget_name().parse().ok();
+    // It stays the same through many restarts, though a pixel is more than a thousandth.
+    let is_at = |part: &u16| most == i32::MAX || most * i32::from(*part) / 1000 == now;
+    named.filter(is_at).unwrap_or_else(|| {
+        let part = now.saturating_mul(1000) / most.max(1);
+        u16::try_from(part.clamp(0, 1000)).unwrap_or(500)
+    })
+}
+
+/// The places as they are now. `shell` says what comes back at a page. If nothing does, the other
+/// half has the whole place.
+pub fn kept(widget: &gtk::Widget, shell: &impl Fn(&gtk::Widget) -> Option<Shell>) -> Option<Place> {
+    let Some(paned) = widget.downcast_ref::<gtk::Paned>() else {
+        return shell(widget).map(Place::Shell);
+    };
+    let half = |child: Option<gtk::Widget>| kept(&child?, shell);
+    match (half(paned.start_child()), half(paned.end_child())) {
+        (Some(first), Some(second)) => Some(Place::Divided(Box::new(Divided {
+            is_beside: paned.orientation() == Orientation::Horizontal,
+            part: part(paned),
+            first,
+            second,
+        }))),
+        (first, second) => first.or(second),
+    }
+}
+
+/// Lets no border come too close to the edge.
+fn keep_inside(paned: &gtk::Paned) {
     paned.connect_position_notify(|paned| {
         let most = paned.max_position();
         let now = paned.position();
@@ -100,7 +162,6 @@ pub fn divide(page: &gtk::Widget, new: &gtk::Widget, along: Orientation, size: i
             paned.set_position(kept);
         }
     });
-    true
 }
 
 /// Takes a program out, and gives its place to those beside it.

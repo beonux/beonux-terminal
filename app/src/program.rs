@@ -14,8 +14,10 @@ use gtk::prelude::*;
 use gtk::{gio, glib};
 
 use crate::choices;
+use crate::keeper::{Keeper, SOON};
 use crate::notices;
 use crate::options::{self, Options, APP};
+use crate::start::Start;
 use crate::theme::{self, Palette};
 use crate::window::{Window, STYLE};
 
@@ -123,6 +125,8 @@ pub struct Program {
     pub has_buttons: bool,
     /// What the person has chosen.
     pub settings: RefCell<Settings>,
+    /// What remembers the windows.
+    pub keeper: Keeper,
     files: PathBuf,
     windows: RefCell<Vec<Weak<Window>>>,
 }
@@ -135,6 +139,7 @@ impl Program {
             palette: Cell::new(theme::palette(true)),
             settings: RefCell::default(),
             has_buttons,
+            keeper: Keeper::default(),
             files,
             windows: RefCell::default(),
         })
@@ -142,7 +147,7 @@ impl Program {
 
     /// The shell of the person, in this folder or in the home folder.
     #[must_use]
-    pub fn shell(&self, folder: Option<PathBuf>) -> Command {
+    pub fn shell(&self, folder: Option<PathBuf>) -> Start {
         let own = std::env::var_os("ZDOTDIR");
         let mut command = shell::command(
             &shell::usual(std::env::var_os("SHELL")),
@@ -150,10 +155,10 @@ impl Program {
             own.as_deref(),
         );
         prepare(&mut command, folder);
-        command
+        Start::shell(command)
     }
 
-    fn command(&self, options: Options, folder: Option<PathBuf>) -> Command {
+    fn start(&self, options: Options, folder: Option<PathBuf>) -> Start {
         let folder = options.folder.or(folder);
         let mut words = options.program.into_iter();
         let Some(program) = words.next() else {
@@ -162,11 +167,16 @@ impl Program {
         let mut command = Command::new(program);
         command.args(words);
         prepare(&mut command, folder);
-        command
+        Start::program(command)
     }
 
     /// Opens a window with this program.
-    pub fn open(self: &Rc<Self>, app: &gtk::Application, command: Command) -> Option<Rc<Window>> {
+    pub fn open(self: &Rc<Self>, app: &gtk::Application, start: Start) -> Option<Rc<Window>> {
+        self.add(|| Window::new(app, self, start))
+    }
+
+    /// Opens a window, if there is room for one.
+    fn add(&self, open: impl FnOnce() -> Rc<Window>) -> Option<Rc<Window>> {
         self.windows
             .borrow_mut()
             .retain(|window| window.strong_count() > 0);
@@ -175,9 +185,62 @@ impl Program {
             eprintln!("beonux-terminal: no room for a window: {error}");
             return None;
         }
-        let window = Window::new(app, self, command);
+        let window = open();
         self.windows.borrow_mut().push(Rc::downgrade(&window));
         Some(window)
+    }
+
+    /// Does what a call of the program asks for, also one from another process.
+    fn answer(
+        self: &Rc<Self>,
+        app: &gtk::Application,
+        line: &gio::ApplicationCommandLine,
+    ) -> glib::ExitCode {
+        let Ok(options) = options::read(line.arguments().into_iter().skip(1)) else {
+            return glib::ExitCode::from(2);
+        };
+        let is_plain = options.program.is_empty() && options.folder.is_none();
+        let is_first = !self.keeper.is_on();
+        if is_first && self.bring_back(app, kept_at(app)) && is_plain {
+            return glib::ExitCode::SUCCESS;
+        }
+        let is_held = options.is_held;
+        let Some(window) = self.open(app, self.start(options, line.cwd())) else {
+            return glib::ExitCode::FAILURE;
+        };
+        if is_held {
+            window.tab().inspect(|tab| tab.view().hold());
+        }
+        glib::ExitCode::SUCCESS
+    }
+
+    /// Brings the windows back that were open when the terminal was cut off, and remembers all
+    /// windows at this place from now on. Says whether one came back.
+    pub fn bring_back(self: &Rc<Self>, app: &gtk::Application, place: PathBuf) -> bool {
+        let kept = self.keeper.begin(place);
+        let opened = kept
+            .iter()
+            .filter_map(|window| self.add(|| Window::again(app, self, window)));
+        opened.count() > 0
+    }
+
+    /// Writes down in a moment which windows there are.
+    pub fn keep_soon(self: &Rc<Self>) {
+        if !self.keeper.is_on() || self.keeper.is_waiting.replace(true) {
+            return;
+        }
+        let wait = self.keeper.rest() + SOON;
+        let own = Rc::clone(self);
+        glib::timeout_add_local_once(wait, move || own.keep());
+    }
+
+    /// Writes down now which windows there are.
+    pub fn keep(&self) {
+        self.keeper.is_waiting.set(false);
+        let windows = self.windows.borrow();
+        let windows = windows.iter().filter_map(Weak::upgrade);
+        let kept: Vec<_> = windows.filter_map(|window| window.kept()).collect();
+        self.keeper.keep(&kept);
     }
 
     /// Takes the theme of the desktop, unless the person has chosen one.
@@ -288,6 +351,17 @@ pub fn starter() -> PathBuf {
         .unwrap_or_default()
 }
 
+/// Where the windows are remembered. Each name for the desktop has its own.
+fn kept_at(app: &gtk::Application) -> PathBuf {
+    let name = app.application_id().unwrap_or_else(|| APP.into());
+    let state = std::env::var_os("XDG_STATE_HOME").map(PathBuf::from);
+    state
+        .filter(|state| state.is_absolute())
+        .unwrap_or_else(|| glib::home_dir().join(".local/state"))
+        .join("beonux-terminal")
+        .join(format!("{name}.windows"))
+}
+
 /// Runs the program with the words of the command line.
 #[must_use]
 pub fn run(words: Vec<OsString>) -> glib::ExitCode {
@@ -311,18 +385,8 @@ pub fn run(words: Vec<OsString>) -> glib::ExitCode {
         .build();
     let own = Rc::clone(&program);
     app.connect_startup(move |app| own.begin(app));
-    app.connect_command_line(move |app, line| {
-        let Ok(options) = options::read(line.arguments().into_iter().skip(1)) else {
-            return glib::ExitCode::from(2);
-        };
-        let is_held = options.is_held;
-        let Some(window) = program.open(app, program.command(options, line.cwd())) else {
-            return glib::ExitCode::FAILURE;
-        };
-        if is_held {
-            window.tab().inspect(|tab| tab.view().hold());
-        }
-        glib::ExitCode::SUCCESS
-    });
+    let own = Rc::clone(&program);
+    app.connect_shutdown(move |_| own.keep());
+    app.connect_command_line(move |app, line| program.answer(app, line));
     app.run_with_args_os(&words)
 }

@@ -33,6 +33,8 @@ pub struct Settings {
     pub look: Look,
     /// Whether programs may show notices on the desktop.
     pub has_notices: bool,
+    /// Whether the text of the shells is written to the disk, to come back after a restart.
+    pub keeps_text: bool,
 }
 
 impl Default for Settings {
@@ -43,6 +45,7 @@ impl Default for Settings {
             lines: 10_000,
             look: Look::System,
             has_notices: true,
+            keeps_text: false,
         }
     }
 }
@@ -56,6 +59,7 @@ impl Settings {
             "lines" => put(&mut self.lines, lines(value)),
             "theme" => put(&mut self.look, look(value)),
             "notices" => put(&mut self.has_notices, is_yes(value)),
+            "keep-text" => put(&mut self.keeps_text, is_yes(value)),
             _ => None,
         }
     }

@@ -5,6 +5,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
+use beonux_terminal::places;
 use beonux_terminal::terminal::Progress;
 use gtk::accessible::Property;
 use gtk::prelude::*;
@@ -66,8 +67,14 @@ impl Tab {
     /// A tab with this program.
     #[must_use]
     pub fn new(pane: Pane) -> Self {
+        Self::with(&pane.page.clone().upcast(), vec![pane])
+    }
+
+    /// A tab with these programs, which already share this place. There is at least one.
+    #[must_use]
+    pub fn with(place: &gtk::Widget, panes: Vec<Pane>) -> Self {
         let page = gtk::Box::builder().build();
-        page.append(&pane.page);
+        page.append(place);
         let name = gtk::Label::builder()
             .xalign(0.0)
             // As wide as the tab, whatever the name is.
@@ -109,7 +116,7 @@ impl Tab {
             progress,
             title,
             close,
-            panes: Rc::new(RefCell::new(vec![pane])),
+            panes: Rc::new(RefCell::new(panes)),
             seen: Rc::default(),
             hidden: Rc::default(),
         }
@@ -294,6 +301,25 @@ impl Tab {
             String::new()
         };
         self.title.update_property(&[Property::Description(&text)]);
+    }
+
+    /// What comes back of it, if a shell is in it.
+    #[must_use]
+    pub fn kept(&self, has_text: bool) -> Option<places::Tab> {
+        let panes = self.panes();
+        // The places are walked through from the left and from above.
+        let found = RefCell::new(Vec::new());
+        let shell = |page: &gtk::Widget| {
+            let pane = panes.iter().find(|pane| *page == pane.page)?;
+            let kept = pane.view.kept(has_text)?;
+            found.borrow_mut().push(pane.view.clone());
+            Some(kept)
+        };
+        let place = panes::kept(&self.page.first_child()?, &shell)?;
+        let own = self.view();
+        let used = found.borrow().iter().position(|view| *view == own);
+        let used = used.unwrap_or(0);
+        Some(places::Tab { place, used })
     }
 
     /// Reads the name anew, and says it. If other programs are hidden, it says how many there are.

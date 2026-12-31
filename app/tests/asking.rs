@@ -6,6 +6,7 @@
 use beonux_terminal::colours::Theme;
 use beonux_terminal_app::program::starter;
 use beonux_terminal_app::session::Session;
+use beonux_terminal_app::start::Start;
 use beonux_terminal_session::Size;
 use std::process::Command;
 use std::time::{Duration, Instant};
@@ -26,7 +27,13 @@ fn started(script: &str) -> Session {
         cursor: [255; 3],
         numbered: [[0; 3]; 16],
     };
-    let session = Session::start(&starter(), &command, size, (100, theme), || {});
+    let session = Session::start(
+        &starter(),
+        &Start::program(command),
+        size,
+        (100, theme),
+        || {},
+    );
     let session = session.expect("a session");
     let start = Instant::now();
     while !shows(&session, "ready") {

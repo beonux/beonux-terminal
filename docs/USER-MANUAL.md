@@ -41,6 +41,12 @@ Pull the line between two to give one of them more room. If there is no room for
 
 Ctrl Shift W closes the shell in use, and the tab with the last one. The cross in the tab closes all of its shells.
 
+## After a restart
+
+If the computer restarts or the terminal stops, the next start brings your windows back: the tabs, the shells side by side, and their folders. What ran in them does not start again. If you closed the windows yourself, the next start is empty.
+
+The text does not come back, because it may hold a password, and nothing of it is written to the disk. If you want it back, set `keep-text = yes`. Then the last 1,000 lines of each shell lie in `~/.local/state/beonux-terminal`, where only you can read them. They go when you close the last window.
+
 ## Notices and progress
 
 A program can tell you something while you look elsewhere, such as an AI agent that waits for you. You see it as a notice of the desktop, and its tab gets a ring. A click on the notice goes to the tab. If you look at the tab already, nothing happens.
@@ -71,6 +77,7 @@ font = Beonux Sans Mono  # one in which all letters are equally wide
 lines = 10000            # above the screen, for new tabs, 100000 at most
 theme = system           # or light, or dark
 notices = yes            # or no: none on the desktop
+keep-text = no           # or yes: the text comes back after a restart
 ```
 
 The program never writes this file. A size that you chose with a key holds for that window only.
