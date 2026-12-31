@@ -31,7 +31,7 @@ The owner's signature, the checksums and the build on GitHub can each be checked
 
 | To build | To run |
 | :--- | :--- |
-| Rust 1.92 or later, make, a C compiler, pkg-config | Linux with Wayland |
+| Rust 1.92 or later, make, a C compiler, pkg-config, Python 3 | Linux with Wayland |
 | GTK 4.14 or later, with its headers | GTK 4.14 or later |
 
 - The engine and the session alone build with Rust 1.85, that of Debian Stable. The window needs 1.92, because the `gtk4` crate does.
@@ -60,7 +60,7 @@ Please keep `Cargo.lock`. The build uses `--locked`, and only these versions are
 | `/usr/share/applications/org.beonux.Terminal.desktop` | The entry in the menu |
 | `/usr/share/man/man1/beonux-terminal.1` | The manual page |
 | `/usr/share/bash-completion/completions/`, `/usr/share/fish/vendor_completions.d/`, `/usr/share/zsh/site-functions/` | What each shell offers on Tab. `make install` lets the program write them |
-| `/usr/share/licenses/beonux-terminal/` | The licences |
+| `/usr/share/licenses/beonux-terminal/` | The licences. The recipes add `crates.txt`, with the licence text of every crate inside the program, as most of them ask |
 
 `make verify-install` compares an installation with this list, and looks that `make uninstall` leaves nothing behind.
 

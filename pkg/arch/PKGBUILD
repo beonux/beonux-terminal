@@ -9,7 +9,7 @@ arch=('x86_64' 'aarch64')
 url='https://github.com/beonux/beonux-terminal'
 license=('MIT OR Apache-2.0')
 depends=('glib2' 'glibc' 'graphene' 'gtk4>=1:4.14' 'libgcc' 'pango')
-makedepends=('cargo')
+makedepends=('cargo' 'python')
 checkdepends=('bash' 'fish' 'less' 'zsh')
 optdepends=('bash: blocks in bash' 'fish: blocks in fish' 'zsh: blocks in zsh')
 # Cargo strips the programs.
@@ -40,4 +40,6 @@ check() {
 package() {
     _enter
     make install DESTDIR="$pkgdir"
+    # Most crates ask that their licence goes along with the program.
+    python3 -I scripts/crate_licences.py > "$pkgdir/usr/share/licenses/$pkgname/crates.txt"
 }
