@@ -333,8 +333,20 @@ impl Window {
         if by == 0.0 {
             return self.renew_letters();
         }
-        let size = self.letters.get() + by;
-        self.letters.set(size.clamp(LETTERS.0, LETTERS.1));
+        let width = || {
+            self.tab()
+                .map(|tab| tab.view.letter_width(&self.settings()))
+        };
+        let before = width();
+        // A letter is whole pixels wide, so a single step can leave its width alone.
+        loop {
+            let size = (self.letters.get() + by).clamp(LETTERS.0, LETTERS.1);
+            let is_last = size == LETTERS.0 || size == LETTERS.1;
+            self.letters.set(size);
+            if is_last || width() != before {
+                break;
+            }
+        }
         self.show_letters();
     }
 

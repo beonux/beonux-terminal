@@ -33,6 +33,7 @@ use crate::budget::{thread_time, Budget, Watcher};
 use crate::program::starter;
 use crate::session::Session;
 use crate::theme::Palette;
+use glyphs::Fonts;
 use state::State;
 
 /// What the window should know.
@@ -284,6 +285,13 @@ impl View {
             state.forget();
         });
         self.draw_soon();
+    }
+
+    /// How wide a letter is with these settings, on the screen of this view.
+    #[must_use]
+    pub fn letter_width(&self, settings: &Settings) -> f32 {
+        let scale = self.with(|state| state.scale).unwrap_or(1.0);
+        Fonts::new(&self.pango_context(), settings, scale).width
     }
 
     /// Takes another font or another size of letters.

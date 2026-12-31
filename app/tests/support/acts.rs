@@ -287,8 +287,19 @@ pub fn changes_the_size_of_letters() {
     stage.wait("fewer columns", |stage| columns(stage) < before);
     act(&stage, "usual-size");
     stage.wait("as many columns", |stage| columns(stage) == before);
-    act(&stage, "smaller");
-    stage.wait("more columns", |stage| columns(stage) > before);
+    // The width of a letter is a whole number of pixels, so a step of one point can leave it alone.
+    for name in ["larger", "larger", "smaller", "smaller", "smaller"] {
+        let before = columns(&stage);
+        act(&stage, name);
+        let is_so = |now: usize| {
+            if name == "larger" {
+                now < before
+            } else {
+                now > before
+            }
+        };
+        stage.wait(name, |stage| is_so(columns(stage)));
+    }
 }
 
 pub fn waits_after_the_end() {
