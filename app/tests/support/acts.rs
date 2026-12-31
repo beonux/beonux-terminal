@@ -64,8 +64,9 @@ pub fn stops_with_control() {
     let stage = Stage::new("stops", "$ ");
     stage
         .view()
-        .write(b"sh -c 'echo going; exec sleep 60'\r".to_vec());
-    // Before that, the shell itself would get the signal.
+        .write(b"sh -c 'sleep 0.1; echo going; exec sleep 60'\r".to_vec());
+    // Before that, the shell itself would get the signal. The reader collects output for some
+    // milliseconds, and a command that seems faster than 10 ms has no time in its note.
     stage.wait("the program", |stage| stage.text().contains("\ngoing\n"));
     assert!(stage.view().is_busy());
     press(&stage.view(), Key::c, ModifierType::CONTROL_MASK);
@@ -82,7 +83,7 @@ pub fn stops_with_control() {
     stage.wait("the note", |stage| note(stage).is_some());
     let (text, has_failed) = note(&stage).expect("a note");
     assert!(text.starts_with("Stopped after ") && !has_failed, "{text}");
-    stage.run("sh -c 'sleep 0.02; exit 3'");
+    stage.run("sh -c 'sleep 0.1; exit 3'");
     let (text, has_failed) = note(&stage).expect("a note");
     assert!(
         text.starts_with("Failed after ") && text.ends_with("(code 3)") && has_failed,
