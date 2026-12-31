@@ -15,6 +15,7 @@ on:
       - "pkg/**"
       - "scripts/check_versions.py"
       - "scripts/release.sh"
+      - "scripts/release_notes.py"
       - "scripts/sbom.py"
       - "scripts/try_package.sh"
       - "Makefile"
@@ -112,6 +113,8 @@ jobs:
           path: dist/
           merge-multiple: true
       - run: scripts/release.sh beonux-terminal sums
+      - name: What the page of the release will say
+        run: scripts/release.sh beonux-terminal notes >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release
@@ -172,6 +175,7 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          scripts/release.sh beonux-terminal notes > "$RUNNER_TEMP/notes.md"
+          gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f "tag_name=$GITHUB_REF_NAME" --jq .body > "$RUNNER_TEMP/changes.md"
+          scripts/release.sh beonux-terminal notes "$RUNNER_TEMP/changes.md" > "$RUNNER_TEMP/notes.md"
           gh release create "$GITHUB_REF_NAME" --draft --verify-tag \
             --title "beonux-terminal ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md" dist/*

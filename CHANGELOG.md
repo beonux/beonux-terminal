@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 ## [0.0.1] - Unreleased
 
+### Highlights
+
+* **Made for busy windows**: eight windows that write all the time stay below 5 % of one processor core.
+* **Commands as blocks**: each command stands with its answer, and you can jump from one to the next.
+* **The shell that you know**: tried with fourteen shells, and with tmux.
+
+### Changes
+
+- The text of a release has the layout of the organisation: highlights, changes, checksums.
 - Every command on the pages is held against the help of the programs, so none of them can get old unseen.
 - Offer every option on Tab in bash, fish and zsh. `--completions` prints the texts, made from the one of `--help`. `-V` and `-h` work.
 - Add a recipe for Fedora, and try every package in a clean Arch, Debian, Fedora and Ubuntu. Each direct dependency has its reason, and a check keeps it so.
