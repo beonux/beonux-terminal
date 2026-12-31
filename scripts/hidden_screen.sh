@@ -24,6 +24,8 @@ if [[ -z "${BEONUX_HIDDEN:-}" ]]; then
   # mise, if it runs our Python, still finds its own.
   export MISE_STATE_DIR="${MISE_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/mise}"
   export XDG_STATE_HOME="$BEONUX_HIDDEN/state"
+  # A cache for compilers starts with the first build and outlives it. It must not live in our folder.
+  command -v sccache >/dev/null && sccache --start-server >/dev/null 2>&1 || true
   # What the command leaves in its folder for a while is gone at the end, also when it fails.
   export TMPDIR="$BEONUX_HIDDEN/tmp"
   mkdir -- "$TMPDIR"
