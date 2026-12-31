@@ -20,3 +20,8 @@ pub mod shapes;
 pub mod style;
 pub mod terminal;
 pub mod width;
+
+/// The examples in README.md are tests too.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+pub struct Readme;
