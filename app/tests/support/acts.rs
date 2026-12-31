@@ -371,6 +371,12 @@ pub fn gives_the_mouse_to_a_program() {
 /// On a screen that is touched, only the prompt opens the keyboard.
 pub fn knows_what_a_finger_means() {
     let stage = Stage::new("finger", "$ ");
+    // The empty part above the first prompt is no place to write, but a finger may be a little off.
+    let prompt = point(&stage, "\n$");
+    assert!(stage.view().is_for_program(prompt));
+    assert!(stage.view().is_for_program((prompt.0, prompt.1 - 15.0)));
+    assert!(!stage.view().is_for_program((prompt.0, prompt.1 / 2.0)));
+    assert!(!stage.view().is_for_program((prompt.0, 1.0)));
     stage.run("echo old text");
     let old = point(&stage, "\nold text");
     assert!(!stage.view().is_for_program(old));

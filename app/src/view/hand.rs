@@ -17,6 +17,9 @@ use crate::input::holding;
 /// How many lines one notch of a wheel moves.
 const NOTCH: f64 = 3.0;
 
+/// How far above the first line a finger still means that line, as a finger is not exact.
+const NEAR: f64 = 21.0;
+
 pub fn connect(view: &View) {
     let click = connect_click(view);
     connect_movement(view);
@@ -149,18 +152,24 @@ impl View {
         .flatten()
     }
 
-    /// Whether a finger at this point means the program that reads what is typed, and not old text.
+    /// Whether a finger at this point means the program that reads what is typed: neither old text
+    /// nor the empty part above the first line.
     #[must_use]
     pub fn is_for_program(&self, point: (f64, f64)) -> bool {
         let line = self.place_at(point).map(|((line, _), _)| line);
-        let is_old = self.with_terminal(|terminal| {
+        let is_above = self.with(|state| {
+            let first = state.placed.last();
+            first.is_some_and(|first| point.1 < first.top - NEAR)
+        });
+        let is_elsewhere = self.with_terminal(|terminal| {
             let start = terminal
                 .blocks()
                 .last()
                 .and_then(|last| terminal.start(last.number));
-            !terminal.is_alternate() && line.zip(start).is_some_and(|(line, start)| line < start)
+            let is_old = line.zip(start).is_some_and(|(line, start)| line < start);
+            !terminal.is_alternate() && (is_old || is_above == Some(true))
         });
-        is_old != Some(true)
+        is_elsewhere != Some(true)
     }
 
     /// Whether the program has the mouse. Shift keeps it for the person.

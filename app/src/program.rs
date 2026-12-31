@@ -18,6 +18,7 @@ use crate::keeper::{Keeper, SOON};
 use crate::notices;
 use crate::options::{self, Options, APP};
 use crate::start::Start;
+use crate::texts::say;
 use crate::theme::{self, Palette};
 use crate::window::{Window, STYLE};
 
@@ -377,6 +378,8 @@ pub fn run(words: Vec<OsString>) -> glib::ExitCode {
         return glib::ExitCode::SUCCESS;
     }
     raise_limit();
+    // The desktop signs our notices with this name.
+    glib::set_application_name(&say("Terminal"));
     let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default();
     let program = Program::new(!desktop.to_lowercase().contains("beonux"), files());
     let app = gtk::Application::builder()
