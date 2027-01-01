@@ -24,30 +24,18 @@ These cases last some seconds. They say nothing about a long time.
 
 ## A long time
 
-Eight tabs wrote coloured lines, Chinese characters and lists of files without a pause, in a virtual machine with Beonux, on 31 December 2026:
+Eight shells in one window wrote coloured lines, Chinese characters and lists of files without a pause, about 2.7 MB of text a second together, in the night to 1 January 2027 on the computer above. The first column is from a version before the release, which ran beside it:
 
-| After | Own memory |
-| :--- | ---: |
-| The start of all | 32.7 MB |
-| 1.5 minutes | 41.5 MB |
-| 4 minutes | 44.3 MB |
-| 9 minutes | 46.6 MB |
-| 19 minutes | 48.2 MB |
-
-On the computer above, the same kind of output took 5.6 to 6.4 % of one core over eleven minutes, with two such trials at once. The short cases stay below 5 %.
-
-The memory is above the limit of 40 MB that the short cases have. The number of lines stays the same; the pages that hold them differ in size, and leave holes in the memory that nothing fits into. It rises less and less.
-
-Since then the room of the oldest page is used again. Both versions ran at the same time on the computer above, with eight tabs in one window and the same kind of output, in the night to 1 January 2027:
-
-| After | 0.0.1 | With the repair |
+| After | Before | 0.0.1 |
 | :--- | ---: | ---: |
 | 5 seconds | 29.2 MB | 25.8 MB |
 | 80 seconds | 32.5 MB | 26.1 MB |
 | 5 minutes | 34.3 MB | 26.2 MB |
 | 11 minutes | 35.0 MB | 26.3 MB |
 
-The repair takes as much work as before: 5.6 to 7.4 % of one core.
+In a virtual machine, with eight tabs, the version before went from 32.7 to 48.2 MB in 19 minutes. The pages that hold the lines differ in size, and each new one left a hole in the memory that nothing fitted into. Now a full page takes the room of the oldest one.
+
+The work was 5.6 to 7.4 % of one core with both versions, above the 5 % that the short cases keep to. About two thirds of it is for reading so much text, and the rest for drawing.
 
 ## A small computer, as far as one can try without one
 

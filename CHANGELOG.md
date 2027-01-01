@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- Keep the memory level when programs write for a long time. The lines above the screen took up to twice of what they need.
 - The window comes also when the portal of the desktop does not answer. It waited for it without a word.
 - The code of conduct names an address for a private report.
 - Write the time of a command with a comma in French.
