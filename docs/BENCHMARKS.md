@@ -33,30 +33,41 @@ After `beonux-terminal --prepare-graphics` the first window has 13 MB too, in th
 
 ## A long time
 
-Eight shells in one window wrote coloured lines, Chinese characters and lists of files without a pause, about 2.7 MB of text a second together. Each keeps 10,000 lines. The first column is from a version before the release, the second from the night to 1 January 2027, and the third from the same day, since the history is packed:
+Eight shells in one window wrote coloured lines, Chinese characters and lists of files without a pause, about 2.7 MB of text a second together. Each keeps 10,000 lines. The first column is from a version before the release, and the second from the night to 1 January 2027. The others are from that day: with a packed history, and then also with one store of memory for all threads, as the desktop starts the program.
 
-| After | Before | Level | Packed, 0.0.1 |
-| :--- | ---: | ---: | ---: |
-| 5 seconds | 29.2 MB | 25.8 MB | 19.0 MB |
-| 80 seconds | 32.5 MB | 26.1 MB | 19.1 MB |
-| 5 minutes | 34.3 MB | 26.2 MB | 19.2 MB |
-| 11 minutes | 35.0 MB | 26.3 MB | 19.2 MB |
-| 20 minutes | not tried | 26.3 MB | 19.2 MB |
+| After | Before | Level | Packed | One store, 0.0.1 |
+| :--- | ---: | ---: | ---: | ---: |
+| 5 seconds | 29.2 MB | 25.8 MB | 19.0 MB | 17.7 MB |
+| 80 seconds | 32.5 MB | 26.1 MB | 19.1 MB | 17.7 MB |
+| 5 minutes | 34.3 MB | 26.2 MB | 19.2 MB | 17.8 MB |
+| 11 minutes | 35.0 MB | 26.3 MB | 19.2 MB | 17.8 MB |
+| 20 minutes | not tried | 26.3 MB | 19.2 MB | 17.8 MB |
 
 The limit is 20 MB. `make work` holds a short form of this case to it, as the memory is level after some seconds.
 
-That text packs well. Eight shells that wrote real text again and again for a minute, both versions on the same computer:
+That text packs well. Eight shells wrote real text again and again for half a minute to a minute. The last column is the most of three, or of one where it has a star:
 
-| Text | Before | 0.0.1 |
+| Text | Before | Packed | One store, 0.0.1 |
+| :--- | ---: | ---: | ---: |
+| The history of this project, in colours | 23.8 MB | 20.2 MB | 17.9 MB |
+| Its source code | 22.8 MB | 19.1 MB | 17.2 MB |
+| The journal of the system | 22.3 MB | 17.4 MB | 15.9 MB * |
+| A list of 20,000 files, in colours | 21.9 MB | 17.3 MB | 15.9 MB * |
+
+Text that never repeats cannot be packed, and then eight full histories can take more than 20 MB. Packing costs work: real text takes 30 to 55 % more cycles of the processor in the engine, and the text of the long run none that could be seen.
+
+Reading old lines costs more too. In the engine alone, with 10,000 lines of four kinds of text, the best of several rounds each:
+
+| What | Before | 0.0.1 |
 | :--- | ---: | ---: |
-| The history of this project, in colours | 23.4 MB | 19.4 MB |
-| Its source code | 21.8 MB | 19.1 MB |
-| The journal of the system | 22.3 MB | 17.4 MB |
-| A list of 20,000 files, in colours | 21.9 MB | 17.3 MB |
+| Search all lines for a word that is not there | 2.5 to 5.3 ms | 3.5 to 6.9 ms |
+| Scroll to the first line, three lines at a time | 8.2 to 8.9 ms | 16.9 to 32.6 ms |
+| One step of that, on average | 0.002 to 0.003 ms | 0.005 to 0.009 ms |
+| To half the width and back | 4.2 to 11.7 ms | 8.2 to 17.6 ms |
 
-Text that never repeats cannot be packed, and then eight full histories take more than 20 MB. Packing costs work: real text takes 30 to 55 % more cycles of the processor in the engine, and the text of the long run none that could be seen.
+A picture has 16.7 ms on a usual screen, so nobody sees the difference in a step.
 
-One shell at rest has 13.6 MB, nearly all of it for GTK and the driver of the graphics chip. Chinese letters and their bold form take 2 MB once, for the fonts.
+One shell at rest has 13.3 MB, and had 13.6 before. Nearly all of it is for GTK and the driver of the graphics chip. Chinese letters and their bold form take 2 MB once, for the fonts.
 
 In a virtual machine, with eight tabs, a version before the release went from 32.7 to 48.2 MB in 19 minutes. The pages that hold the lines differed in size, and each new one left a hole in the memory that nothing fitted into.
 

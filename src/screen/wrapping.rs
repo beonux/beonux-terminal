@@ -64,6 +64,11 @@ impl Wrapping {
         }
     }
 
+    /// How many columns of the line that goes on are here already.
+    pub const fn open_columns(&self) -> usize {
+        self.open.columns
+    }
+
     /// Adds a line of the old width. The cursor may be in one of its columns, or to its right.
     pub fn add(&mut self, line: &Line, cursor: Option<usize>, is_last: bool) {
         let open = &mut self.open;
@@ -71,11 +76,7 @@ impl Wrapping {
         open.cursor = open.cursor.or(cursor.map(|column| open.columns + column));
         open.text.push_str(&line.text);
         open.runs.extend_from_slice(&line.runs);
-        open.columns += line
-            .runs
-            .iter()
-            .map(|run| run.columns as usize)
-            .sum::<usize>();
+        open.columns += line.columns();
         if !line.is_wrapped || is_last {
             let open = std::mem::take(&mut self.open);
             self.cut(open);

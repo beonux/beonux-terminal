@@ -97,6 +97,21 @@ impl Measures {
         lines
     }
 
+    /// The position that has the text of a line so many pixels below the upper edge. The end, if
+    /// there is not enough text below it.
+    #[must_use]
+    pub fn from_top(&self, screen: &Screen, (line, top): (u64, f64), height: f64) -> Position {
+        let edge = height - self.below_last;
+        let mut bottom = top + self.line;
+        for number in line.max(screen.numbers().start)..screen.end() {
+            if bottom >= edge {
+                return Position(Some((number, bottom - edge)));
+            }
+            bottom += self.above(screen, number + 1) + self.line;
+        }
+        Position::default()
+    }
+
     /// The position after scrolling up by this many pixels, or down if it is less than 0.
     #[must_use]
     pub fn scroll(&self, screen: &Screen, from: Position, by: f64, height: f64) -> Position {

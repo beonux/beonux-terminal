@@ -12,6 +12,7 @@ use std::thread::Thread;
 use std::time::{Duration, Instant};
 
 use beonux_terminal::colours::Theme;
+use beonux_terminal::selection::Place;
 use beonux_terminal::terminal::{Terminal, MOST_ANSWERS};
 use beonux_terminal_session::files::{check_room, FOR_PROGRAM};
 use beonux_terminal_session::{Line, Size};
@@ -200,11 +201,11 @@ impl Session {
         !waited.1.timed_out()
     }
 
-    /// Tells the program and the terminal a new size.
-    pub fn resize(&self, size: Size) {
+    /// Tells the program and the terminal a new size. These places stay at their characters.
+    pub fn resize(&self, size: Size, places: &mut [Place]) {
         let mut terminal = self.terminal();
         set_cell(&mut terminal, size);
-        terminal.resize(size.rows.into(), size.columns.into());
+        terminal.resize_following(size.rows.into(), size.columns.into(), places);
         drop(terminal);
         // It fails when the program has ended.
         let _ = self.line.resize(size);

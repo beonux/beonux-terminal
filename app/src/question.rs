@@ -43,7 +43,7 @@ impl Question<'_> {
         if !self.detail.is_empty() {
             page.append(&line(self.detail, "detail"));
         }
-        let main = words(self.main, Weight::Main);
+        let main = whole(words(self.main, Weight::Main));
         let is_taken = Rc::new(Cell::new(false));
         page.append(&self.buttons(&main, &is_taken));
         window.set_child(Some(&page));
@@ -65,7 +65,7 @@ impl Question<'_> {
         let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         row.add_css_class("buttons");
         if let Some(danger) = self.danger {
-            let danger = words(danger, Weight::Danger);
+            let danger = whole(words(danger, Weight::Danger));
             let is_taken = Rc::clone(is_taken);
             danger.connect_clicked(move |button| {
                 is_taken.set(true);
@@ -79,6 +79,14 @@ impl Question<'_> {
         row.append(main);
         row
     }
+}
+
+/// Asks for the room of all its words in one line. Without this, GTK makes a button only as wide as
+/// two lines need wherever small letters leave room for both, and breaks a word for it.
+fn whole(button: gtk::Button) -> gtk::Button {
+    let label = button.child().and_downcast::<gtk::Label>();
+    label.inspect(|label| label.set_natural_wrap_mode(gtk::NaturalWrapMode::None));
+    button
 }
 
 fn line(text: &str, class: &str) -> gtk::Label {

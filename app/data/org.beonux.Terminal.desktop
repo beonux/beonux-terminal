@@ -3,7 +3,7 @@ Type=Application
 Name=Terminal
 Comment=Give commands to this computer
 Comment[fr]=Donner des commandes à cet ordinateur
-Exec=beonux-terminal
+Exec=env BEONUX_MEMORY=yes GLIBC_TUNABLES=glibc.malloc.arena_max=1:glibc.malloc.tcache_count=0:glibc.malloc.trim_threshold=65536:glibc.malloc.mmap_threshold=32768 beonux-terminal
 Icon=org.beonux.Terminal
 Categories=System;TerminalEmulator;
 Keywords=Command;Prompt;Shell;
@@ -15,4 +15,4 @@ Actions=new-window;
 [Desktop Action new-window]
 Name=New Window
 Name[fr]=Nouvelle fenêtre
-Exec=beonux-terminal
+Exec=env BEONUX_MEMORY=yes GLIBC_TUNABLES=glibc.malloc.arena_max=1:glibc.malloc.tcache_count=0:glibc.malloc.trim_threshold=65536:glibc.malloc.mmap_threshold=32768 beonux-terminal

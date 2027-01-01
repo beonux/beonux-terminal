@@ -5,10 +5,11 @@
 
 mod support;
 
+use beonux_terminal::selection::Place;
 use beonux_terminal::style::Colour;
 use beonux_terminal::terminal::Terminal;
 use beonux_terminal::width::width;
-use support::{above, after, place, rows};
+use support::{above, after, place, rows, THEME};
 
 /// Writes to a screen of 4 rows and 6 columns, and compares it.
 fn shows(text: &str, expected: [&str; 4]) {
@@ -428,4 +429,49 @@ fn a_letter_in_the_room_that_a_wide_one_left_is_kept() {
     let terminal = after(3, 4, "abc日\x1b[1;4Hd");
     let line = terminal.screen().line(0).unwrap();
     assert_eq!((&*line.text, line.is_wrapped), ("abcd", true));
+}
+
+/// The characters at these places.
+fn characters_at(terminal: &Terminal, places: &[Place]) -> Vec<Option<char>> {
+    let character = |&(number, wanted): &Place| {
+        let line = terminal.screen().line(number)?;
+        let mut all = line.characters();
+        all.find(|(column, _)| *column == wanted)
+            .map(|(_, character)| character)
+    };
+    places.iter().map(character).collect()
+}
+
+#[test]
+fn places_stay_at_their_characters_at_every_width() {
+    let mut terminal = Terminal::new(6, 30, 5000, THEME);
+    for number in 0..900_u32 {
+        let own: String = (0..number % 90)
+            .filter_map(|at| char::from_u32(0x4E00 + (number * 90 + at) % 20_000))
+            .collect();
+        terminal.write(format!("{own}\r\n").as_bytes());
+    }
+    terminal.write("the last 漢字 row".as_bytes());
+    let lines = terminal.screen().numbers();
+    let all: Vec<Place> = lines
+        .flat_map(|number| {
+            let line = terminal.screen().line(number).unwrap();
+            let columns: Vec<usize> = line.characters().map(|(column, _)| column).collect();
+            columns.into_iter().step_by(7).map(move |at| (number, at))
+        })
+        .collect();
+    let mut places = all.clone();
+    let before = characters_at(&terminal, &places);
+    assert!(before.len() > 4000 && before.iter().all(Option::is_some));
+    for (rows, columns) in [(6, 11), (9, 64), (3, 200), (6, 30)] {
+        terminal.resize_following(rows, columns, &mut places);
+        assert_eq!(characters_at(&terminal, &places), before, "{columns}");
+    }
+    assert_eq!(places, all, "back where they were");
+    // To the right of the text, and lines that are not there.
+    let end = terminal.screen().numbers().end;
+    let mut odd = [(end - 1, 25), (end + 9, 3)];
+    terminal.resize_following(6, 10, &mut odd);
+    assert_eq!(odd[0].0, terminal.screen().numbers().end - 1);
+    assert_eq!(odd[1], (end + 9, 3));
 }

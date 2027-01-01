@@ -178,7 +178,7 @@ See [the comparison](docs/COMPARISON.md) for more projects.
 | One window with a busy agent, in the first seconds | 3.0 % of one core, 15 MB | The same |
 | One window at rest | 0.0 % of one core, 13.6 MB | The same |
 | The very first window after installing; without `--prepare-graphics` | 13 MB; 53 MB until it is closed | The same |
-| Eight shells that wrote without a pause for 20 minutes | 19.2 MB | The same |
+| Eight shells that wrote without a pause for 20 minutes | 19.3 MB | The same |
 | Read plain text, engine alone | About 440 MB/s | The same |
 
 Memory is what the app has for itself alone. It rises with the lines that a tab keeps, until its history is full: [measured over a long time](docs/BENCHMARKS.md#a-long-time). See [every number, and those of others](docs/BENCHMARKS.md).
@@ -216,7 +216,7 @@ The app reads one file, `~/.config/beonux-terminal/settings`, and never writes i
 ```ini
 letters = 13             # pixels, from 8 to 55
 font = Beonux Sans Mono  # one in which all letters are equally wide
-lines = 10000            # above the screen, for new tabs, 100000 at most
+lines = 10000            # rows above the screen, for new tabs, 100000 at most
 theme = system           # or light, or dark
 notices = yes            # or no: none on the desktop
 keep-text = no           # or yes: the text comes back after a restart

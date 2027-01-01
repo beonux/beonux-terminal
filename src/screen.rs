@@ -2,6 +2,7 @@
 //! The rows that programs write to, and the place where they write.
 
 mod edit;
+mod following;
 mod look;
 mod resize;
 mod rows;

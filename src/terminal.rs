@@ -20,7 +20,7 @@ use crate::line::Marks;
 use crate::pictures::Pictures;
 use crate::reader::{Reader, Receiver, Sequence};
 use crate::screen::{Cursor, Screen};
-use crate::selection::text_of;
+use crate::selection::{text_of, Place};
 use links::Links;
 use notices::Pieces;
 use pictures::Coming;
@@ -151,13 +151,18 @@ impl Terminal {
 
     /// Takes a new size.
     pub fn resize(&mut self, rows: usize, columns: usize) {
+        self.resize_following(rows, columns, &mut []);
+    }
+
+    /// Takes a new size. These places of the usual screen stay at their characters.
+    pub fn resize_following(&mut self, rows: usize, columns: usize, places: &mut [Place]) {
         let old = *self.state.main.cursor();
-        self.state.main.resize(rows, columns);
+        self.state.main.resize(rows, columns, places);
         self.state.move_kept(old.row);
         self.state
             .alternate
             .iter_mut()
-            .for_each(|screen| screen.resize(rows, columns));
+            .for_each(|screen| screen.resize(rows, columns, &mut []));
         self.state.typed_from = None;
     }
 

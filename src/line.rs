@@ -248,6 +248,11 @@ pub struct Line {
 }
 
 impl Line {
+    /// How many columns its characters take.
+    pub(crate) fn columns(&self) -> usize {
+        self.runs.iter().map(|run| run.columns as usize).sum()
+    }
+
     /// Its characters, each with the column it begins in. A mark has that of its character. A
     /// picture is a blank.
     pub fn characters(&self) -> impl Iterator<Item = (usize, char)> + '_ {

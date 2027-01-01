@@ -15,6 +15,8 @@ use std::time::Duration;
 use gtk::prelude::*;
 use gtk::{gio, glib};
 
+use crate::memory;
+
 /// As long as this the portal may take. One that is only just starting needs longer when much else does.
 pub const PATIENCE: Duration = Duration::from_secs(1);
 /// Where GTK looks for what it should leave out.
@@ -88,6 +90,7 @@ pub fn pass_by(app: &str, words: &[OsString]) {
 
 /// Programs that we start use the portals as they would without us.
 pub fn give_back(command: &mut Command) {
+    memory::give_back(command);
     let Some(before) = env::var_os(BEFORE) else {
         return;
     };

@@ -273,3 +273,20 @@ fn the_sign_of_a_terminal_stays_in_its_room() {
         }
     }
 }
+
+#[test]
+fn the_same_line_can_be_put_at_the_top_again() {
+    let terminal = after(5, 9, &"\x1b]133;A\x07x\r\na\r\nb\r\n".repeat(30));
+    let screen = terminal.screen();
+    for by in [37.5, 200.0, 801.0, 5000.0] {
+        let position = MEASURES.scroll(screen, Position::default(), by, 300.0);
+        let lines = tops(&terminal, position, 300.0);
+        let top = lines.iter().rfind(|(_, top)| *top >= 0.0).unwrap();
+        let again = MEASURES.from_top(screen, *top, 300.0);
+        assert_eq!(tops(&terminal, again, 300.0), lines, "{by} pixels up");
+    }
+    // Too little text below it: then the end is in sight.
+    let last = (screen.end() - 2, 10.0);
+    assert!(MEASURES.from_top(screen, last, 300.0).is_end());
+    assert!(MEASURES.from_top(screen, (u64::MAX, 0.0), 300.0).is_end());
+}

@@ -3,7 +3,7 @@
 
 use gtk::prelude::*;
 
-use crate::acts::act;
+use crate::acts::{act, copied};
 use crate::pointer::Pointer;
 use crate::stage::{find, Stage};
 
@@ -245,4 +245,39 @@ pub fn is_read_by_a_screen_reader() {
         let (text, cursor) = view.read();
         text.contains("99\nlast\n") && text.chars().take(cursor).last() == Some(' ')
     });
+}
+
+/// Whoever reads old lines goes on reading them when the window gets narrow, and wide again.
+pub fn keeps_the_text_in_sight() {
+    let stage = Stage::new("in sight", "$ ");
+    narrow(&stage, 800);
+    let words = "and so many words that it stands on more than one row of the window each time";
+    stage.run(&format!(
+        "for i in $(seq 1 900); do echo \"line $i of 900 {words}\"; done"
+    ));
+    let is_seen = |text: &str| stage.view().place_of(text).is_some();
+    assert!(stage.view().find("line 300 of", true, true));
+    stage.settle();
+    for width in [320, 500, 800] {
+        narrow(&stage, width);
+        assert!(is_seen("line 300 of"), "the found text at {width}");
+        act(&stage, "copy");
+        assert_eq!(copied(&stage), "line 300 of");
+    }
+    // Without a mark the line at the top stays. The very first may be cut by the edge.
+    stage.view().scroll_to_end();
+    act(&stage, "window-up");
+    stage.settle();
+    let cut = (1..900).find(|line| is_seen(&format!("line {line} of")));
+    let first = cut.unwrap() + 1;
+    for width in [320, 500, 320, 800] {
+        narrow(&stage, width);
+        assert!(is_seen(&format!("line {first} of")), "{first} at {width}");
+        let above = format!("line {} of", first - 2);
+        assert!(!is_seen(&above), "{above} at {width}");
+    }
+    // At the end the newest lines stay in sight.
+    stage.view().scroll_to_end();
+    narrow(&stage, 320);
+    assert!(is_seen("line 900 of"));
 }

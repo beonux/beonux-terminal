@@ -19,12 +19,14 @@ mod news;
 mod pictures;
 #[path = "support/pointer.rs"]
 mod pointer;
+#[path = "support/questions.rs"]
+mod questions;
 #[path = "support/shared.rs"]
 mod shared;
 #[path = "support/stage.rs"]
 mod stage;
 
-const TRIES: [(&str, fn()); 50] = [
+const TRIES: [(&str, fn()); 51] = [
     (
         "a screen reader gets the text",
         lists::is_read_by_a_screen_reader,
@@ -87,12 +89,16 @@ const TRIES: [(&str, fn()); 50] = [
     ("a text is found and shown", acts::finds),
     ("typing returns to the end", acts::scrolls_and_returns),
     (
+        "a new width keeps the text in sight",
+        lists::keeps_the_text_in_sight,
+    ),
+    (
         "a new tab begins in the same folder",
         acts::opens_and_closes_tabs,
     ),
     (
         "a busy tab asks before it closes",
-        acts::asks_before_it_stops_a_command,
+        questions::asks_before_it_stops_a_command,
     ),
     (
         "letters grow and shrink",

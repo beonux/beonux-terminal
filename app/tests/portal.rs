@@ -31,12 +31,23 @@ fn stand_still(bus: &gio::DBusConnection) {
     gio::bus_own_name_on_connection(bus, PORTAL, flags, |_, _| (), |_, _| ());
 }
 
+/// What the desktop gives the program, as its file says.
+fn memory_settings() -> Vec<(&'static str, &'static str)> {
+    let file = include_str!("../data/org.beonux.Terminal.desktop");
+    let line = file.lines().find(|line| line.starts_with("Exec=env "));
+    let words = line.unwrap().split(' ').skip(1);
+    let settings: Vec<_> = words.filter_map(|word| word.split_once('=')).collect();
+    assert_eq!(settings.len(), 2, "{settings:?}");
+    settings
+}
+
 /// Opens a window. What its program finds about the portals goes to this file.
 fn open(name: &str) -> (Child, PathBuf) {
     let said = std::env::temp_dir().join(name);
-    let words = "echo \"[$GDK_DEBUG][$BEONUX_GDK_DEBUG]\" > \"$0\"; exec sleep 60";
+    let words = "echo \"[$GDK_DEBUG][$BEONUX_GDK_DEBUG][$GLIBC_TUNABLES][$BEONUX_MEMORY]\" > \"$0\"; exec sleep 60";
     let mut window = Command::new(env!("CARGO_BIN_EXE_beonux-terminal"));
     let window = window
+        .envs(memory_settings())
         .args(["-e", "sh", "-c", words])
         .arg(&said)
         .spawn()
@@ -75,7 +86,7 @@ fn a_window_comes_when_the_desktop_does_not_answer() {
 
     let (mut old, first) = open("first");
     // Its programs do not hear of it.
-    assert_eq!(said(&first), "[][]\n");
+    assert_eq!(said(&first), "[][][][]\n");
     // The next one finds a program that is open, and that one ends before it has answered.
     let halt = Command::new("kill")
         .args(["-STOP", &old.id().to_string()])
@@ -88,5 +99,8 @@ fn a_window_comes_when_the_desktop_does_not_answer() {
     let second = said(&second);
     let _ = new.kill();
     let _ = new.wait();
-    assert_eq!(second, "[][]\n", "no window after the one before had ended");
+    assert_eq!(
+        second, "[][][][]\n",
+        "no window after the one before had ended"
+    );
 }

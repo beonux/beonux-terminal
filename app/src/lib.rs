@@ -12,6 +12,7 @@ pub mod graphics;
 pub mod input;
 pub mod keeper;
 pub mod list;
+pub mod memory;
 pub mod naming;
 pub mod notices;
 pub mod options;

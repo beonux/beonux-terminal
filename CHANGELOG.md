@@ -28,7 +28,10 @@ All notable changes to this project will be documented in this file.
 - Shells and windows that nobody uses draw together once a second when programs write very much. That takes about 4 % of a core for eight shells, and took over 6.
 - Give the memory back that one page of very wide lines has needed.
 - The first window after the installation takes 13 MB, like every later one, and no longer 53, when the desktop has run `beonux-terminal --prepare-graphics` before. Beonux does so after the sign-in.
-- Pack the lines above the screen to about a fifth. Eight shells that wrote without a pause for 20 minutes take 19 MB, and took 26. Every line is still kept.
+- Pack the lines above the screen to about a fifth, and keep one store of memory for all threads. Eight shells that wrote without a pause for 20 minutes take 18 MB, and took 26. Every line is still kept.
+- Keep the text that you read in sight when the window gets another width, and what is marked in its place. Both stayed at the number of a row, where other text stood afterwards.
+- Show the words of each button whole in the question before closing. "Close" stood on two lines with small letters.
+- Tell the desktop that the question before closing belongs to the terminal.
 - Keep the memory level when programs write for a long time. The lines above the screen took up to twice of what they need.
 - The window comes also when the portal of the desktop does not answer. It waited for it without a word.
 - The code of conduct names an address for a private report.

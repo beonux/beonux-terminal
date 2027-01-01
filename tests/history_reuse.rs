@@ -5,7 +5,7 @@
 
 mod support;
 
-use beonux_terminal::style::Colour;
+use beonux_terminal::style::{Colour, Style};
 use beonux_terminal::terminal::Terminal;
 use support::THEME;
 
@@ -95,4 +95,41 @@ fn a_moment_in_a_narrow_window_loses_no_line() {
     (0..4000).for_each(|number| terminal.write(format!("{number:-<39}\r\n").as_bytes()));
     terminal.resize(24, 1);
     assert!(terminal.screen().numbers().count() < 4 * 1536 + 512 + 24);
+}
+
+/// Every character with its look, without the breaks of the width.
+fn all_looks(terminal: &Terminal) -> Vec<(char, Style)> {
+    let screen = terminal.screen();
+    let lines = screen.numbers().filter_map(|number| screen.line(number));
+    let mut looks = Vec::new();
+    for line in lines {
+        let mut from = 0;
+        for run in &line.runs {
+            let end = from + run.bytes as usize;
+            looks.extend(line.text[from..end].chars().map(|one| (one, run.style)));
+            from = end;
+        }
+    }
+    looks
+}
+
+/// Packed lines go through two other widths, with all that a line can have.
+#[test]
+fn colours_links_and_emoji_come_back_from_every_width() {
+    let mut terminal = Terminal::new(24, 80, 1024, THEME);
+    for number in 0..1000 {
+        let (colour, address) = (number % 256, number % ADDRESSES);
+        let line = format!(
+            "{number} \x1b[38;5;{colour};4:3m漢字かな 👩‍🚀 🇫🇷 👍🏽 e\u{301}\x1b[m \x1b]8;;https://a.example/{address}\x07{}\x1b]8;;\x07.\r\n",
+            "link-".repeat(number % 40)
+        );
+        terminal.write(line.as_bytes());
+    }
+    let before = all_looks(&terminal);
+    assert!(before.iter().any(|(_, style)| style.link > 0));
+    assert!(before.iter().any(|(one, _)| *one == '\u{1F680}'));
+    for columns in [33, 120, 80] {
+        terminal.resize(24, columns);
+        assert!(all_looks(&terminal) == before, "{columns} columns");
+    }
 }

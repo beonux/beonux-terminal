@@ -401,6 +401,8 @@ pub fn run(words: Vec<OsString>) -> glib::ExitCode {
     let name = options.class.as_deref().unwrap_or(APP);
     portal::pass_by(name, &words);
     raise_limit();
+    // A question is a window of its own, and the desktop has to know whose it is.
+    glib::set_prgname(Some(name));
     // The desktop signs our notices with this name.
     glib::set_application_name(&say("Terminal"));
     let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default();

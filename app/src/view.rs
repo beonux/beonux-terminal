@@ -8,6 +8,7 @@ mod blocks;
 mod cursor;
 mod ending;
 mod finger;
+mod following;
 mod frame;
 pub mod glyphs;
 mod hand;
@@ -145,18 +146,17 @@ impl View {
         let context = self.pango_context();
         let size = self.with(|state| {
             let size = state.fit(&context, scale, width.into(), height.into());
-            (size != state.size || state.start.is_some()).then_some(size)
+            let before = std::mem::replace(&mut state.height, height.into());
+            (size != state.size || state.start.is_some()).then_some((size, before))
         });
-        size.flatten().inspect(|&size| self.take_size(size));
+        size.flatten()
+            .inspect(|&(size, before)| self.take_size(size, before));
     }
 
     /// Starts the program at its first size, and tells it every later one.
-    fn take_size(&self, size: Size) {
+    fn take_size(&self, size: Size, height_before: f64) {
         let start = self.with(|state| {
-            state.size = size;
-            if let Some(session) = &state.session {
-                session.resize(size);
-            }
+            state.resize(size, height_before);
             state.start.take()
         });
         if let Some(start) = start.flatten() {

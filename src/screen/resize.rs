@@ -2,23 +2,26 @@
 //! A new size. Text that was wrapped is wrapped again. Everything down to the cursor is kept; text
 //! below it is lost when it no longer fits, as the cursor stays on the screen.
 
+use super::following::Following;
 use super::rows::Rows;
 use super::wrapping::Wrapping;
 use super::{usual_tabs, Cursor, Screen, LARGEST};
 use crate::history::History;
 use crate::line::{Cell, Line};
+use crate::selection::Place;
 use crate::width::width;
 use std::ops::Range;
 
 impl Screen {
-    /// Takes a new size. Without a history the text is cut, as its program draws it again.
-    pub fn resize(&mut self, rows: usize, columns: usize) {
+    /// Takes a new size. Without a history the text is cut, as its program draws it again. With
+    /// one, these places stay at their characters.
+    pub fn resize(&mut self, rows: usize, columns: usize, places: &mut [Place]) {
         let (rows, columns) = (rows.clamp(1, LARGEST), columns.clamp(1, LARGEST));
         if (rows, columns) == self.size() {
             return;
         }
         if self.history.is_some() {
-            self.wrap_again(rows, columns);
+            self.wrap_again(rows, columns, places);
         } else {
             self.cut(rows, columns);
         }
@@ -39,25 +42,39 @@ impl Screen {
         self.rows.resize(rows, columns);
     }
 
-    fn wrap_again(&mut self, rows: usize, columns: usize) {
+    fn wrap_again(&mut self, rows: usize, columns: usize, places: &mut [Place]) {
         let mut wrapping = Wrapping::new(columns);
         let old = self.history.as_mut().map(History::take).unwrap_or_default();
-        for line in old.numbers().filter_map(|number| old.line(number)) {
+        let mut following = Following::new(places, old.numbers().start);
+        let numbered = |number| old.line(number).map(|line| (number, line));
+        for (number, line) in old.numbers().filter_map(numbered) {
+            following.meet(number, &wrapping);
+            let before = wrapping.lines.len();
             wrapping.add(&line, None, false);
+            following.find(before, &wrapping);
             // The cursor comes later, so all but the last rows are in the history already.
             let ready = wrapping.lines.len().saturating_sub(rows);
             wrapping
                 .lines
                 .drain(..ready)
                 .for_each(|line| self.keep_line(line));
+            following.leave(ready);
         }
-        let last = self.last_used_row();
-        for (number, row) in self.rows.iter().take(last + 1).enumerate() {
-            let column = self.cursor.column + usize::from(self.cursor.is_past_end);
-            let cursor = (number == self.cursor.row).then_some(column);
-            wrapping.add(&row.line(&self.looks), cursor, number == last);
-        }
+        self.wrap_rows(old.numbers().end, &mut wrapping, &mut following);
         self.show(wrapping, rows, columns);
+    }
+
+    /// Adds the rows of the screen, of which the first has this number.
+    fn wrap_rows(&self, first: u64, wrapping: &mut Wrapping, following: &mut Following<'_>) {
+        let last = self.last_used_row();
+        for (row, number) in (0..=last).zip(first..) {
+            let column = self.cursor.column + usize::from(self.cursor.is_past_end);
+            let cursor = (row == self.cursor.row).then_some(column);
+            following.meet(number, wrapping);
+            let before = wrapping.lines.len();
+            wrapping.add(&self.rows[row].line(&self.looks), cursor, row == last);
+            following.find(before, wrapping);
+        }
     }
 
     fn last_used_row(&self) -> usize {

@@ -111,7 +111,7 @@ Write them into `~/.config/beonux-terminal/settings`. A change counts at once, a
 ```ini
 letters = 13             # pixels, from 8 to 55
 font = Beonux Sans Mono  # one in which all letters are equally wide
-lines = 10000            # above the screen, for new tabs, 100000 at most
+lines = 10000            # rows above the screen, for new tabs, 100000 at most
 theme = system           # or light, or dark
 notices = yes            # or no: none on the desktop
 keep-text = no           # or yes: the text comes back after a restart

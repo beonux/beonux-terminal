@@ -96,6 +96,8 @@ pub struct State {
     /// The program, until it starts.
     pub start: Option<Start>,
     pub size: Size,
+    /// The height of the view.
+    pub height: f64,
     pub palette: Palette,
     /// The letters, and how many lines are kept above the screen.
     pub settings: Settings,
@@ -145,6 +147,7 @@ impl State {
             session: None,
             start: Some(start),
             size: Size::default(),
+            height: 0.0,
             palette,
             settings,
             fonts: None,
