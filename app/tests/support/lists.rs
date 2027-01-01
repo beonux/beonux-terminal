@@ -240,11 +240,9 @@ pub fn is_read_by_a_screen_reader() {
     let view = stage.view();
     stage.wait("its text", |_| view.read().0.contains('$'));
     view.write(b"seq 99; echo last\r".to_vec());
-    stage.wait("the new text", |_| view.read().0.contains("99\nlast\n"));
-    let (text, cursor) = view.read();
-    assert_eq!(
-        text.chars().take(cursor).last(),
-        Some(' '),
-        "behind the prompt"
-    );
+    // The cursor stands behind the next prompt, which comes a moment after the text.
+    stage.wait("the new text, and the prompt", |_| {
+        let (text, cursor) = view.read();
+        text.contains("99\nlast\n") && text.chars().take(cursor).last() == Some(' ')
+    });
 }
