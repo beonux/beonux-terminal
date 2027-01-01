@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- Two new pages: where to find what in the code, and what a program in the terminal could try and what stops it.
 - A window also comes when the one before is just closing and the desktop does not answer at the same time.
 - A window that gets narrow for a moment keeps its whole history. A quarter of the screen threw away half of it, and it did not come back with the width.
 - The tab in use stays in sight when the window gets narrow, and an edge shows where more tabs are.

@@ -282,6 +282,8 @@ No crate that runs in the terminal has `unsafe` code. One small crate beside it 
 
 - [User manual](docs/USER-MANUAL.md). Its page in the Beonux handbook is prepared and has no address yet.
 - [The design](docs/DESIGN.md)
+- [The architecture, and where to find what](docs/ARCHITECTURE.md)
+- [The threat model](docs/THREAT_MODEL.md)
 - [Benchmarks](docs/BENCHMARKS.md)
 - [Packaging, for distributions](docs/PACKAGING.md)
 - [Dependencies, each with its reason](docs/DEPENDENCIES.md)
