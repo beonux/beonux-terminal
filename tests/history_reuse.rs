@@ -68,3 +68,31 @@ fn old_lines_stay_as_written_while_their_room_is_used_again() {
     }
     assert!(holds(&terminal) >= 1000);
 }
+
+/// What the history and the screen say, without the breaks of the width.
+fn all_text(terminal: &Terminal) -> String {
+    let screen = terminal.screen();
+    let lines = screen.numbers().filter_map(|number| screen.line(number));
+    lines.map(|line| line.text.to_string()).collect()
+}
+
+/// A window goes to a quarter of the screen and back, with a full history of long lines.
+#[test]
+fn a_moment_in_a_narrow_window_loses_no_line() {
+    let mut terminal = Terminal::new(24, 80, 1024, THEME);
+    (0..4000).for_each(|number| terminal.write(format!("{number:-<79}\r\n").as_bytes()));
+    let (before, held) = (all_text(&terminal), terminal.screen().numbers().count());
+    terminal.resize(24, 40);
+    assert_eq!(all_text(&terminal), before);
+    terminal.resize(24, 20);
+    terminal.resize(24, 80);
+    assert_eq!(all_text(&terminal), before);
+    // New lines bring a history that is too long back to its size.
+    terminal.resize(24, 40);
+    (0..4000).for_each(|number| terminal.write(format!("{number}\r\n").as_bytes()));
+    assert!(terminal.screen().numbers().count() <= held + 256);
+    // One that is narrower still has an end too: a column would need eighty times the lines.
+    (0..4000).for_each(|number| terminal.write(format!("{number:-<39}\r\n").as_bytes()));
+    terminal.resize(24, 1);
+    assert!(terminal.screen().numbers().count() < 4 * 1536 + 512 + 24);
+}

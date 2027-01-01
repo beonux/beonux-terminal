@@ -56,7 +56,7 @@ The engine has no window, no thread and no other crate. It gets bytes and keeps 
 
 A line of the history keeps its text as UTF-8 and one entry of 8 bytes for each change of colour. Lines lie in pages of 256. When 10,000 lines are full, the room of the oldest page is used again. A full page moves into it if it fits well enough, up to half as much room again; new memory of ever other sizes would leave holes that nothing fits into. So the memory stays level once the history is full: [measured over eleven minutes](BENCHMARKS.md#a-long-time).
 
-When the window gets narrower or wider, long lines are broken anew, and the cursor stays at its letter.
+When the window gets narrower or wider, long lines are broken anew, and the cursor stays at its letter. A narrow window needs more lines for the same text, so the history holds up to four times as many then, and nothing is lost when the window is wide again. New output brings it back to its usual size, page by page.
 
 Nothing is cut off in a quarter of a screen of 1280 pixels, also when two shells share it. The search gets shorter there, and stands on two lines when that is not enough. A tab without room for its close button has none: Super with W or the end of the shell closes it.
 
@@ -177,7 +177,7 @@ One file has them, and the app only reads it, so a tool for dotfiles can own it.
 
 | Rule | What is proved |
 |---|---|
-| The history | It never holds two pages of 256 lines more than was asked for, and never fewer once so many have come. A line never changes its number. |
+| The history | New output never leaves two pages of 256 lines more than was asked for, nor fewer once so many have come. A new width keeps every line, up to four times as many. A line never changes its number. |
 | The budget | Whenever nothing is owed, drawing was charged for less than 5 percent of the time since the start. A picture that took longer than 20 ms is charged for 20 ms. Nobody waits longer than their patience, also when all wait for the common beat. |
 | A new width | Cutting a line into another width loses, doubles and moves no character. |
 | Pasted text | No escape is left in it, so no text can end the frame that says it was pasted. |

@@ -129,11 +129,7 @@ fn try_with(most: usize, chance: &mut Chance) {
         let kind = if kind == 1 && count % 8 != 0 { 2 } else { kind };
         let row = chance.row(&mut looks, kind, count);
         let line = row.line(&looks);
-        if chance.is_one_in(2) {
-            pair.history.push(&row, &looks);
-        } else {
-            pair.history.push_line(&line);
-        }
+        pair.history.push(&row, &looks);
         pair.add(line);
         if chance.is_one_in(1500) {
             pair.refill();

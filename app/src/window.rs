@@ -146,9 +146,15 @@ impl Window {
     /// The tabs grow and shrink with the window.
     fn follow_width(self: &Rc<Self>) {
         let weak = Rc::downgrade(self);
+        let before = Cell::new(0);
         self.window.surface().inspect(|surface| {
-            surface.connect_layout(move |_, _, _| {
-                weak.upgrade().inspect(|window| window.share_bar());
+            surface.connect_layout(move |_, width, _| {
+                let Some(window) = weak.upgrade() else { return };
+                window.share_bar();
+                // Only then: a person may have rolled the bar.
+                if before.replace(width) != width {
+                    window.uncover();
+                }
             });
         });
     }
@@ -224,13 +230,13 @@ impl Window {
         self.window.set_title(Some(&tab.rename()));
         tab.view().grab_focus();
         self.see();
-        self.uncover(at);
+        self.uncover();
     }
 
-    /// Scrolls the bar until this tab is seen, once it has its place.
-    fn uncover(&self, at: usize) {
+    /// Scrolls the bar until the tab in use is seen, once it has its place.
+    fn uncover(&self) {
         let width = f64::from(tab::width(self.window.width(), self.count()));
-        let (bar, wanted) = (self.bar.downgrade(), at as f64);
+        let (bar, wanted) = (self.bar.downgrade(), self.seen.get() as f64);
         glib::idle_add_local_once(move || {
             let view = bar
                 .upgrade()

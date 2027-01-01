@@ -45,6 +45,9 @@ struct Page {
 /// Less than this many letters, runs or lines are never worth giving back.
 const SMALL: usize = 1024;
 
+/// A narrow window needs more lines for the same text. Nothing is lost up to this many times as many.
+const NARROW: usize = 4;
+
 /// How many of the latest styles are searched.
 const LATEST: usize = 8;
 
@@ -166,32 +169,37 @@ impl History {
         }
     }
 
-    /// Adds a row at the end, and drops the oldest page when enough lines are left without it.
+    /// Adds a row at the end. The oldest pages go when enough lines are left without them.
     pub(crate) fn push(&mut self, row: &Row, looks: &Looks) {
         let mut runs = std::mem::take(&mut self.runs);
-        let page = self.page();
+        let page = self.page(self.most);
         row.write(looks, &mut page.text, &mut runs);
         runs.drain(..).for_each(|run| page.pack(&run));
         page.end_line(row.is_wrapped, row.marks, row.stamp);
         self.runs = runs;
     }
 
-    /// The same for a line.
+    /// Adds a line that was there before the window got another width.
     pub(crate) fn push_line(&mut self, line: &Line) {
-        let page = self.page();
+        // The history may hold nearly two pages more than it has to.
+        self.add(line, NARROW * (self.most + 2 * PAGE));
+    }
+
+    fn add(&mut self, line: &Line, most: usize) {
+        let page = self.page(most);
         page.text.push_str(&line.text);
         line.runs.iter().for_each(|run| page.pack(run));
         page.end_line(line.is_wrapped, line.marks, line.stamp);
     }
 
-    /// The page with room for the next line.
-    fn page(&mut self) -> &mut Page {
+    /// The page with room for the next line, in a history of this many.
+    fn page(&mut self, most: usize) -> &mut Page {
         if self
             .pages
             .back()
             .is_none_or(|page| page.entries.len() == PAGE)
         {
-            let mut page = self.free_page();
+            let mut page = self.free_page(most);
             if let Some(full) = self.pages.back_mut() {
                 page.take_over(full);
                 std::mem::swap(full, &mut page);
@@ -202,13 +210,16 @@ impl History {
         &mut self.pages[last]
     }
 
-    fn free_page(&mut self) -> Page {
+    fn free_page(&mut self, most: usize) -> Page {
         // The new page is empty, so what stays are the full pages after the first.
-        if self.pages.len() <= self.most.div_ceil(PAGE) {
+        let full = most.div_ceil(PAGE);
+        if self.pages.len() <= full {
             return Page::default();
         }
-        self.start += PAGE as u64;
-        let mut page = self.pages.pop_front().unwrap_or_default();
+        // Two at a time lead back from the many lines of a narrow window.
+        let gone = (self.pages.len() - full).min(2);
+        self.start += (gone * PAGE) as u64;
+        let mut page = self.pages.drain(..gone).next().unwrap_or_default();
         page.clear();
         page
     }
@@ -282,11 +293,14 @@ mod tests {
                 columns: long as u32,
                 bytes: long as u32,
             }];
-            history.push_line(&Line {
-                text: "x".repeat(long).into(),
-                runs: runs.into(),
-                ..Line::default()
-            });
+            history.add(
+                &Line {
+                    text: "x".repeat(long).into(),
+                    runs: runs.into(),
+                    ..Line::default()
+                },
+                history.most,
+            );
         }
     }
 
@@ -311,10 +325,11 @@ mod tests {
         let mut history = History::new(0);
         (0..3).for_each(|round| add_page(&mut history, round));
         assert_eq!(history.numbers(), 512..768);
-        history.push_line(&Line {
+        let last = Line {
             text: "last".into(),
             ..Line::default()
-        });
+        };
+        history.add(&last, 0);
         assert_eq!(history.numbers(), 768..769);
         assert_eq!(&*history.line(768).unwrap_or_default().text, "last");
     }
@@ -326,7 +341,7 @@ mod tests {
             text: "漢".repeat(1000).into(),
             ..Line::default()
         };
-        (0..PAGE).for_each(|_| history.push_line(&wide));
+        (0..PAGE).for_each(|_| history.add(&wide, 4 * PAGE));
         (0..8).for_each(|round| add_page(&mut history, round));
         let most = history.pages.iter().map(|page| page.text.capacity()).max();
         assert!(most < Some(100_000), "{most:?}");

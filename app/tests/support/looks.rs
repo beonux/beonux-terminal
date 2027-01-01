@@ -138,6 +138,26 @@ pub fn keeps_tabs_whole_in_a_narrow_window() {
     stage.wait("the usual tab", |_| tab.head.width() == 144);
 }
 
+/// With more tabs than there is room for, the one in use is always there to be seen.
+pub fn rolls_to_the_tab_in_use_in_a_narrow_window() {
+    let stage = Stage::new("rolls", "$ ");
+    (0..5).for_each(|_| act(&stage, "new-tab"));
+    let tab = stage.window.tab().unwrap();
+    let bar = tab.head.parent().and_then(|bar| bar.parent()).unwrap();
+    let is_seen = |_: &Stage| {
+        let place = tab.head.compute_bounds(&bar).unwrap();
+        place.x() >= 0.0 && place.x() + place.width() <= bar.width() as f32 + 1.0
+    };
+    for width in [377, 987, 302] {
+        stage.wait("another width", |stage| {
+            stage.window.window.set_default_size(width, 377);
+            stage.window.window.width() == width
+        });
+        stage.wait("the tab in use", is_seen);
+    }
+    stage.shoot("rolls");
+}
+
 /// In a quarter of a small screen the search stays over its own shell, and no button is cut.
 pub fn fits_a_quarter_of_a_small_screen() {
     fits("quarter");

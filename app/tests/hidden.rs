@@ -18,7 +18,7 @@ mod shared;
 #[path = "support/stage.rs"]
 mod stage;
 
-const TRIES: [(&str, fn()); 37] = [
+const TRIES: [(&str, fn()); 38] = [
     (
         "a prompt that moves is still tapped",
         acts::taps_while_the_window_changes,
@@ -60,6 +60,10 @@ const TRIES: [(&str, fn()); 37] = [
     (
         "tabs shrink with the window",
         looks::keeps_tabs_whole_in_a_narrow_window,
+    ),
+    (
+        "the tab in use stays in sight",
+        looks::rolls_to_the_tab_in_use_in_a_narrow_window,
     ),
     (
         "everything fits in a quarter",
