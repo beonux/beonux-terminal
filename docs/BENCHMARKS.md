@@ -43,6 +43,8 @@ Eight shells in one window wrote coloured lines, Chinese characters and lists of
 | 11 minutes | 35.0 MB | 26.3 MB | 19.2 MB | 17.8 MB |
 | 20 minutes | not tried | 26.3 MB | 19.2 MB | 17.8 MB |
 
+A second run of the packed history, with nearly the same version, ended at 19.3 MB. That is also what it takes when the desktop did not start it.
+
 The limit is 20 MB. `make work` holds a short form of this case to it, as the memory is level after some seconds.
 
 That text packs well. Eight shells wrote real text again and again for half a minute to a minute. The last column is the most of three, or of one where it has a star:
@@ -80,7 +82,7 @@ The work was 5.6 to 7.4 % of one core with both versions of that night, above th
 
 The second row stays above 5 %: reading alone takes over 4, and the shell before a person draws as often as always.
 
-The 20 minutes with the packed history took 3.8 to 5.8 % of one core in thirteen looks of five seconds, 4.2 % in the middle, while other tests ran on the same computer.
+The last 20 minutes took 3.2 to 6.8 % of one core in thirteen looks of five seconds, 4.4 % in the middle, while many other tests ran on the same computer.
 
 ## A small computer, as far as one can try without one
 

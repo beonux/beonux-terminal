@@ -178,10 +178,10 @@ See [the comparison](docs/COMPARISON.md) for more projects.
 | One window with a busy agent, in the first seconds | 3.0 % of one core, 15 MB | The same |
 | One window at rest | 0.0 % of one core, 13.6 MB | The same |
 | The very first window after installing; without `--prepare-graphics` | 13 MB; 53 MB until it is closed | The same |
-| Eight shells that wrote without a pause for 20 minutes | 19.3 MB | The same |
+| Eight shells that wrote without a pause for 20 minutes | 17.8 MB; 19.3 MB when not started from the desktop | The same |
 | Read plain text, engine alone | About 440 MB/s | The same |
 
-Memory is what the app has for itself alone. It rises with the lines that a tab keeps, until its history is full: [measured over a long time](docs/BENCHMARKS.md#a-long-time). See [every number, and those of others](docs/BENCHMARKS.md).
+Little memory for old lines has a price: real text costs the engine 30 to 55 % more cycles, and scrolling through all lines or a new width takes about twice as long, 8 to 33 milliseconds for 10,000 lines. Memory is what the app has for itself alone. It rises with the lines that a tab keeps, until its history is full: [measured over a long time](docs/BENCHMARKS.md#a-long-time). See [every number, and those of others](docs/BENCHMARKS.md).
 
 ---
 
