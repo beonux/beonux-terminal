@@ -76,7 +76,7 @@ GTK and the driver build programs for the graphics chip when something is drawn 
 
 ### The budget
 
-The kernel says how much of the processor the terminal has used. After each picture the thread that draws waits until this is one part in 34. The threads that read what programs write count too, but at most as much as the drawing, so a large output does not stop the pictures. A fast computer therefore draws every picture of the screen, and a slow one draws as many as it can afford. No picture waits longer than this:
+The kernel says how much of the processor the terminal has used. After each picture the thread that draws waits until this is one part in 34. The threads that read what programs write count too, but at most as much as the drawing, so a large output does not stop the pictures. A fast computer therefore draws every picture of the screen, and a slow one draws as many as it can afford. For a window that nobody uses all the reading counts. When programs write very much, such windows and shells draw together at one beat, once in 987 milliseconds, so that GTK goes through its work once for all shells of a window. No debt outlasts a large output by more than that. No picture waits longer than this:
 
 | Who looks | Longest wait |
 | :--- | ---: |
@@ -178,7 +178,7 @@ One file has them, and the app only reads it, so a tool for dotfiles can own it.
 | Rule | What is proved |
 |---|---|
 | The history | It never holds two pages of 256 lines more than was asked for, and never fewer once so many have come. A line never changes its number. |
-| The budget | Whenever nothing is owed, drawing was charged for less than 5 percent of the time since the start. A picture that took longer than 20 ms is charged for 20 ms. Nobody waits longer than their patience. |
+| The budget | Whenever nothing is owed, drawing was charged for less than 5 percent of the time since the start. A picture that took longer than 20 ms is charged for 20 ms. Nobody waits longer than their patience, also when all wait for the common beat. |
 | A new width | Cutting a line into another width loses, doubles and moves no character. |
 | Pasted text | No escape is left in it, so no text can end the frame that says it was pasted. |
 

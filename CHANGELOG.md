@@ -6,12 +6,14 @@ All notable changes to this project will be documented in this file.
 
 ### Highlights
 
-* **Made for busy windows**: eight windows with a busy agent each take about 3 % of one processor core. Eight tabs that wrote without a pause took about 6 %.
+* **Made for busy windows**: eight windows with a busy agent each take about 3 % of one processor core. Eight shells that wrote without a pause took about 4 %, and about 6 % while one of them was watched.
 * **Commands as blocks**: each command stands with its answer, and you can jump from one to the next.
 * **The shell that you know**: tried with fourteen shells, and with tmux.
 
 ### Changes
 
+- Shells and windows that nobody uses draw together once a second when programs write very much. That takes about 4 % of a core for eight shells, and took over 6.
+- Give the memory back that one page of very wide lines has needed.
 - The first window after the installation takes 13 MB, like every later one, and no longer 53, when the desktop has run `beonux-terminal --prepare-graphics` before. Beonux does so after the sign-in.
 - Keep the memory level when programs write for a long time. The lines above the screen took up to twice of what they need.
 - The window comes also when the portal of the desktop does not answer. It waited for it without a word.

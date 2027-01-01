@@ -149,7 +149,7 @@ Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, 
 | Window | Light and dark, English and French | Tested in a real window |
 | Programs | Full-screen programs such as btm, with the mouse and 24-bit colours | Seen in a test machine |
 | Programs | Finished pictures only, for programs that announce them (mode 2026) | Tested without a window |
-| Work | At most 5 % of one processor core with eight busy agents or builds; about 6 % when eight tabs write without a pause | [Measured](docs/BENCHMARKS.md) |
+| Work | At most 5 % of one processor core with eight busy agents or builds; when eight shells write without a pause about 4 %, and about 6 % while you watch one of them | [Measured](docs/BENCHMARKS.md) |
 | Programs | Pictures between the text: the way of Kitty and Sixel, also in tmux | Tested in a real window; tmux seen |
 | Computers | 64-bit ARM, as in a Raspberry Pi | The code compiles; not tried on a real one |
 

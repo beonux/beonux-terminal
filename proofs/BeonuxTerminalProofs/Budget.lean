@@ -57,4 +57,16 @@ theorem never_longer_than_patience (free last patience now : Nat) (past : last �
   simp only [wait]
   omega
 
+/-- `next_beat`: the moment after `last` at which all windows that nobody uses draw. -/
+def nextBeat (began last beat : Nat) : Nat := began + beat * ((last - began) / beat + 1)
+
+/-- It comes after the last picture, and no later than the patience after it. -/
+theorem beat_is_within_patience (began last beat : Nat) (after : began ≤ last) (some : 0 < beat) :
+    last < nextBeat began last beat ∧ nextBeat began last beat ≤ last + beat := by
+  have whole := Nat.div_add_mod (last - began) beat
+  have rest := Nat.mod_lt (last - began) some
+  simp only [nextBeat, Nat.mul_add, Nat.mul_one]
+  generalize beat * ((last - began) / beat) = many at whole ⊢
+  omega
+
 end BeonuxTerminalProofs.Budget

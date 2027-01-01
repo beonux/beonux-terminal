@@ -73,6 +73,45 @@ fn eight_windows_share_one_budget() {
 }
 
 #[test]
+fn windows_that_nobody_uses_make_room_for_much_reading() {
+    let (cost, reading) = (Duration::from_micros(600), Duration::from_millis(5));
+    let watchers = [Watcher::Elsewhere; 8];
+    let (counts, share) = drawn_beside(&watchers, cost, reading);
+    assert!(counts.iter().all(|&count| count == 11), "{counts:?}");
+    assert!(share < 0.006, "{share}");
+    // The one in use draws as before.
+    let (with_much, _) = drawn_beside(&[Watcher::Reading], cost, reading);
+    let (with_little, _) = drawn_beside(&[Watcher::Reading], cost, cost);
+    assert_eq!(with_much, with_little);
+}
+
+#[test]
+fn windows_that_nobody_uses_draw_together() {
+    let start = Instant::now();
+    let mut budget = Budget::new(start);
+    let (own, others) = (Duration::from_millis(1), SECOND);
+    budget.pay(start, Used { own, others });
+    let now = start + Duration::from_millis(500);
+    let wait = |last| {
+        let last = start + Duration::from_millis(last);
+        budget.wait(now, Some(last), Watcher::Elsewhere)
+    };
+    assert_eq!(wait(10), Duration::from_millis(487));
+    assert_eq!(wait(490), wait(10));
+}
+
+#[test]
+fn a_large_output_that_is_over_holds_up_nobody() {
+    let start = Instant::now();
+    let mut budget = Budget::new(start);
+    let (own, others) = (Duration::from_millis(1), 60 * SECOND);
+    budget.pay(start, Used { own, others });
+    let later = start + SECOND;
+    let wait = budget.wait(later, Some(later), Watcher::Elsewhere);
+    assert_eq!(wait, Duration::ZERO);
+}
+
+#[test]
 fn a_person_who_types_waits_34_milliseconds_at_most() {
     // Twenty times as slow as the computer on which this was written.
     let (counts, _) = drawn(&[Watcher::Acting], Duration::from_millis(12));

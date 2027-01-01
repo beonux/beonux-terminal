@@ -42,7 +42,14 @@ Eight shells in one window wrote coloured lines, Chinese characters and lists of
 
 In a virtual machine, with eight tabs, the version before went from 32.7 to 48.2 MB in 19 minutes. The pages that hold the lines differ in size, and each new one left a hole in the memory that nothing fitted into. Now a full page takes the room of the oldest one.
 
-The work was 5.6 to 7.4 % of one core with both versions, above the 5 % that the short cases keep to. About two thirds of it is for reading so much text, and the rest for drawing.
+The work was 5.6 to 7.4 % of one core with both versions of that night, above the 5 % that the short cases keep to. About two thirds of it was for reading so much text, and the rest for drawing. Since then shells that nobody uses draw together. Each pair ran at the same time, for 45 seconds:
+
+| Eight shells in one window that write without a pause | Before | 0.0.1 |
+| :--- | ---: | ---: |
+| Nobody uses the window | 6.0 to 6.6 % | 4.0 to 4.4 % |
+| A person watches one of them | 5.8 to 7.2 % | 5.4 to 6.6 % |
+
+The second row stays above 5 %: reading alone takes over 4, and the shell before a person draws as often as always.
 
 ## A small computer, as far as one can try without one
 
