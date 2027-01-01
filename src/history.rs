@@ -42,6 +42,9 @@ struct Page {
     entries: Vec<Entry>,
 }
 
+/// Less than this many letters, runs or lines are never worth giving back.
+const SMALL: usize = 1024;
+
 /// How many of the latest styles are searched.
 const LATEST: usize = 8;
 
@@ -97,18 +100,15 @@ impl Page {
 
     /// Takes over what a full page holds, and leaves that one empty with its room.
     fn take_over(&mut self, full: &mut Self) {
-        make_room(&mut self.runs, full.runs.len());
-        make_room(&mut self.styles, full.styles.len());
-        make_room(&mut self.entries, full.entries.len());
+        hand_over(&mut full.runs, &mut self.runs);
+        hand_over(&mut full.styles, &mut self.styles);
+        hand_over(&mut full.entries, &mut self.entries);
+        let mut old = std::mem::take(&mut full.text).into_bytes();
         let mut text = std::mem::take(&mut self.text).into_bytes();
-        make_room(&mut text, full.text.len());
-        // It is empty, so it is text.
+        hand_over(&mut old, &mut text);
+        // Nothing was cut, so both are text.
+        full.text = String::from_utf8(old).unwrap_or_default();
         self.text = String::from_utf8(text).unwrap_or_default();
-        self.text.push_str(&full.text);
-        self.runs.append(&mut full.runs);
-        self.styles.append(&mut full.styles);
-        self.entries.append(&mut full.entries);
-        full.text.clear();
     }
 
     fn clear(&mut self) {
@@ -116,6 +116,17 @@ impl Page {
         self.runs.clear();
         self.styles.clear();
         self.entries.clear();
+    }
+}
+
+/// Moves all into the other list. The first one keeps its room, unless it has far more than it
+/// needed: lines as wide as the largest window are rare, and their room would stay for good.
+fn hand_over<T>(full: &mut Vec<T>, list: &mut Vec<T>) {
+    let held = full.len();
+    make_room(list, held);
+    list.append(full);
+    if full.capacity() > 4 * held.max(SMALL) {
+        *full = Vec::with_capacity(2 * held);
     }
 }
 
@@ -256,6 +267,9 @@ impl History {
 }
 
 #[cfg(test)]
+mod against_a_plain_list;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -303,6 +317,19 @@ mod tests {
         });
         assert_eq!(history.numbers(), 768..769);
         assert_eq!(&*history.line(768).unwrap_or_default().text, "last");
+    }
+
+    #[test]
+    fn the_room_of_one_wide_page_is_given_back() {
+        let mut history = History::new(4 * PAGE);
+        let wide = Line {
+            text: "漢".repeat(1000).into(),
+            ..Line::default()
+        };
+        (0..PAGE).for_each(|_| history.push_line(&wide));
+        (0..8).for_each(|round| add_page(&mut history, round));
+        let most = history.pages.iter().map(|page| page.text.capacity()).max();
+        assert!(most < Some(100_000), "{most:?}");
     }
 
     #[test]
