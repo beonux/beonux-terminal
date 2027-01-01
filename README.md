@@ -227,6 +227,8 @@ A line that makes no sense is named in the journal and changes nothing. These ke
 | Keys | What they do |
 | :--- | :--- |
 | Ctrl Shift B | Show or hide the list of sessions |
+| Ctrl Shift F2 | Rename the session |
+| Ctrl Shift Page Up, Page Down | Move the session in the list |
 | Ctrl Shift T, N, W | New tab, new window, close the tab |
 | Ctrl Shift F | Find |
 | Ctrl Shift C, V | Copy, paste |

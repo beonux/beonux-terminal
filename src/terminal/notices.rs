@@ -203,7 +203,8 @@ impl State {
 
 /// Whether a character may stand in a title or a notice. Those that control do not, nor those that
 /// turn the text after them around: with them a name could read as another one.
-pub(super) fn is_shown(one: char) -> bool {
+#[must_use]
+pub fn is_shown(one: char) -> bool {
     !one.is_control() && !matches!(one, '\u{2028}'..='\u{202E}' | '\u{2066}'..='\u{2069}')
 }
 

@@ -66,6 +66,8 @@ A tab is a session: one shell, or several that share its place. One session need
 
 - **Order:** Who needs a person stands at the top. Then come the projects, in the order of their first session. Ctrl Tab goes the same way.
 - **Project:** The folder with a `.git` in it or above it, or else the folder itself. The answer is kept until the folder changes. Another thread looks for it, so a disk of a computer that does not answer does not stop the window.
+- **Names:** A person can give a session a name. It stays, whatever programs say, and comes back after a restart. An empty name is the way back. No line moves while a name is written.
+- **Moving:** A line can be dragged, or moved with the keys. Within its project only the session moves. Over another project its own project moves as a whole, because a session cannot leave its folder.
 - **Signs:** A sign says what a program itself has told: its state (OSC 7501), its progress (OSC 9;4) or a notice. Nobody guesses from the text on the screen, so a program that tells nothing has no sign. Each sign has its own shape, a meaning for a screen reader, and stands still.
 - **Cards:** Each shell lies on a card. With a list, or with several shells in a session, its first line says the name, the folder and the program that runs. Only the first word of a command is shown, because the others may hold a password.
 - **Narrow windows:** Under 610 pixels the list lies over the shells when a person asks for it, and goes when a session is chosen.

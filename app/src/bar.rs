@@ -123,6 +123,7 @@ pub fn main_menu() -> gtk::MenuButton {
         ("tab-new-symbolic", "New tab", "win.new-tab"),
         ("window-new-symbolic", "New window", "app.new-window"),
         ("view-list-symbolic", "Sessions", "win.list"),
+        ("document-edit-symbolic", "Rename", "win.rename"),
         ("view-dual-symbolic", "Shell beside", "win.shell-beside"),
         ("view-paged-symbolic", "Shell below", "win.shell-below"),
         ("edit-find-symbolic", "Find", "win.find"),

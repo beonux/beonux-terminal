@@ -32,6 +32,7 @@ Shell beside = Shell à côté
 Shell below = Shell en dessous
 (1 of {}) = (1 sur {})
 Sessions = Sessions
+Rename = Renommer
 Needs you = En attente de vous
 Working = En cours
 Working, {} % = En cours, {} %

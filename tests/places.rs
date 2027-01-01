@@ -28,9 +28,15 @@ fn windows() -> Vec<Window> {
     let one = |place, used| Window {
         size: (987, 610),
         seen: 0,
-        tabs: vec![Tab { place, used }],
+        tabs: vec![Tab {
+            place,
+            used,
+            name: String::new(),
+        }],
     };
-    vec![one(beside, 2), one(Place::shell(Path::new("/tmp")), 0)]
+    let mut named = one(Place::shell(Path::new("/tmp")), 0);
+    named.tabs[0].name = "50% of é".to_owned();
+    vec![one(beside, 2), named]
 }
 
 #[test]
@@ -42,6 +48,7 @@ fn what_was_written_is_read_again() {
         text.contains("\nshell /tmp/50%25%20of%0A%FF%20it\n"),
         "{text}"
     );
+    assert!(text.contains("\ntab 0 50%25%20of%20%C3%A9\n"), "{text}");
     assert_eq!(read(&write(&[])), Some(vec![]));
 }
 
@@ -59,6 +66,8 @@ fn a_file_that_makes_no_sense_brings_nothing_back() {
         ("window", "door"),
         ("window 987 610 0\n", ""),
         ("tab 0", "tab x"),
+        ("tab 0", "tab 0 %FF"),
+        ("tab 0", "tab 0 %G"),
         ("tab 0\nshell /\n", ""),
         ("shell /\n", ""),
         ("shell /", "shell"),

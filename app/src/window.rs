@@ -17,6 +17,7 @@ use beonux_terminal::settings::{Settings, LETTERS};
 
 mod back;
 mod heard;
+mod order;
 mod shared;
 mod sides;
 
@@ -186,6 +187,7 @@ impl Window {
         tab.rename();
         self.stack.add_child(&tab.page);
         self.connect_tab(&tab);
+        self.connect_order(&tab);
         self.tabs.borrow_mut().push(tab);
         self.show_list();
     }
@@ -363,6 +365,7 @@ impl Window {
             self.add(name, move |window| window.resize_letters(by));
         }
         self.add_shared();
+        self.add_order();
         self.add_for_tabs();
     }
 

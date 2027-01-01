@@ -15,12 +15,14 @@ use crate::tab::Tab;
 impl Window {
     /// Opens a tab as it was. Its shells start when somebody looks at it.
     pub(super) fn bring_back(self: &Rc<Self>, tab: &places::Tab) {
+        let name = tab.name.clone();
         let mut found = Vec::new();
         let page = self.build(&tab.place, &mut found);
         let used = found.get(tab.used).or_else(|| found.first());
         let used = used.map(|pane| pane.view.clone());
         let tab = Tab::with(&page, found);
         used.inspect(|used| tab.enter(used));
+        tab.naming.set(&name);
         self.add_tab(tab);
     }
 

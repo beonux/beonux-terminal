@@ -6,7 +6,7 @@
 //! ```text
 //! beonux-terminal 1
 //! window 987 610 0
-//! tab 1
+//! tab 1 Release%20notes
 //! beside 500
 //! shell /home/ada
 //! below 618
@@ -66,6 +66,8 @@ pub struct Tab {
     pub place: Place,
     /// Which of them is in use, counted from the left and from above.
     pub used: usize,
+    /// The name that a person gave it, or nothing.
+    pub name: String,
 }
 
 /// A window.
@@ -88,7 +90,12 @@ pub fn write(windows: &[Window]) -> String {
         // Writing into a text cannot fail.
         let _ = writeln!(text, "window {width} {height} {}", window.seen);
         for tab in &window.tabs {
-            let _ = writeln!(text, "tab {}", tab.used);
+            let _ = write!(text, "tab {}", tab.used);
+            if !tab.name.is_empty() {
+                text.push(' ');
+                hide(tab.name.as_bytes(), &mut text);
+            }
+            text.push('\n');
             write_place(&tab.place, &mut text);
         }
     }
@@ -183,10 +190,12 @@ struct Reader<'t> {
 }
 
 impl Reader<'_> {
-    fn tab(&mut self, used: &str) -> Option<Tab> {
+    fn tab(&mut self, line: &str) -> Option<Tab> {
+        let (used, name) = line.split_once(' ').unwrap_or((line, ""));
         let used = used.parse().ok()?;
+        let name = String::from_utf8(shown(name)?).ok()?;
         let place = self.place(DEEPEST)?;
-        Some(Tab { place, used })
+        Some(Tab { place, used, name })
     }
 
     fn place(&mut self, deepest: usize) -> Option<Place> {

@@ -27,6 +27,9 @@ window.beonux.light { --bx-ground: #FFFFFF; --bx-needs: #5F3800; }
 .tab.news > button.choose { font-weight: 700; }
 .tab .within { color: var(--bx-quiet); font-weight: 400; }
 .tab > button:focus-visible { outline: 2px solid var(--bx-text); outline-offset: -3px; }
+/* Here a line lands that is let go. */
+.tab:drop(active) { border-radius: 13px; box-shadow: inset 0 0 0 2px var(--bx-accent); }
+.tab > entry { min-height: 34px; margin: 5px; padding: 0 13px; border: none; border-radius: 13px; outline: none; background: var(--bx-raised); box-shadow: inset 0 0 0 2px var(--bx-accent); color: var(--bx-text); font-size: 13px; }
 .sign { min-width: 13px; min-height: 13px; border-radius: 13px; -gtk-icon-size: 13px; --hole: color-mix(in srgb, var(--bx-accent) 5%, var(--bx-page)); }
 .tab.on .sign { --hole: var(--bx-raised); }
 .sign.works { background: radial-gradient(circle, var(--hole) 0 34%, transparent 36%), conic-gradient(var(--bx-accent) 0 75%, var(--bx-rim) 75%); }

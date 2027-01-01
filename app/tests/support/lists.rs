@@ -4,6 +4,7 @@
 use gtk::prelude::*;
 
 use crate::acts::act;
+use crate::pointer::Pointer;
 use crate::stage::{find, Stage};
 
 /// Brings the window to this width.
@@ -50,6 +51,125 @@ fn check_handle(stage: &Stage, width: i32) {
             assert!(!is_button(stage, x, y), "a button at {x},{y} of {width}");
         }
     }
+}
+
+/// The field for the name of the session in use, while it is open.
+fn field(stage: &Stage) -> Option<gtk::Entry> {
+    let tab = stage.window.tab().unwrap();
+    Some(tab.naming.field.clone()).filter(WidgetExt::is_visible)
+}
+
+fn title(stage: &Stage) -> String {
+    stage.window.window.title().unwrap_or_default().into()
+}
+
+/// The name by hand stays, whatever programs say, until a person takes it away.
+pub fn takes_a_name_by_hand() {
+    let stage = Stage::new("name", "$ ");
+    let view = stage.view();
+    act(&stage, "rename");
+    assert!(stage.list().is_some(), "also one session has a line then");
+    stage.shoot("rename");
+    let written = field(&stage).expect("a field");
+    written.set_text("Release\u{202e} notes");
+    written.emit_activate();
+    assert!(field(&stage).is_none());
+    assert_eq!(title(&stage), "Release notes");
+    stage.wait("the keys in the shell", |_| view.is_focus());
+    stage.run("printf '\\e]0;Another\\a'");
+    assert_eq!(title(&stage), "Release notes");
+    let kept = stage.window.kept().unwrap();
+    assert_eq!(kept.tabs[0].name, "Release notes");
+    assert_eq!(title(&stage.again(&kept)), "Release notes");
+    // Nothing in the field is the way back.
+    act(&stage, "rename");
+    let written = field(&stage).expect("a field");
+    assert_eq!(written.text(), "Release notes");
+    written.set_text("");
+    written.emit_activate();
+    stage.wait("the name of the program", |stage| {
+        title(stage) != "Release notes"
+    });
+}
+
+/// A line that stands under a name that is written stays there, and a click elsewhere keeps the name.
+pub fn keeps_a_name_when_another_session_is_chosen() {
+    let stage = Stage::new("name-two", "$ ");
+    act(&stage, "new-tab");
+    stage.wait("its shell", Stage::has_prompt);
+    let (view, before) = (stage.view(), stage.window.order());
+    act(&stage, "rename");
+    field(&stage).expect("a field").set_text("Mine");
+    view.write(b"printf '\\e]7501;state=blocked:app=x\\a'; read -r\r".to_vec());
+    std::thread::sleep(std::time::Duration::from_millis(200));
+    stage.settle();
+    assert_eq!(stage.window.order(), before, "no line moves under the name");
+    act(&stage, "next-tab");
+    act(&stage, "next-tab");
+    assert!(field(&stage).is_none());
+    assert_eq!(title(&stage), "Mine");
+    stage.wait("the top", |stage| stage.window.order()[0] == before[1]);
+}
+
+/// The keys and a dragged line do the same. The session in use stays in use.
+pub fn moves_a_session_in_the_list() {
+    let stage = Stage::new("order", "$ ");
+    act(&stage, "new-tab");
+    act(&stage, "new-tab");
+    stage.settle();
+    let order = stage.window.order();
+    let &[one, two, three] = order.as_slice() else {
+        panic!("{order:?}");
+    };
+    act(&stage, "session-up");
+    assert_eq!(stage.window.order(), [one, three, two]);
+    assert_eq!(stage.window.tab().unwrap().number, three);
+    act(&stage, "session-up");
+    act(&stage, "session-up");
+    assert_eq!(stage.window.order(), [three, one, two]);
+    act(&stage, "session-down");
+    assert_eq!(stage.window.order(), [one, three, two]);
+    let drop = |onto: u32, number: u32| {
+        let line = stage.window.line(onto).unwrap();
+        let all = line.observe_controllers();
+        let mut all = (0..all.n_items()).filter_map(|at| all.item(at));
+        let target = all.find_map(|one| one.downcast::<gtk::DropTarget>().ok());
+        let words: [&dyn gtk::glib::value::ToValue; 3] =
+            [&gtk::glib::BoxedValue(number.to_value()), &0.0, &0.0];
+        target.unwrap().emit_by_name::<bool>("drop", &words)
+    };
+    assert!(drop(one, two));
+    assert_eq!(stage.window.order(), [two, one, three]);
+    assert!(!drop(one, 9999), "a line of another window");
+    assert_eq!(stage.window.tab().unwrap().number, three);
+    assert_eq!(stage.window.kept().unwrap().seen, 2);
+}
+
+/// A true pointer takes a line along, and a click still chooses one.
+pub fn is_changed_by_a_pointer() {
+    let stage = Stage::new("pointer", "$ ");
+    act(&stage, "new-tab");
+    act(&stage, "new-tab");
+    let pointer = Pointer::over(&stage);
+    let order = stage.window.order();
+    let all = stage.window.window.child().unwrap();
+    let top = |number: u32| {
+        let line = stage.window.line(number).unwrap();
+        f64::from(line.compute_bounds(&all).unwrap().y()) + 22.0
+    };
+    pointer.go(&stage, 55.0, top(order[0]));
+    pointer.press(&stage, true);
+    pointer.press(&stage, false);
+    stage.wait("a click", |stage| {
+        stage.window.tab().unwrap().number == order[0]
+    });
+    let far = top(order[2]) - top(order[0]);
+    pointer.press(&stage, true);
+    pointer.pull(&stage, 0.0, far);
+    stage.shoot("dragged");
+    pointer.press(&stage, false);
+    let wanted = [order[1], order[2], order[0]];
+    stage.wait("the new order", |stage| stage.window.order() == wanted);
 }
 
 /// A finger needs 44 points each way, and a line has them.

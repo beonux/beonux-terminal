@@ -39,10 +39,14 @@ enum Place {
     Over,
 }
 
+/// Whether a list has room beside the shells. A window that has no size yet gets the usual one.
+const fn is_wide(width: i32) -> bool {
+    width == 0 || width >= list::BESIDE
+}
+
 /// Where the list belongs in a window of this width with so many sessions.
 fn place(width: i32, count: usize, wish: Option<bool>, is_over: bool) -> Place {
-    // A window that has no size yet gets the usual one.
-    let is_wide = width == 0 || width >= list::BESIDE;
+    let is_wide = is_wide(width);
     if is_wide && wish.unwrap_or(count > 1) {
         Place::Beside
     } else if !is_wide && is_over {
@@ -164,7 +168,7 @@ impl Window {
     fn turn_list(&self) {
         let (width, sides) = (self.window.width(), &self.sides);
         let is_shown = sides.place(width, self.count()) != Place::Nowhere;
-        if width >= list::BESIDE {
+        if is_wide(width) {
             sides.wish.set(Some(!is_shown));
         } else {
             sides.is_over.set(!is_shown);
@@ -176,6 +180,14 @@ impl Window {
             self.tab().inspect(|tab| {
                 tab.head.child_focus(gtk::DirectionType::TabForward);
             });
+        }
+    }
+
+    /// Shows the list if it is not there, also for a single session.
+    pub(super) fn open_list(&self) {
+        let sides = &self.sides;
+        if sides.place(self.window.width(), self.count()) == Place::Nowhere {
+            self.turn_list();
         }
     }
 

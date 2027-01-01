@@ -10,7 +10,7 @@ mod orders;
 mod pictures;
 
 pub use modes::{Modes, Mouse};
-pub use notices::{Note, Progress, Status};
+pub use notices::{is_shown, Note, Progress, Status};
 pub use pictures::Shown;
 
 use crate::block::Blocks;

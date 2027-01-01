@@ -13,6 +13,7 @@ All notable changes to this project will be documented in this file.
 ### Changes
 
 - A list at the left shows your sessions by project once there are two. Who needs you stands at the top, and a sign says what each program does. It replaces the tabs at the top of the window.
+- Give a session a name of your own, and drag it to another place in the list. Both come back after a restart.
 - Each shell is a card with its name, its folder and the program that runs.
 - Programs can say whether they work, wait for you, are done or have failed, with OSC 7501. Programs such as AI agents use it, and without it there is no sign.
 - No line is cut in half at the top of a shell any more.

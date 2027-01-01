@@ -12,6 +12,7 @@ use gtk::accessible::Property;
 use gtk::prelude::*;
 
 use crate::list::Entry;
+use crate::naming::Naming;
 use crate::notices::Teller;
 use crate::pane::Pane;
 use crate::panes::{self, Way};
@@ -51,6 +52,8 @@ pub struct Tab {
     pub number: u32,
     /// What shows its notices.
     pub teller: Teller,
+    /// The name that a person gave it.
+    pub naming: Naming,
     name: gtk::Label,
     within: gtk::Label,
     sign: gtk::Image,
@@ -107,13 +110,16 @@ impl Tab {
         close.set_tooltip_text(Some(&say("Close tab")));
         close.update_property(&[Property::Label(&say("Close tab"))]);
         let head = gtk::Box::builder().css_classes(["tab"]).build();
+        let naming = Naming::default();
         head.append(&title);
+        head.append(&naming.field);
         head.append(&close);
         Self {
             page,
             head,
             number: next_number(),
             teller: Teller::default(),
+            naming,
             name,
             within,
             sign,
@@ -131,6 +137,24 @@ impl Tab {
     pub fn connect(&self, choose: impl Fn() + 'static, close: impl Fn() + 'static) {
         self.title.connect_clicked(move |_| choose());
         self.close.connect_clicked(move |_| close());
+    }
+
+    /// Lets this gesture take its line along.
+    pub fn lead(&self, source: gtk::DragSource) {
+        self.title.add_controller(source);
+    }
+
+    /// Lets a person write its name in the list.
+    pub fn ask_name(&self) {
+        self.title.set_visible(false);
+        self.close.set_visible(false);
+        self.naming.open(&self.name());
+    }
+
+    /// Shows its name again.
+    pub fn show_name(&self) {
+        self.title.set_visible(true);
+        self.close.set_visible(self.head.has_css_class("on"));
     }
 
     /// Its programs, in the order in which they came.
@@ -400,14 +424,16 @@ impl Tab {
         let own = self.view();
         let used = found.borrow().iter().position(|view| *view == own);
         let used = used.unwrap_or(0);
-        Some(places::Tab { place, used })
+        let name = self.naming.name().unwrap_or_default();
+        Some(places::Tab { place, used, name })
     }
 
-    /// Its name in the list: what its first program says, or the folder. Under the heading of the same
+    /// Its name in the list: that which a person gave it, or what its first program says, or the folder. Under the heading of the same
     /// name that would say nothing, so the program stands there.
     fn name(&self) -> String {
         let first = self.first();
-        let name = first.told_title().or_else(|| {
+        let own = self.naming.name().or_else(|| first.told_title());
+        let name = own.or_else(|| {
             let folder = first.title()?;
             (folder != self.project()).then_some(folder)
         });
@@ -419,7 +445,8 @@ impl Tab {
     pub fn rename(&self) -> String {
         self.learn_project();
         self.panes.borrow().iter().for_each(Pane::rename);
-        let (mut name, mut seen) = (self.name(), self.view().title());
+        let seen = self.naming.name().or_else(|| self.view().title());
+        let (mut name, mut seen) = (self.name(), seen);
         if self.hidden.get().is_some() {
             let count = self.panes.borrow().len();
             let count = say(&format!("(1 of {count})"));

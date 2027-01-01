@@ -58,6 +58,65 @@ pub fn arranged(entries: &[Entry]) -> Vec<Group> {
     groups
 }
 
+/// The session above this one, or below it, while nobody is at the top for being waited for.
+#[must_use]
+pub fn neighbour(entries: &[Entry], number: u32, is_up: bool) -> Option<u32> {
+    let calm = |entry: &Entry| Entry {
+        needs: false,
+        ..entry.clone()
+    };
+    let entries: Vec<Entry> = entries.iter().map(calm).collect();
+    let groups = arranged(&entries);
+    let order: Vec<u32> = groups.into_iter().flat_map(|group| group.tabs).collect();
+    let at = order.iter().position(|other| *other == number)?;
+    let next = if is_up { at.checked_sub(1)? } else { at + 1 };
+    order.get(next).copied()
+}
+
+/// The order of the tabs once `number` was brought to the place of `onto`. In its own project it is
+/// only this session that moves. Over another project all of its own one moves, because a session
+/// cannot leave its folder.
+#[must_use]
+pub fn moved(entries: &[Entry], number: u32, onto: u32) -> Vec<u32> {
+    let of = |number| entries.iter().find(|entry| entry.number == number);
+    let known = of(number).zip(of(onto)).filter(|_| number != onto);
+    let parts = known.map(|(own, other)| (part(entries, own, other), part(entries, other, own)));
+    let (moving, aim) = parts.unwrap_or_default();
+    let beside = beside(&moving, &aim);
+    let mut order: Vec<usize> = (0..entries.len()).collect();
+    order.sort_by_key(|at| {
+        if moving.contains(at) {
+            beside
+        } else {
+            (*at, 0)
+        }
+    });
+    order.iter().map(|at| entries[*at].number).collect()
+}
+
+/// Down it goes behind the last one there, and up before the first.
+fn beside(moving: &[usize], aim: &[usize]) -> (usize, i8) {
+    let is_down = moving.first() < aim.first();
+    let (at, side) = if is_down {
+        (aim.last(), 1)
+    } else {
+        (aim.first(), -1)
+    };
+    (at.copied().unwrap_or(0), side)
+}
+
+/// The places of what moves as one with this session, seen from another: itself, or its project.
+fn part(entries: &[Entry], own: &Entry, other: &Entry) -> Vec<usize> {
+    let is_same = own.project == other.project;
+    let is_part = |entry: &Entry| {
+        let is_own = entry.number == own.number;
+        is_own || (!is_same && entry.project == own.project)
+    };
+    let parts = entries.iter().enumerate();
+    let parts = parts.filter(|(_, entry)| is_part(entry));
+    parts.map(|(at, _)| at).collect()
+}
+
 /// The list as it is drawn.
 #[derive(Debug)]
 pub struct List {
@@ -112,15 +171,22 @@ impl List {
     pub fn show(&self, tabs: &[Tab]) {
         let entries: Vec<Entry> = tabs.iter().map(Tab::entry).collect();
         let groups = arranged(&entries);
-        if *self.shown.borrow() == groups {
+        // No line moves away under a name that a person writes.
+        let is_named = tabs.iter().any(|tab| tab.naming.is_open());
+        if is_named || *self.shown.borrow() == groups {
             return;
         }
+        self.draw(&groups, tabs);
+        self.shown.replace(groups);
+    }
+
+    fn draw(&self, groups: &[Group], tabs: &[Tab]) {
         // Who walks through the list with the keys stays at the line where they are.
         let walked = tabs.iter().find_map(|tab| tab.head.focus_child());
         while let Some(line) = self.lines.first_child() {
             self.lines.remove(&line);
         }
-        for group in &groups {
+        for group in groups {
             self.lines.append(&heading(group));
             let of = |number: &u32| tabs.iter().find(|tab| tab.number == *number);
             for tab in group.tabs.iter().filter_map(of) {
@@ -131,7 +197,6 @@ impl List {
         walked.inspect(|button| {
             button.grab_focus();
         });
-        self.shown.replace(groups);
     }
 
     /// Takes a tab out that is closed.
@@ -202,6 +267,37 @@ mod tests {
         let wanted = [group(Some("snake"), &[1, 3]), group(Some("site"), &[2])];
         assert_eq!(arranged(&entries), wanted);
         assert_eq!(arranged(&[]), []);
+    }
+
+    #[test]
+    fn a_session_moves_in_its_project_and_a_project_as_a_whole() {
+        let entries = [
+            entry(1, "snake", false),
+            entry(2, "site", false),
+            entry(3, "snake", true),
+            entry(4, "snake", false),
+        ];
+        assert_eq!(moved(&entries, 1, 4), [2, 3, 4, 1]);
+        assert_eq!(moved(&entries, 4, 1), [4, 1, 2, 3]);
+        assert_eq!(moved(&entries, 2, 1), [2, 1, 3, 4]);
+        assert_eq!(moved(&entries, 3, 2), [2, 1, 3, 4]);
+        assert_eq!(moved(&entries, 3, 3), [1, 2, 3, 4], "its own place");
+        assert_eq!(moved(&entries, 9, 1), [1, 2, 3, 4], "it is closed already");
+    }
+
+    #[test]
+    fn the_neighbour_is_the_line_above_or_below() {
+        let entries = [
+            entry(1, "snake", false),
+            entry(2, "site", false),
+            entry(3, "snake", true),
+        ];
+        assert_eq!(neighbour(&entries, 1, false), Some(3));
+        assert_eq!(neighbour(&entries, 3, false), Some(2));
+        assert_eq!(neighbour(&entries, 3, true), Some(1));
+        assert_eq!(neighbour(&entries, 1, true), None);
+        assert_eq!(neighbour(&entries, 2, false), None);
+        assert_eq!(neighbour(&entries, 9, true), None);
     }
 
     #[test]

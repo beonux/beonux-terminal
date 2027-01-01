@@ -18,7 +18,11 @@ fn place(name: &str) -> PathBuf {
 
 fn windows() -> Vec<Window> {
     let place = Place::shell(Path::new("/tmp"));
-    let tabs = vec![Tab { place, used: 0 }];
+    let tabs = vec![Tab {
+        place,
+        used: 0,
+        name: String::new(),
+    }];
     vec![Window {
         size: (987, 610),
         seen: 0,

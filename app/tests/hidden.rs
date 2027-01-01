@@ -17,12 +17,24 @@ mod looks;
 mod news;
 #[path = "support/pictures.rs"]
 mod pictures;
+#[path = "support/pointer.rs"]
+mod pointer;
 #[path = "support/shared.rs"]
 mod shared;
 #[path = "support/stage.rs"]
 mod stage;
 
-const TRIES: [(&str, fn()); 45] = [
+const TRIES: [(&str, fn()); 49] = [
+    ("a pointer changes the list", lists::is_changed_by_a_pointer),
+    ("a name by hand stays", lists::takes_a_name_by_hand),
+    (
+        "a name stays with another session",
+        lists::keeps_a_name_when_another_session_is_chosen,
+    ),
+    (
+        "a session moves in the list",
+        lists::moves_a_session_in_the_list,
+    ),
     (
         "the handle of the desktop stays free",
         lists::leaves_the_handle_of_the_desktop_free,

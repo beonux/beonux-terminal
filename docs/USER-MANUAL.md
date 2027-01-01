@@ -21,6 +21,8 @@ On Beonux, Super does the same as Ctrl and Shift together for T, N, W, F, C, V, 
 | Keys | What they do |
 | :--- | :--- |
 | Ctrl Shift B | Show or hide the list of sessions |
+| Ctrl Shift F2 | Rename the session |
+| Ctrl Shift Page Up, Page Down | Move the session up or down in the list |
 | Ctrl Shift T, N, W | New tab, new window, close the tab |
 | Ctrl Tab, Ctrl Shift Tab | Next tab, the one before |
 | Ctrl Shift O, E | Another shell beside this one, or below it |
@@ -51,6 +53,10 @@ A sign at the right of a line says what the program does:
 | A point | Something new |
 
 A program without a sign has said nothing about itself. The terminal does not guess.
+
+To give a session a name, choose **Rename** in the menu. Return keeps the name and Escape forgets it. To go back to the name that the program gives, leave the field empty.
+
+Drag a line to another place to change the order. With a finger, rest on the line first. Over another project, the whole project moves.
 
 In a narrow window the list lies over the shells. The button beside the menu opens it, and Escape closes it. In a wide window, the same button and keys hide the list or bring it back.
 
