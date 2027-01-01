@@ -293,6 +293,19 @@ mod tests {
     }
 
     #[test]
+    fn a_history_that_keeps_nothing_starts_each_page_empty() {
+        let mut history = History::new(0);
+        (0..3).for_each(|round| add_page(&mut history, round));
+        assert_eq!(history.numbers(), 512..768);
+        history.push_line(&Line {
+            text: "last".into(),
+            ..Line::default()
+        });
+        assert_eq!(history.numbers(), 768..769);
+        assert_eq!(&*history.line(768).unwrap_or_default().text, "last");
+    }
+
+    #[test]
     fn a_page_keeps_little_room_that_it_does_not_need() {
         let mut list: Vec<u8> = Vec::with_capacity(4000);
         make_room(&mut list, 1000);
