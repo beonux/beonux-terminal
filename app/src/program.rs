@@ -143,6 +143,8 @@ pub struct Program {
     pub settings: RefCell<Settings>,
     /// What remembers the windows.
     pub keeper: Keeper,
+    /// The last failure that was told, and the window that tells it.
+    failure: RefCell<(String, glib::WeakRef<gtk::Window>)>,
     files: PathBuf,
     windows: RefCell<Vec<Weak<Window>>>,
 }
@@ -156,9 +158,25 @@ impl Program {
             settings: RefCell::default(),
             has_buttons,
             keeper: Keeper::default(),
+            failure: RefCell::default(),
             files,
             windows: RefCell::default(),
         })
+    }
+
+    /// Whether a window tells this failure right now.
+    pub(crate) fn tells(&self, error: &str) -> bool {
+        let failure = self.failure.borrow();
+        failure.0 == error
+            && failure
+                .1
+                .upgrade()
+                .is_some_and(|window| window.is_visible())
+    }
+
+    /// This window tells this failure.
+    pub(crate) fn note_failure(&self, error: &str, window: &gtk::Window) {
+        *self.failure.borrow_mut() = (error.to_owned(), window.downgrade());
     }
 
     /// The shell of the person, in this folder or in the home folder.

@@ -138,8 +138,11 @@ pub fn chooses_a_block() {
     assert_eq!(copied(&stage), "echo first; echo more");
     act(&stage, "run-again");
     stage.wait("the same output again", |stage| {
-        stage.text().matches("\nfirst\nmore\n").count() == 2
+        stage.text().matches("\nfirst\nmore\n$").count() == 2
     });
+    // The new lines have moved the text up, so look for it again.
+    stage.settle();
+    let place = point(&stage, "\nmore");
     // Escape lets go of the block, and the shell does not see it: an Escape before a letter
     // would be Alt and that letter there.
     view.button_down(Some(Button::Left), 1, place, 0);

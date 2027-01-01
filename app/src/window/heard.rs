@@ -100,7 +100,12 @@ impl Window {
         }
     }
 
+    /// Tells once that a program cannot start. Where files have run out, a window for each of many
+    /// would take the last ones, and GTK ends the process then.
     fn say_failure(self: &Rc<Self>, view: &View, error: &str) {
+        if self.program.tells(error) {
+            return self.close(view);
+        }
         let question = Question {
             text: &say(&format!("This program cannot start: {error}")),
             detail: "",
@@ -108,8 +113,9 @@ impl Window {
             main: &say("Close"),
         };
         let (weak, view) = (Rc::downgrade(self), view.clone());
-        question.ask(&self.window, move |_| {
+        let told = question.ask(&self.window, move |_| {
             weak.upgrade().inspect(|window| window.close(&view));
         });
+        self.program.note_failure(error, &told);
     }
 }

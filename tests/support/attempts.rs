@@ -8,7 +8,7 @@ use beonux_terminal::keys::pasted;
 use beonux_terminal::layout::{Measures, Position};
 use beonux_terminal::line::Line;
 use beonux_terminal::places;
-use beonux_terminal::selection::{find, Selection, Unit};
+use beonux_terminal::selection::{find, Place, Selection, Unit};
 use beonux_terminal::settings::{read, LETTERS, MOST_LINES};
 use beonux_terminal::terminal::Terminal;
 use beonux_terminal::width::width;
@@ -126,7 +126,11 @@ pub fn window(bytes: &[u8]) {
             continue;
         };
         match order % 5 {
-            0 => terminal.resize(usize::from(*one % 32), usize::from(*two % 64)),
+            0 => follow(
+                &mut terminal,
+                usize::from(*one % 32),
+                usize::from(*two % 64),
+            ),
             1 => position = scrolled(&terminal, position, f64::from(*one) * 9.0 - 999.0, *two),
             2 => mark(&terminal, u64::from(*one), usize::from(*two)),
             3 => search(&terminal, &String::from_utf8_lossy(text), one % 2 == 0),
@@ -146,6 +150,43 @@ fn scrolled(terminal: &Terminal, from: Position, by: f64, height: u8) -> Positio
         assert!(pair[0].number == pair[1].number + 1 && pair[0].top > pair[1].top);
     }
     position
+}
+
+/// What stands at a place, if anything does.
+fn character_at(terminal: &Terminal, (number, column): Place) -> Option<char> {
+    let line = terminal.screen().line(number)?;
+    let mut characters = line.characters();
+    characters
+        .find(|(at, character)| *at == column && width(*character) > 0)
+        .map(|(_, character)| character)
+}
+
+/// A new size. Every place keeps its character, other than blanks at the end of a line, unless its line is gone.
+fn follow(terminal: &mut Terminal, rows: usize, columns: usize) {
+    // Places belong to the usual screen, and a full-screen program has another one.
+    if terminal.is_alternate() {
+        return terminal.resize(rows, columns);
+    }
+    let numbers = terminal.screen().numbers();
+    let all = numbers.flat_map(|number| (0..64).step_by(5).map(move |at| (number, at)));
+    let mut places: Vec<Place> = all
+        .filter(|place| character_at(terminal, *place).is_some_and(|one| one != ' '))
+        .collect();
+    let before: Vec<_> = places
+        .iter()
+        .map(|place| character_at(terminal, *place))
+        .collect();
+    terminal.resize_following(rows, columns, &mut places);
+    let kept = terminal.screen().numbers();
+    // Text below the cursor is lost where it no longer fits, and a line above leaves a full history.
+    // A wide character has no room in a single column.
+    for (place, before) in places.iter().zip(before) {
+        let is_gone = !kept.contains(&place.0) || columns < 2;
+        assert!(
+            is_gone || character_at(terminal, *place) == before,
+            "{place:?} {before:?}"
+        );
+    }
 }
 
 fn mark(terminal: &Terminal, line: u64, column: usize) {

@@ -14,7 +14,7 @@ use crate::sign::Sign;
 use crate::start::Start;
 use crate::texts::say;
 use crate::theme::Palette;
-use crate::view::{Notice, View};
+use crate::view::{names, Notice, View};
 
 /// A program in a tab.
 #[derive(Clone, Debug)]
@@ -119,11 +119,12 @@ impl Pane {
     #[must_use]
     pub fn place(&self) -> String {
         let folder = self.view.told_folder().unwrap_or_default();
-        match folder.strip_prefix(gtk::glib::home_dir()) {
+        let place = match folder.strip_prefix(gtk::glib::home_dir()) {
             Ok(inner) if inner.as_os_str().is_empty() => "~".to_owned(),
             Ok(inner) => format!("~/{}", inner.display()),
             Err(_) => folder.display().to_string(),
-        }
+        };
+        names::clean(&place)
     }
 
     /// What its program says that it does. `is_new` is whether nobody has seen it.

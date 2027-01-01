@@ -18,7 +18,7 @@ use crate::pane::Pane;
 use crate::panes::{self, Way};
 use crate::sign::Sign;
 use crate::texts::say;
-use crate::view::{Notice, View};
+use crate::view::{names, Notice, View};
 
 /// A number that no tab has had.
 fn next_number() -> u32 {
@@ -30,15 +30,7 @@ fn next_number() -> u32 {
 fn project(folder: &Path) -> String {
     let mut above = folder.ancestors();
     let root = above.find(|folder| folder.join(".git").exists());
-    folder_name(root.unwrap_or(folder))
-}
-
-fn folder_name(folder: &Path) -> String {
-    if folder == gtk::glib::home_dir() {
-        return "~".to_owned();
-    }
-    let name = folder.file_name().unwrap_or(folder.as_os_str());
-    name.to_string_lossy().into_owned()
+    names::of_folder(root.unwrap_or(folder))
 }
 
 /// A tab of a window.
@@ -61,6 +53,8 @@ pub struct Tab {
     is_new: Rc<Cell<bool>>,
     /// The last folder, and the project of the last one that the disk has told.
     project: Rc<RefCell<(PathBuf, String)>>,
+    /// The disk has been asked for a project and has not answered yet.
+    is_learning: Rc<Cell<bool>>,
     title: gtk::Button,
     close: gtk::Button,
     panes: Rc<RefCell<Vec<Pane>>>,
@@ -128,6 +122,7 @@ impl Tab {
             sign,
             is_new: Rc::default(),
             project: Rc::default(),
+            is_learning: Rc::default(),
             title,
             close,
             panes: Rc::new(RefCell::new(panes)),
@@ -363,31 +358,36 @@ impl Tab {
     /// The project that its first shell works in.
     #[must_use]
     pub fn project(&self) -> String {
-        let name = self.project.borrow().1.clone();
-        if name.is_empty() {
-            let folder = self.first().told_folder();
-            return folder_name(&folder.unwrap_or_default());
+        let (learnt, name) = self.project.borrow().clone();
+        let folder = self.first().told_folder().unwrap_or_default();
+        // The disk of the folder before may never answer, and then its name must not stay.
+        let is_late = self.is_learning.get() && learnt != folder;
+        if name.is_empty() || is_late {
+            return names::of_folder(&folder);
         }
         name
     }
 
     /// Looks for the project of another folder, and lets the window hear of it. The disk may be that of
-    /// a computer that does not answer, so the window does not wait for it.
+    /// a computer that does not answer, so the window does not wait for it. One question at a time: a
+    /// program could name ever new folders.
     fn learn_project(&self) {
         let Some(folder) = self.first().told_folder() else {
             return;
         };
-        if self.project.borrow().0 == folder {
+        if self.project.borrow().0 == folder || self.is_learning.replace(true) {
             return;
         }
         self.project.borrow_mut().0.clone_from(&folder);
         let (kept, view) = (Rc::downgrade(&self.project), self.first().downgrade());
+        let is_learning = Rc::clone(&self.is_learning);
         gtk::glib::spawn_future_local(async move {
             let wanted = folder.clone();
             let name = gtk::gio::spawn_blocking(move || project(&wanted)).await;
-            let kept = kept.upgrade().filter(|kept| kept.borrow().0 == folder);
-            if let (Some(kept), Ok(name)) = (kept, name) {
+            is_learning.set(false);
+            if let (Some(kept), Ok(name)) = (kept.upgrade(), name) {
                 kept.borrow_mut().1 = name;
+                // The window then asks for the folder of now, if it is another one.
                 view.upgrade()
                     .inspect(|view| view.tell_later(Notice::Title));
             }

@@ -222,7 +222,7 @@ notices = yes            # or no: none on the desktop
 keep-text = no           # or yes: the text comes back after a restart
 ```
 
-A line that makes no sense is named in the journal and changes nothing. These keys work in every window; Super is the same as Ctrl and Shift together for T, N, W, F, C and V.
+A line that makes no sense is named in the journal and changes nothing. These keys work in every window; Super is the same as Ctrl and Shift together for T, N, W, F, C, V, + and −.
 
 | Keys | What they do |
 | :--- | :--- |

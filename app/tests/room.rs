@@ -4,8 +4,12 @@
 #![warn(missing_docs)]
 
 use std::process::{Child, Command};
+use std::sync::{Mutex, PoisonError};
 use std::thread::sleep;
 use std::time::Duration;
+
+/// Both tests use the one name of the app, so they take turns.
+static TURN: Mutex<()> = Mutex::new(());
 
 /// The program, which may have so few files open that ten windows need more.
 fn start() -> Child {
@@ -18,8 +22,37 @@ fn start() -> Child {
     command.spawn().unwrap()
 }
 
+/// Opens one more tab in the first window, as the menu does. Whether the program answered.
+fn open_tab() -> bool {
+    let mut call = Command::new("gdbus");
+    call.args(["call", "--session", "--timeout", "5", "--dest"]);
+    call.args(["org.beonux.Terminal", "--object-path"]);
+    call.args(["/org/beonux/Terminal/window/1", "--method"]);
+    call.args(["org.gtk.Actions.Activate", "new-tab", "[]", "{}"]);
+    call.output().unwrap().status.success()
+}
+
+#[test]
+fn tabs_too_many_are_refused_and_the_others_live_on() {
+    let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut first = start();
+    sleep(Duration::from_secs(2));
+    for _ in 0..50 {
+        if !open_tab() {
+            break;
+        }
+        sleep(Duration::from_millis(100));
+    }
+    sleep(Duration::from_secs(1));
+    let end = first.try_wait().unwrap();
+    let _ = first.kill();
+    let _ = first.wait();
+    assert_eq!(end, None, "the window is gone, and every shell with it");
+}
+
 #[test]
 fn a_window_too_many_is_refused_and_the_others_live_on() {
+    let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
     let mut first = start();
     // The first one opens the windows of all others.
     sleep(Duration::from_secs(2));

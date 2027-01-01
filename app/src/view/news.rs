@@ -10,7 +10,7 @@ use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 
 use super::blocks::{has_failed, lasted, words, STOPPED};
-use super::{behind, Notice, View};
+use super::{behind, names, Notice, View};
 use crate::texts::say;
 
 /// How long a view waits for a picture that the desktop may never ask for, before it listens.
@@ -103,13 +103,18 @@ fn notice(terminal: &Terminal, event: Event) -> Option<News> {
     Some(News::Tell(notice))
 }
 
-/// What to say about a long command that has ended. Only its first word: the others may hold a
-/// password, and a notice can be seen by all who see the screen.
+/// What to say about a long command that has ended. Only the name of its program: the other words
+/// may hold a password, and a notice can be seen by all who see the screen.
 fn end(block: &Block) -> Option<Note> {
     let Stage::Ended { exit, time } = block.stage else {
         return None;
     };
-    let title = block.command.split_whitespace().next()?.to_owned();
+    let name = names::of_program(&block.command);
+    let title = if name.is_empty() {
+        say("Terminal")
+    } else {
+        name
+    };
     let text = if has_failed(block) {
         words(exit, time)?
     } else {
@@ -153,5 +158,9 @@ mod tests {
     fn a_notice_shows_no_words_that_may_be_secret() {
         let note = told("curl --user me:secret example.org", 0, 60).unwrap();
         assert_eq!(note.title, "curl");
+        let note = told("TOKEN=\"my secret\" curl example.org", 0, 60).unwrap();
+        assert_eq!(note.title, "curl");
+        let note = told("TOKEN=$(show secret) curl", 0, 60).unwrap();
+        assert_eq!(note.title, say("Terminal"));
     }
 }

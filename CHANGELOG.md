@@ -8,7 +8,7 @@ All notable changes to this project will be documented in this file.
 
 * **Made for busy windows**: eight windows with a busy agent each take about 3 % of one processor core. Eight shells that wrote without a pause took about 4 %, and about 6 % while one of them was watched.
 * **Commands as blocks**: each command stands with its answer, and you can jump from one to the next.
-* **The shell that you know**: tried with fourteen shells, and with tmux.
+* **The shell that you know**: zsh, bash and fish are tested at every change. Eleven more were tried by hand, and so was tmux.
 
 ### Changes
 
@@ -47,12 +47,15 @@ All notable changes to this project will be documented in this file.
 - Show pictures that programs send, in the way of Kitty or as Sixel, also in tmux. No program can make the terminal open a file for it.
 - Tell programs the size of the letters without the empty sides of the window, so that pictures have the right size.
 - Use the darker accent of Beonux in light, and the lighter quiet text in dark.
+- Show no setting before a command, such as `TOKEN=…`, in a notice, the list or a title. It may be a password.
+- Show the name of a folder without signs that turn the text around.
+- Go on working while the folder of another computer does not answer.
 - Hear the bell of a window that is covered.
 - Show the answer to a key at once. In a trial it stood in the window after 1 millisecond, and after 50 before.
 - Start the shell while the window still opens. In a trial a program ran 68 milliseconds after the call, and after 88 before.
 - Read large outputs faster: colours at twice the speed, plain text and other languages at half as much again.
 - The packages carry the licence texts of all crates inside the program, as most of them ask.
-- Many windows no longer end the terminal when the system allows few open files. It raises its limit, and refuses a window for which there is no room.
+- Many windows no longer end the terminal when the system allows few open files. It raises its limit, and refuses a window or a tab for which there is no room. It tells so once, and keeps enough files free for that.
 - A program that asks without end and never reads the answers no longer fills the memory. It loses the answers that it leaves unread.
 - A release names its parts in a second language too: CycloneDX 1.6 beside SPDX, made from the same list.
 - The text of a release has the layout of the organisation: highlights, changes, checksums.

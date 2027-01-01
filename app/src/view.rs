@@ -14,6 +14,7 @@ mod frame;
 pub mod glyphs;
 mod hand;
 mod keeping;
+pub mod names;
 mod news;
 pub mod paint;
 mod pictures;
@@ -88,7 +89,7 @@ impl View {
             let folder = start.command.get_current_dir().map(Into::into);
             view.imp().first_folder.replace(folder);
         }
-        view.imp().starts.replace(keeping::first_word(
+        view.imp().starts.replace(names::of_program(
             &start.command.get_program().to_string_lossy(),
         ));
         view.imp().is_shell.set(start.is_shell);

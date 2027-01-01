@@ -81,7 +81,7 @@ A tab is a session: one shell, or several that share its place. One session need
 
 ### The commands
 
-The shell marks where its question, the command and the output begin, with the marks known as OSC 133. zsh and bash learn them when they start, and the files of the person are read as always. A block is a command with its output, its result and its time. fish and Nushell mark them themselves. A restricted bash (rbash) is served like bash. A shell without marks, such as sh, dash, ksh, mksh, tcsh, csh, ash, Xonsh, Elvish or PowerShell, works too, only without blocks. A program that is killed cannot put the line back as it was; zsh and bash repair it before the next prompt. A test lives through a day in zsh, bash and fish: it corrects, completes, searches, stops, pastes, resizes, opens a full-screen program and leaves.
+The shell marks where its question, the command and the output begin, with the marks known as OSC 133. zsh and bash learn them when they start, and the files of the person are read as always. A block is a command with its output, its result and its time. fish and Nushell mark them themselves. A restricted bash (rbash) is served like bash. A shell without marks, such as sh, dash, ksh, mksh, tcsh, csh, ash, Xonsh or Elvish, works too, only without blocks. Each of these and Nushell was tried by hand. A program that is killed cannot put the line back as it was; zsh and bash repair it before the next prompt. A test lives through a day in zsh, bash and fish: it corrects, completes, searches, stops, pastes, resizes, opens a full-screen program and leaves.
 
 Beonux sends Super with A, C, F, S, V, X and Z to a terminal as Control and Shift with that letter. At a prompt C copies, V pastes, F searches, and the others do nothing. An editor gets all seven while it has set the user variable `beonux_editor` (OSC 1337, `SetUserVar`) to a value. An empty value or the next prompt ends that.
 
@@ -127,7 +127,7 @@ GTK asks the portal of the desktop for the settings before it opens a window, an
 
 ### Many windows
 
-GTK ends the whole process when it can open no more files, and every shell would go with it. So the terminal raises its limit for open files to 4,096 at the start, or as far as the system allows. A program in a window gets the limit back that the terminal was started with. No window opens without room for it: the terminal says so and goes on. It counts the windows for that, because a new one opens some of its files a moment later.
+GTK ends the whole process when it can open no more files, and every shell would go with it. So the terminal raises its limit for open files to 4,096 at the start, or as far as the system allows. A program in a window gets the limit back that the terminal was started with. No window and no tab opens without room for it: the terminal says so and goes on. Saying it takes a window too, which needs about forty files for a moment. So 59 stay free for each new program, and the same failure is told only once at a time. It counts the windows for that, because a new one opens some of its files a moment later.
 
 ### What a program may ask
 

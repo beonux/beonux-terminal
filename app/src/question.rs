@@ -26,8 +26,12 @@ pub struct Question<'a> {
 
 impl Question<'_> {
     /// Shows the question above a window, and tells once whether the person took the dangerous
-    /// button. Closing it in any other way means no.
-    pub fn ask(&self, above: &impl IsA<gtk::Window>, heard: impl FnOnce(bool) + 'static) {
+    /// button. Closing it in any other way means no. Returns the window of the question.
+    pub fn ask(
+        &self,
+        above: &impl IsA<gtk::Window>,
+        heard: impl FnOnce(bool) + 'static,
+    ) -> gtk::Window {
         let window = gtk::Window::builder()
             .transient_for(above)
             .modal(true)
@@ -58,6 +62,7 @@ impl Question<'_> {
             glib::Propagation::Proceed
         });
         window.present();
+        window
     }
 
     /// What takes away, then a space, then the main one.
