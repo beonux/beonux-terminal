@@ -88,7 +88,7 @@ The terminal never opens a file because a program names it, so programs send the
 
 A program can tell you something while you look elsewhere, such as an AI agent that waits for you. You see it as a notice of the desktop, and its line in the list gets a sign. A click on the notice goes to the tab. If you look at the tab already, nothing happens.
 
-A command that ran for 10 seconds or more also tells you its end, if you look elsewhere. The notice names only the first word of the command, because the others may hold a password.
+A command that ran for 10 seconds or more also tells you its end, if you look elsewhere. The notice names only the program, because the other words of the command may hold a password.
 
 A program that says how far it has come has a ring in the list that fills.
 
@@ -132,6 +132,7 @@ A screen reader such as Orca gets the text that a shell shows, and the place of 
 | What you see | What it means |
 | :--- | :--- |
 | This program cannot start | The program behind `-e` is not there, or may not run. Its name stands behind the colon |
+| This program cannot start: Too many open files | The system gives the terminal no more files. Close a tab or a window, and try again. What is open goes on |
 | A command makes no block | Its shell does not mark commands: see above |
 | A very long output is no block | Its first lines have left the history, and a part is never copied as the whole. Set `lines` higher |
 | A setting changes nothing | The line makes no sense to the program. The journal names it: `journalctl --user -b \| grep beonux-terminal` |
