@@ -208,6 +208,8 @@ impl View {
             return;
         }
         let weak = self.downgrade();
+        // GTK cuts a part of a millisecond off, and the picture would come before its time.
+        let wait = Duration::from_millis(wait.as_micros().div_ceil(1000) as u64);
         glib::timeout_add_local_once(wait, move || {
             weak.upgrade().inspect(Self::draw_soon);
         });

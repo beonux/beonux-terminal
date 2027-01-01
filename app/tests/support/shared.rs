@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Several shells in one tab.
 
+use std::time::{Duration, Instant};
+
 use beonux_terminal_app::view::View;
 use gtk::prelude::*;
 
@@ -56,6 +58,44 @@ pub fn shares_a_tab_between_shells() {
     act(&stage, "go-left");
     stage.run("echo again");
     assert!(stage.text().contains("\nfirst\n") && stage.text().contains("\nagain\n"));
+}
+
+/// After a large output a shell that nobody uses waits for the common beat. A person who goes there
+/// sees the end of it at once, as the keyboard comes with them and that asks for a picture.
+pub fn shows_the_end_to_who_comes_back() {
+    let stage = Stage::new("return", "$ ");
+    let first = stage.view();
+    let second = divide(&stage, "shell-beside");
+    let mut tried = 0;
+    for round in 0..8 {
+        second.grab_focus();
+        first.write(format!("sleep .5; seq 200000; echo end$(({round}))\r").into_bytes());
+        stage.wait("the end", |_| {
+            let screen = |terminal: &beonux_terminal::terminal::Terminal| {
+                let screen = terminal.screen();
+                let mut last = screen.numbers().rev().take(4);
+                last.any(|at| {
+                    screen
+                        .line(at)
+                        .is_some_and(|line| *line.text == *format!("end{round}"))
+                })
+            };
+            first.with_terminal(screen) == Some(true)
+        });
+        if first.is_up_to_date() {
+            continue;
+        }
+        tried += 1;
+        let start = Instant::now();
+        act(&stage, "go-left");
+        stage.wait("the picture", |_| first.is_up_to_date());
+        let time = start.elapsed();
+        assert!(
+            time < Duration::from_millis(150),
+            "{time:?} in round {round}"
+        );
+    }
+    assert!(tried > 2, "{tried}");
 }
 
 pub fn moves_the_border_between_shells() {
