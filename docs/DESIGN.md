@@ -70,6 +70,10 @@ Beonux sends Super with A, C, F, S, V, X and Z to a terminal as Control and Shif
 
 GTK draws on the graphics chip. There is one way of drawing, and each line that has not changed is used again. A program can say that its picture is not finished; then the window waits, at most 150 milliseconds.
 
+### The first window
+
+GTK and the driver build programs for the graphics chip when something is drawn for the first time, and store them. The memory for that stays with the process that does it. So `beonux-terminal --prepare-graphics` does it in a process of its own, which draws each kind of thing once into a window that never appears, and ends, after 13 seconds at the latest. Beonux runs it after each sign-in, so it also follows an update of GTK or the driver. Every program that our window needs has to be among those prepared; a test compares the two lists.
+
 ### The budget
 
 The kernel says how much of the processor the terminal has used. After each picture the thread that draws waits until this is one part in 34. The threads that read what programs write count too, but at most as much as the drawing, so a large output does not stop the pictures. A fast computer therefore draws every picture of the screen, and a slow one draws as many as it can afford. No picture waits longer than this:

@@ -17,6 +17,7 @@ Usage: beonux-terminal [OPTIONS] [-e PROGRAM [WORDS...]]
   --directory FOLDER       start in this folder
   --class NAME             the name of the window for the desktop
   --completions SHELL      print what bash, fish or zsh offers on Tab
+  --prepare-graphics       get the graphics chip ready for the first window, and end
   -V, --version            say the version
   -h, --help               say this
 ";
@@ -32,6 +33,8 @@ pub struct Options {
     pub class: Option<String>,
     /// Whether the window stays after the program has ended, until a key is pressed.
     pub is_held: bool,
+    /// Whether to get the graphics chip ready in the place of a window.
+    pub is_preparing: bool,
     /// A text to print in the place of a window.
     pub says: Option<String>,
 }
@@ -72,6 +75,7 @@ fn read_word(
     }
     match name {
         "--hold" => options.is_held = true,
+        "--prepare-graphics" => options.is_preparing = true,
         "--directory" | "--working-directory" | "--class" | "--app-id" | "--completions" => {
             let value = value.or_else(|| words.next()).ok_or(name)?;
             take_value(options, name, value)?;
@@ -118,6 +122,12 @@ mod tests {
             assert!(said(&[short]).unwrap().says.is_some());
             assert_eq!(said(&[short]), said(&[long]));
         }
+    }
+
+    #[test]
+    fn graphics_are_prepared_only_when_asked() {
+        assert!(said(&["--prepare-graphics"]).unwrap().is_preparing);
+        assert!(!said(&["--hold"]).unwrap().is_preparing);
     }
 
     #[test]

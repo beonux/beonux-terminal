@@ -7,6 +7,7 @@ pub mod bar;
 pub mod budget;
 pub mod choices;
 pub mod completions;
+pub mod graphics;
 pub mod input;
 pub mod keeper;
 pub mod notices;

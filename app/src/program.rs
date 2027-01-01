@@ -14,6 +14,7 @@ use gtk::prelude::*;
 use gtk::{gio, glib};
 
 use crate::choices;
+use crate::graphics;
 use crate::keeper::{Keeper, SOON};
 use crate::notices;
 use crate::options::{self, Options, APP};
@@ -377,6 +378,10 @@ pub fn run(words: Vec<OsString>) -> glib::ExitCode {
     };
     if let Some(text) = options.says {
         print!("{text}");
+        return glib::ExitCode::SUCCESS;
+    }
+    if options.is_preparing {
+        graphics::prepare();
         return glib::ExitCode::SUCCESS;
     }
     let name = options.class.as_deref().unwrap_or(APP);

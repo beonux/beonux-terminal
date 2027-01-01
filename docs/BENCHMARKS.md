@@ -22,6 +22,12 @@ Own memory is what no other program shares (`Private_Dirty`). An empty GTK windo
 
 These cases last some seconds. They say nothing about a long time.
 
+## The first window of all
+
+With empty caches, as for a new person, one window at rest has 53 MB until it is closed, and 13 MB at every later start: three trials on 1 January 2027 on the computer above. GTK and the driver build the programs for the graphics chip then, and keep what they needed for it. In a virtual machine it was 84 and 26 MB.
+
+After `beonux-terminal --prepare-graphics` the first window has 13 MB too, in three trials with empty caches. That run took 0.5 seconds the first time, with 133 MB for as long as it ran, and 0.1 seconds when everything was there already.
+
 ## A long time
 
 Eight shells in one window wrote coloured lines, Chinese characters and lists of files without a pause, about 2.7 MB of text a second together, in the night to 1 January 2027 on the computer above. The first column is from a version before the release, which ran beside it:
@@ -32,6 +38,7 @@ Eight shells in one window wrote coloured lines, Chinese characters and lists of
 | 80 seconds | 32.5 MB | 26.1 MB |
 | 5 minutes | 34.3 MB | 26.2 MB |
 | 11 minutes | 35.0 MB | 26.3 MB |
+| 23 minutes, a run of its own | not tried | 26.3 MB |
 
 In a virtual machine, with eight tabs, the version before went from 32.7 to 48.2 MB in 19 minutes. The pages that hold the lines differ in size, and each new one left a hole in the memory that nothing fitted into. Now a full page takes the room of the oldest one.
 

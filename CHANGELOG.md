@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- The first window after the installation takes 13 MB, like every later one, and no longer 53, when the desktop has run `beonux-terminal --prepare-graphics` before. Beonux does so after the sign-in.
 - Keep the memory level when programs write for a long time. The lines above the screen took up to twice of what they need.
 - The window comes also when the portal of the desktop does not answer. It waited for it without a word.
 - The code of conduct names an address for a private report.
