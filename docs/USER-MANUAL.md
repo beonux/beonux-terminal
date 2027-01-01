@@ -6,7 +6,9 @@ A terminal is a window in which you give commands by writing them. Beonux Termin
 
 ## Each command is a block
 
-A command, what it wrote, its result and its time belong together. A command that failed has a red line at its left. It says so with its code: "Failed after 0.02 s (code 3)". One that you ended yourself with Ctrl C says "Stopped".
+A command, what it wrote, its result and its time belong together. A command that failed has a red line at its left.
+
+It says so with its code: "Failed after 0.02 s (code 3)". One that you ended yourself with Ctrl C says "Stopped".
 
 - **Choose a block** with Ctrl Shift ↑ and ↓. Esc lets go of it.
 - **Its menu** opens with Ctrl Shift Enter: copy the output, copy the command, or run it again.
@@ -16,7 +18,7 @@ Blocks work in bash, zsh, fish and Nushell. Other shells work too, only without 
 
 ## Keys
 
-On Beonux, Super does the same as Ctrl and Shift together for T, N, W, F, C, V, + and −.
+On Beonux, Super does the same as Ctrl and Shift together. This holds for T, N, W, F, C, V, + and −.
 
 | Keys | What they do |
 | :--- | :--- |
@@ -66,7 +68,7 @@ Choose **Shell beside** or **Shell below** in the menu, or press the keys above.
 
 Pull the line between two to give one of them more room. If there is no room for another one, you hear the bell.
 
-Ctrl Shift W closes the shell in use, and the tab with the last one. The cross in the tab closes all of its shells.
+Ctrl Shift W closes the shell in use, and the tab with the last one. The cross beside a session in the list closes all of its shells.
 
 ## After a restart
 
@@ -137,4 +139,4 @@ A screen reader such as Orca gets the text that a shell shows, and the place of 
 
 Beonux Terminal uses no network. A program can put text on the clipboard, but it cannot read it.
 
-`beonux-terminal --help` has the options of the command line. On another desktop than Beonux, let `beonux-terminal --prepare-graphics` run once after the sign-in: it gets the graphics chip ready, shows nothing, and ends. The very first window then needs 13 MB and not 53.
+`beonux-terminal --help` has the options of the command line. On another desktop than Beonux, let `beonux-terminal --prepare-graphics` run once after the sign-in. It gets the graphics chip ready and ends, and the very first window needs 13 MB and not 53.

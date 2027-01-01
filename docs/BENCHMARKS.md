@@ -53,6 +53,8 @@ The work was 5.6 to 7.4 % of one core with both versions of that night, above th
 
 The second row stays above 5 %: reading alone takes over 4, and the shell before a person draws as often as always.
 
+With the list of sessions and the cards, a run of 20 minutes on 1 January 2027 ended at 26.3 MB too. Its work was 4.0 to 6.4 % of one core in thirteen looks of five seconds, 5.0 % in the middle, while other tests ran on the same computer.
+
 ## A small computer, as far as one can try without one
 
 The same cases, one after the other, with the process held to 15 percent of one core (`CPUQuota`):
@@ -89,7 +91,7 @@ A program that answers each key after 1 millisecond, 58 to 68 keys in a run, on 
 | Kitty 0.51.1 | 0.7 ms | 1.0 ms | 2 |
 | Ghostty 1.4.0 | 16.0 ms | 24.7 ms | 2 |
 
-The window now gives a program up to 3 milliseconds after a key, so the answer is in the picture of the key itself. A program that needs longer waits for the next picture of the screen.
+The window now gives a program up to 3 milliseconds after a key, so the answer is in the picture of the key itself. A program that needs longer waits for the next picture of the screen. With the list of sessions it is the same: 0.9 to 1.0 ms in three runs on 1 January 2027, and 0.8 to 1.0 without it.
 
 ## Start
 
