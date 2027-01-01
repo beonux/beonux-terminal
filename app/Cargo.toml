@@ -16,10 +16,10 @@ name = "beonux-terminal"
 path = "src/main.rs"
 
 [dependencies]
-beonux-look = { git = "https://github.com/beonux/beonux-common", rev = "dd2c7d201e35277b14802f7e9efd64ee9560ac0e" }
+beonux-look = { git = "https://github.com/beonux/beonux-common", rev = "c7b7b32a053471ccea978bb00d73907541584842" }
 beonux-terminal = { path = ".." }
 beonux-terminal-session = { path = "../session" }
-beonux-texts = { git = "https://github.com/beonux/beonux-common", rev = "dd2c7d201e35277b14802f7e9efd64ee9560ac0e" }
+beonux-texts = { git = "https://github.com/beonux/beonux-common", rev = "c7b7b32a053471ccea978bb00d73907541584842" }
 gtk = { package = "gtk4", version = "=0.11.5", features = ["v4_14"] }
 
 [lints.rust]
