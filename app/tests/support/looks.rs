@@ -140,7 +140,22 @@ pub fn keeps_tabs_whole_in_a_narrow_window() {
 
 /// In a quarter of a small screen the search stays over its own shell, and no button is cut.
 pub fn fits_a_quarter_of_a_small_screen() {
-    let stage = Stage::new("quarter", "$ ");
+    fits("quarter");
+}
+
+/// The same for a person who has chosen the largest letters for the desktop.
+pub fn fits_with_the_largest_letters() {
+    let settings = gtk::Settings::default().unwrap();
+    let usual = settings.gtk_xft_dpi();
+    // 1.5 times 96 points, in parts of 1024.
+    settings.set_gtk_xft_dpi(147_456);
+    fits("largest");
+    settings.set_gtk_xft_dpi(usual);
+}
+
+fn fits(name: &str) {
+    let stage = Stage::new(name, "$ ");
+    stage.shoot(&format!("{name}-wide"));
     stage.wait("a narrow window", |stage| {
         stage.window.window.set_default_size(302, 372);
         stage.window.window.width() == 302
@@ -152,7 +167,7 @@ pub fn fits_a_quarter_of_a_small_screen() {
         act(&stage, name);
         stage.settle();
     }
-    stage.shoot("quarter");
+    stage.shoot(name);
     for pane in tab.panes() {
         pane.find();
         stage.settle();

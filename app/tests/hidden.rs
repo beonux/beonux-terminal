@@ -18,7 +18,7 @@ mod shared;
 #[path = "support/stage.rs"]
 mod stage;
 
-const TRIES: [(&str, fn()); 34] = [
+const TRIES: [(&str, fn()); 35] = [
     (
         "a prompt that moves is still tapped",
         acts::taps_while_the_window_changes,
@@ -64,6 +64,10 @@ const TRIES: [(&str, fn()); 34] = [
     (
         "everything fits in a quarter",
         looks::fits_a_quarter_of_a_small_screen,
+    ),
+    (
+        "the largest letters fit in a quarter",
+        looks::fits_with_the_largest_letters,
     ),
     ("large letters are whole", looks::shows_large_letters_whole),
     ("a held window waits for a key", acts::waits_after_the_end),
