@@ -173,11 +173,13 @@ See [the comparison](docs/COMPARISON.md) for more projects.
 
 | Scenario | Result | Environment |
 | :--- | ---: | :--- |
-| Eight windows, each with a busy agent | 2.7 % of one core, 29 MB | Ryzen AI 9 HX 370, 30 December 2026 |
-| One window with a busy agent | 1.8 % of one core, 16 MB | The same |
+| Eight windows, each with a busy agent, in the first seconds | 2.7 % of one core, 29 MB | Ryzen AI 9 HX 370, 30 December 2026 |
+| One window with a busy agent, in the first seconds | 1.8 % of one core, 16 MB | The same |
+| One window at rest | 0.0 % of one core, 13.4 MB | The same, 31 December 2026 |
+| Eight tabs that wrote without a pause for 19 minutes | 48 MB | A virtual machine, 31 December 2026 |
 | Read plain text, engine alone | About 440 MB/s | The same |
 
-Memory is what the app has for itself alone. See [every number, and those of others](docs/BENCHMARKS.md).
+Memory is what the app has for itself alone. It rises with the lines that a tab keeps, and by more than it should when programs write for a long time: [what we know of that](docs/BENCHMARKS.md#a-long-time). See [every number, and those of others](docs/BENCHMARKS.md).
 
 ---
 
@@ -193,7 +195,7 @@ All windows share one budget for drawing. The window that you use comes first, a
 
 ### Little memory
 
-Eight windows are one process. A line of the history takes its text and a few bytes for its colours, and old pages are used again. So a program that writes for days takes no more.
+Eight windows are one process. A line of the history takes its text and a few bytes for its colours, and old pages are used again, so the number of lines has an end.
 
 ### Text that you can read
 

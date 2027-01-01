@@ -54,7 +54,7 @@ keeps several terminals in one.
 
 The engine has no window, no thread and no other crate. It gets bytes and keeps three things: the screen, the lines above it, and the commands. Bytes in any order are allowed: what makes no sense is left out, and nothing makes it stop. Every number from a program has a limit.
 
-A line of the history keeps its text as UTF-8 and one entry of 8 bytes for each change of colour. Lines lie in pages of 256. When 10,000 lines are full, the oldest page is used for the next one, so a program that writes for days takes no more memory.
+A line of the history keeps its text as UTF-8 and one entry of 8 bytes for each change of colour. Lines lie in pages of 256. When 10,000 lines are full, the oldest page is used for the next one, so the number of lines stays the same however long a program writes. In 0.0.1 the memory for them still rises for a while: [pages of different sizes leave holes](BENCHMARKS.md#a-long-time).
 
 When the window gets narrower or wider, long lines are broken anew, and the cursor stays at its letter.
 

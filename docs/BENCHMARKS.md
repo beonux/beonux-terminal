@@ -18,7 +18,23 @@ Measured on 30 and 31 December 2026 on a Ryzen AI 9 HX 370 with Radeon 890M, GTK
 
 The work changes with the clock of the processor. On the same computer, busy with other things, the eight builds took 3.5 to 4.1 percent in four trials.
 
-Own memory is what no other program shares (`Private_Dirty`). An empty GTK window on the same graphics chip has 13.8 MB.
+Own memory is what no other program shares (`Private_Dirty`). An empty GTK window on the same graphics chip has 13.8 MB. One window at rest, with one tab and a program that only waits, has 13.4 MB and takes 0.0 % of a core: three trials on 31 December 2026, each looked at for five seconds after 5 and after 10 seconds.
+
+These cases last some seconds. They say nothing about a long time.
+
+## A long time
+
+Eight tabs wrote coloured lines, Chinese characters and lists of files without a pause, in a virtual machine with Beonux, on 31 December 2026:
+
+| After | Own memory |
+| :--- | ---: |
+| The start of all | 32.7 MB |
+| 1.5 minutes | 41.5 MB |
+| 4 minutes | 44.3 MB |
+| 9 minutes | 46.6 MB |
+| 19 minutes | 48.2 MB |
+
+That is above the limit of 40 MB that the short cases have. The number of lines stays the same; the pages that hold them differ in size, and leave holes in the memory that nothing fits into. It rises less and less. The next version is to end this.
 
 ## A small computer, as far as one can try without one
 
