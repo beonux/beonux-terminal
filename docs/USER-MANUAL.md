@@ -105,4 +105,4 @@ All windows share one limit for their work. The window that you use comes first.
 
 Beonux Terminal uses no network. A program can put text on the clipboard, but it cannot read it.
 
-`man beonux-terminal` has the options of the command line. On another desktop than Beonux, let `beonux-terminal --prepare-graphics` run once after the sign-in: it gets the graphics chip ready, shows nothing, and ends. The very first window then needs 13 MB and not 53.
+`beonux-terminal --help` has the options of the command line. On another desktop than Beonux, let `beonux-terminal --prepare-graphics` run once after the sign-in: it gets the graphics chip ready, shows nothing, and ends. The very first window then needs 13 MB and not 53.

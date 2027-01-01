@@ -68,7 +68,7 @@ make app
 sudo make install
 ```
 
-`make install` puts two programs on your computer, and the window needs both: `beonux-terminal`, the window, and `beonux-terminal-start`, which starts your shell. If you copy them by hand, keep them in one folder. `sudo make uninstall` takes both away again. With `PREFIX=/usr/local` both go there. `man beonux-terminal` shows the options.
+`make install` puts two programs on your computer, and the window needs both: `beonux-terminal`, the window, and `beonux-terminal-start`, which starts your shell. If you copy them by hand, keep them in one folder. `sudo make uninstall` takes both away again. With `PREFIX=/usr/local` both go there. `beonux-terminal --help` shows the options, and so does `man beonux-terminal` where there is `man`. Beonux has none.
 
 ---
 
