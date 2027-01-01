@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- Who comes back to a window while the search field has the keyboard sees what is new at once. It could take a second.
 - Tabs, search, menus and questions follow the text size that a person has chosen for the desktop. The letters of the shell have a size of their own, as before.
 - Shells and windows that nobody uses draw together once a second when programs write very much. That takes about 4 % of a core for eight shells, and took over 6.
 - Give the memory back that one page of very wide lines has needed.

@@ -56,9 +56,13 @@ impl Window {
         }
     }
 
-    /// Somebody looks at the tab that is shown: its notice is no news any more.
-    pub(super) fn see(&self) {
-        self.tab().inspect(|tab| self.forget_note(tab));
+    /// Somebody looks at the tab that is shown: its notice is no news any more, and what is new is
+    /// drawn at once, also while the keyboard is in the search field.
+    pub fn see(&self) {
+        self.tab().inspect(|tab| {
+            self.forget_note(tab);
+            tab.view().draw_soon();
+        });
     }
 
     pub(super) fn forget_note(&self, tab: &Tab) {

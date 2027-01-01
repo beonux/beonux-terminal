@@ -60,42 +60,51 @@ pub fn shares_a_tab_between_shells() {
     assert!(stage.text().contains("\nfirst\n") && stage.text().contains("\nagain\n"));
 }
 
+/// Writes much in a shell that nobody uses, and comes back to it while its picture is late.
+fn come_back(stage: &Stage, shell: &View, leave: impl Fn(), come: impl Fn()) {
+    let mut times = Vec::new();
+    for round in 0..8 {
+        leave();
+        shell.write(format!("sleep .5; seq 200000; echo end$(({round}))\r").into_bytes());
+        let end = format!("end{round}");
+        stage.wait("the end", |_| {
+            let has_ended = shell.with_terminal(|terminal| {
+                let screen = terminal.screen();
+                let mut last = screen.numbers().rev().take(4);
+                last.any(|at| screen.line(at).is_some_and(|line| *line.text == *end))
+            });
+            has_ended == Some(true)
+        });
+        if shell.is_up_to_date() {
+            continue;
+        }
+        let start = Instant::now();
+        come();
+        stage.wait("the picture", |_| shell.is_up_to_date());
+        times.push(start.elapsed());
+    }
+    assert!(times.len() > 2, "{times:?}");
+    // All together, as one wait for the beat may be short by chance, and one picture slow.
+    let usual = times.iter().sum::<Duration>() / times.len() as u32;
+    assert!(usual < Duration::from_millis(89), "{times:?}");
+}
+
 /// After a large output a shell that nobody uses waits for the common beat. A person who goes there
 /// sees the end of it at once, as the keyboard comes with them and that asks for a picture.
 pub fn shows_the_end_to_who_comes_back() {
     let stage = Stage::new("return", "$ ");
     let first = stage.view();
     let second = divide(&stage, "shell-beside");
-    let mut tried = 0;
-    for round in 0..8 {
-        second.grab_focus();
-        first.write(format!("sleep .5; seq 200000; echo end$(({round}))\r").into_bytes());
-        stage.wait("the end", |_| {
-            let screen = |terminal: &beonux_terminal::terminal::Terminal| {
-                let screen = terminal.screen();
-                let mut last = screen.numbers().rev().take(4);
-                last.any(|at| {
-                    screen
-                        .line(at)
-                        .is_some_and(|line| *line.text == *format!("end{round}"))
-                })
-            };
-            first.with_terminal(screen) == Some(true)
-        });
-        if first.is_up_to_date() {
-            continue;
-        }
-        tried += 1;
-        let start = Instant::now();
-        act(&stage, "go-left");
-        stage.wait("the picture", |_| first.is_up_to_date());
-        let time = start.elapsed();
-        assert!(
-            time < Duration::from_millis(150),
-            "{time:?} in round {round}"
-        );
-    }
-    assert!(tried > 2, "{tried}");
+    let leave = || assert!(second.grab_focus());
+    come_back(&stage, &first, leave, || act(&stage, "go-left"));
+}
+
+/// The same for a window whose search field has the keyboard.
+pub fn shows_the_end_to_who_searches() {
+    let stage = Stage::new("return-search", "$ ");
+    act(&stage, "find");
+    assert!(!stage.view().has_focus());
+    come_back(&stage, &stage.view(), || (), || stage.window.see());
 }
 
 pub fn moves_the_border_between_shells() {

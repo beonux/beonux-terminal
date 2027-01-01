@@ -18,7 +18,7 @@ mod shared;
 #[path = "support/stage.rs"]
 mod stage;
 
-const TRIES: [(&str, fn()); 36] = [
+const TRIES: [(&str, fn()); 37] = [
     (
         "a prompt that moves is still tapped",
         acts::taps_while_the_window_changes,
@@ -102,6 +102,10 @@ const TRIES: [(&str, fn()); 36] = [
     (
         "who comes back sees the end at once",
         shared::shows_the_end_to_who_comes_back,
+    ),
+    (
+        "who comes back to a search sees the end at once",
+        shared::shows_the_end_to_who_searches,
     ),
     ("a border moves", shared::moves_the_border_between_shells),
     ("one shell alone", shared::shows_one_shell_alone),
