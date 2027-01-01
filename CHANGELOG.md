@@ -12,6 +12,7 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- The name of a tab and the text of a notice are always shown as they read.
 - Two new pages: where to find what in the code, and what a program in the terminal could try and what stops it.
 - A window also comes when the one before is just closing and the desktop does not answer at the same time.
 - A window that gets narrow for a moment keeps its whole history. A quarter of the screen threw away half of it, and it did not come back with the width.

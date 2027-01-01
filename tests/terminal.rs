@@ -108,6 +108,8 @@ fn titles_are_clean_and_can_be_put_back() {
     assert_eq!(terminal.take_events(), [Event::Title]);
     terminal.write(format!("\x1b]2;{}\x07", "x".repeat(999)).as_bytes());
     assert_eq!(terminal.title().len(), 256);
+    terminal.write("\x1b]2;a\u{202e}b\u{2066}c\u{2028}d\x07".as_bytes());
+    assert_eq!(terminal.title(), "abcd", "nothing turns the text around");
 }
 
 #[test]

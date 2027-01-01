@@ -35,7 +35,8 @@ the work, grey is what the desktop gets. A solid line is the way of the data.
 | A program reads the clipboard, which may hold a password | It gets no answer | the same |
 | A text makes the terminal read a file | An order for a picture with the name of a file is refused | `no_program_makes_the_terminal_read_a_file` in `tests/pictures.rs` |
 | A pasted text runs at once | Signs that control are taken out, and it cannot leave the frame that says "pasted" | `pasted_text_cannot_press_enter_or_leave_its_frame` in `tests/input.rs`, a proof in `proofs/`, the fuzz target `paste` |
-| A link leads into the system, such as to a file | Only a person opens one, with Ctrl and a click, and only `http` and `https` | **No test yet.** See `open_link` in `app/src/view/hand.rs` |
+| A link leads into the system, such as to a file | Only a person opens one, with Ctrl and a click, and only `http` and `https` | `only_links_to_the_web_are_opened` in `app/src/view/hand.rs` |
+| The name of a tab or a notice reads as another one | Only signs that can be seen plainly stay in it | `titles_are_clean_and_can_be_put_back` in `tests/terminal.rs`, `tests/notices.rs` |
 | Broken or hostile output ends the terminal | What makes no sense is left out | `tests/corpus.rs`, the fuzz targets `stream` and `window` |
 | Output fills the memory | Each thing that a program can make grow has a limit: the history, one order, answers, blocks, pictures, links | `the_history_keeps_its_limit_and_its_numbers` in `tests/screen.rs`, `a_command_over_the_limit_is_dropped_whole` in `tests/reader.rs`, `answers_that_nobody_reads_have_a_limit` in `tests/terminal.rs`, `the_blocks_of_a_long_session_have_a_limit` in `tests/blocks.rs`, `the_memory_for_pictures_has_a_limit` in `tests/sixel.rs` |
 | A program asks and never reads the answers | They wait with a limit, and the window goes on | `app/tests/asking.rs` |

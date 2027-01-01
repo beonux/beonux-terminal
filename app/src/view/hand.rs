@@ -311,8 +311,7 @@ impl View {
             })?;
             terminal.link(run.style.link).map(str::to_owned)
         });
-        let is_web = |link: &String| link.starts_with("https://") || link.starts_with("http://");
-        if let Some(link) = link.flatten().filter(is_web) {
+        if let Some(link) = link.flatten().filter(|link| is_web(link)) {
             let window = self.root().and_downcast::<gtk::Window>();
             gtk::UriLauncher::new(&link).launch(window.as_ref(), gio::Cancellable::NONE, |_| {});
         }
@@ -385,5 +384,29 @@ impl View {
     pub fn scroll_to_end(&self) {
         self.with(|state| state.position = Position::default());
         self.draw_soon();
+    }
+}
+
+/// Whether a link leads to the web. A program could write any other, such as one to a file or an app.
+fn is_web(link: &str) -> bool {
+    link.starts_with("https://") || link.starts_with("http://")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_links_to_the_web_are_opened() {
+        assert!(is_web("https://beonux.com") && is_web("http://beonux.com"));
+        let others = [
+            "file:///etc/passwd",
+            "javascript:1",
+            "ssh://a",
+            "https:",
+            " https://a",
+            "",
+        ];
+        assert!(!others.into_iter().any(is_web));
     }
 }

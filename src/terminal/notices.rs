@@ -163,9 +163,15 @@ impl State {
     }
 }
 
+/// Whether a character may stand in a title or a notice. Those that control do not, nor those that
+/// turn the text after them around: with them a name could read as another one.
+pub(super) fn is_shown(one: char) -> bool {
+    !one.is_control() && !matches!(one, '\u{2028}'..='\u{202E}' | '\u{2066}'..='\u{2069}')
+}
+
 /// Adds a text without the signs that control something, up to so many characters.
 fn add(place: &mut String, text: &str, longest: usize) {
     let room = longest.saturating_sub(place.chars().count());
     let clean = text.chars().map(|one| if one == '\n' { ' ' } else { one });
-    place.extend(clean.filter(|one| !one.is_control()).take(room));
+    place.extend(clean.filter(|&one| is_shown(one)).take(room));
 }

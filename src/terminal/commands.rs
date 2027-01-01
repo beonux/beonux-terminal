@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Operating system commands: titles, colours, links, the clipboard, and the marks of the shell.
 
+use super::notices::is_shown;
 use super::{Event, State};
 use crate::base64;
 use crate::block::Stage;
@@ -49,7 +50,7 @@ impl State {
     pub(super) fn set_title(&mut self, title: String) {
         let clean = title
             .chars()
-            .filter(|one| !one.is_control())
+            .filter(|&one| is_shown(one))
             .take(LONGEST_TITLE)
             .collect();
         if self.title != clean {

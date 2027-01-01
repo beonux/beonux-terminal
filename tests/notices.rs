@@ -54,6 +54,8 @@ fn a_notice_has_a_limit_and_no_signs_that_control() {
         notes("\x1b]9;one\ntwo\u{85}\u{9b}three\x07"),
         note("", "onetwothree")
     );
+    // Nothing turns the text around, so no name reads as another one.
+    assert_eq!(notes("\x1b]9;a\u{202e}b\u{2067}c\x07"), note("", "abc"));
     // In base64 the end of a line comes through, and becomes a blank.
     assert_eq!(notes("\x1b]99;e=1;b25lCnR3bw==\x1b\\"), note("one two", ""));
     let pieces = "\x1b]99;i=1:d=0:p=body;12345678\x1b\\".repeat(500);
