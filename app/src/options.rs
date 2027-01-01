@@ -73,9 +73,10 @@ fn read_word(
         options.says = Some(text);
         return Ok(());
     }
+    if take_switch(options, name) {
+        return Ok(());
+    }
     match name {
-        "--hold" => options.is_held = true,
-        "--prepare-graphics" => options.is_preparing = true,
         "--directory" | "--working-directory" | "--class" | "--app-id" | "--completions" => {
             let value = value.or_else(|| words.next()).ok_or(name)?;
             take_value(options, name, value)?;
@@ -83,6 +84,16 @@ fn read_word(
         _ => return Err(word.to_owned()),
     }
     Ok(())
+}
+
+/// An option without a value. Says whether it is one.
+fn take_switch(options: &mut Options, name: &str) -> bool {
+    match name {
+        "--hold" => options.is_held = true,
+        "--prepare-graphics" => options.is_preparing = true,
+        _ => return false,
+    }
+    true
 }
 
 /// The text that an option asks for in the place of a window.
