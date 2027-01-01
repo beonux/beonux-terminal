@@ -32,7 +32,7 @@ fn started(script: &str) -> Session {
         &Start::program(command),
         size,
         (100, theme),
-        || {},
+        |_| {},
     );
     let session = session.expect("a session");
     let start = Instant::now();

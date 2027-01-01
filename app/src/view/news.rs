@@ -10,13 +10,11 @@ use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 
 use super::blocks::{has_failed, lasted, words, STOPPED};
-use super::{Notice, View};
+use super::{behind, Notice, View};
 use crate::texts::say;
 
 /// How long a view waits for a picture that the desktop may never ask for, before it listens.
 const COVERED: Duration = Duration::from_secs(1);
-/// How long a view behind another tab waits before it listens.
-const BEHIND: Duration = Duration::from_millis(100);
 /// A command that ran for so long tells its end to a person who looks elsewhere.
 const LONG: Duration = Duration::from_secs(10);
 
@@ -25,16 +23,16 @@ impl View {
     /// the screen. The desktop asks for no pictures of a window that is covered, and a view behind
     /// another tab has none, so these also listen from time to time.
     pub(super) fn hear(&self) {
-        let is_mapped = self.is_mapped();
-        if is_mapped {
-            self.draw_when_affordable();
+        if !self.is_mapped() {
+            self.set_behind(true);
+            return behind::ask();
         }
+        self.draw_when_affordable();
         if self.is_looked_at() || self.imp().is_listening.replace(true) {
             return;
         }
         let weak = self.downgrade();
-        let wait = if is_mapped { COVERED } else { BEHIND };
-        glib::timeout_add_local_once(wait, move || {
+        glib::timeout_add_local_once(COVERED, move || {
             weak.upgrade().inspect(Self::listen);
         });
     }

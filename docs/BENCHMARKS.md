@@ -13,11 +13,12 @@ Measured from 30 December 2026 to 1 January 2027 on a Ryzen AI 9 HX 370 with Rad
 | One agent | 1.3 to 3.0 % | 5 % | 15.3 MB | 20 MB |
 | Eight agents | 2.2 to 3.2 % | 5 % | 21.4 MB | 25 MB |
 | Eight agents side by side in one tab | 1.8 to 3.2 % | 5 % | 17.9 MB | 20 MB |
+| 64 agents, each in a tab of one window | 2.2 to 4.2 % | 5 % | 45.1 MB | 50 MB |
 | One build | 2.8 to 3.0 % | 5 % | 14.1 MB | 20 MB |
 | Eight builds | 2.8 to 3.3 % | 5 % | 19.5 MB | 25 MB |
 | Eight that write without an end, side by side in one tab | shown only | none | 19.0 MB | 20 MB |
 
-These are four runs of 1 January 2027 with the packed history, three of them beside other long trials: the least and the most work, and the most memory.
+These are four runs of 1 January 2027 with the packed history, three of them beside other long trials: the least and the most work, and the most memory. The 64 agents came later the same day, in six looks at a busy computer. They took 9.3 to 15.3 % before hidden tabs were heard in one common round.
 
 The work changes with the clock of the processor. On the same computer, busy with other things, the eight builds took 3.5 to 4.1 percent in four trials.
 

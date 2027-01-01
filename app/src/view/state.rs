@@ -77,6 +77,17 @@ impl ObjectSubclass for Imp {
 impl ObjectImpl for Imp {}
 
 impl WidgetImpl for Imp {
+    fn map(&self) {
+        self.parent_map();
+        self.obj().set_behind(false);
+        self.obj().draw_soon();
+    }
+
+    fn unmap(&self) {
+        self.parent_unmap();
+        self.obj().set_behind(true);
+    }
+
     fn size_allocate(&self, width: i32, height: i32, baseline: i32) {
         self.parent_size_allocate(width, height, baseline);
         self.obj().settle(width, height);

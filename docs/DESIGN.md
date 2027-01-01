@@ -107,7 +107,9 @@ The first picture after a key never waits, and it is charged like every other. A
 
 GTK goes through its drawing once for each key, whether something has changed or not, and then not again before the next picture of the screen. So the window gives the program up to 3 milliseconds after a key. A shell answers within one, and its answer is in the picture of the key itself. The window does no work while it waits.
 
-A tab behind another one is not drawn at all. All these numbers are from the Fibonacci series, so each step is close to a power of the golden ratio.
+A tab behind another one is not drawn at all. The window still listens for a title, a bell or a sign from it. All hidden tabs are heard in one common round, a tenth of a second after the first of them has written. The others then find the round planned and wake nobody, so the work of the window does not grow with each tab. A tab that comes to the front before its round is drawn instead. A hidden tab is read like one in a window that is not in use.
+
+All these numbers are from the Fibonacci series, so each step is close to a power of the golden ratio.
 
 A reader wakes up for each piece that a program writes. When the program pauses between them and the window has not drawn the last one yet, the reader collects for 13 milliseconds, or for 55 while another window is in use. A program that writes without a pause is read at full speed.
 

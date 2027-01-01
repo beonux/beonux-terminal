@@ -57,6 +57,7 @@ CASES = [
     ("one agent", AGENT, 1, 5.0, 20.0),
     ("eight agents", AGENT, 8, 5.0, 25.0),
     ("in one tab", AGENT, 8, 5.0, 20.0),
+    ("64 in tabs", AGENT, 64, 5.0, 50.0),
     ("one build", BUILD, 1, 5.0, 20.0),
     ("eight builds", BUILD, 8, 5.0, 25.0),
     # So much text is an exception from the limit of the work, which is only shown. That of the
@@ -65,6 +66,8 @@ CASES = [
 ]
 # These have all their shells in one tab.
 DIVIDED = ("in one tab", "eight streams")
+# These have a tab for each shell, in one window.
+TABBED = ("64 in tabs",)
 # Opens seven more shells in the first tab, each on half of another one.
 DIVISIONS = """shell-beside shell-below shell-beside shell-below
     go-left shell-below shell-beside shell-below"""
@@ -99,27 +102,58 @@ def wait_for(sign: str, process: subprocess.Popen) -> None:
     raise SystemExit("the first window did not open")
 
 
-def divide() -> None:
-    """Divides the first tab. The desktop does so by the same way as the menu."""
+def act(action: str) -> None:
+    """Does this in the first window. The desktop does so by the same way as the menu."""
     path = "/org/beonux/Terminal/window/1"
     call = ["gdbus", "call", "--session", "--dest", "org.beonux.Terminal", "--object-path", path]
+    words = [*call, "--method", "org.gtk.Actions.Activate", action, "[]", "{}"]
+    subprocess.run(words, check=True, **QUIET)
+
+
+def divide() -> None:
+    """Divides the first tab."""
     for action in DIVISIONS.split():
-        words = [*call, "--method", "org.gtk.Actions.Activate", action, "[]", "{}"]
-        subprocess.run(words, check=True, **QUIET)
+        act(action)
         time.sleep(0.3)
 
 
-def measured(terminal: str, script: str, windows: int, is_divided: bool) -> tuple[float, float]:
+def programs(process: int) -> int:
+    """How many programs this process has started that still run."""
+    words = ["pgrep", "--count", "--parent", str(process)]
+    return int(subprocess.run(words, check=False, capture_output=True, text=True).stdout)
+
+
+def open_tabs(process: int, wanted: int) -> None:
+    """Opens tabs one after the other: a tab starts its program when it is first seen."""
+    for number in range(2, wanted + 1):
+        act("new-tab")
+        for _ in range(200):
+            if programs(process) >= number:
+                break
+            time.sleep(0.02)
+        else:
+            raise SystemExit(f"tab {number} did not start its program")
+
+
+def open_others(name: str, words: list[str], process: int, windows: int) -> None:
+    """Opens the other shells of a case, where the case wants them."""
+    if name in DIVIDED:
+        divide()
+    elif name in TABBED:
+        open_tabs(process, windows)
+    else:
+        for _ in range(windows - 1):
+            subprocess.Popen(words, **QUIET)
+
+
+def measured(terminal: str, script: str, windows: int, name: str) -> tuple[float, float]:
     """Work and memory of the first process, which holds all windows."""
     words = [terminal, "-e", "python3", script]
     first = subprocess.Popen(words, env={**os.environ, "SHELL": script, "XDG_STATE_HOME": f"{script}.state"}, **QUIET)
     try:
         wait_for(f"{script}.runs", first)
         time.sleep(2)
-        if is_divided:
-            divide()
-        for _ in range(0 if is_divided else windows - 1):
-            subprocess.Popen(words, **QUIET)
+        open_others(name, words, first.pid, windows)
         time.sleep(3)
         start, before = time.monotonic(), used(first.pid)
         time.sleep(6)
@@ -143,7 +177,7 @@ def main() -> int:
                 file.write("#!/usr/bin/env python3\nimport os\n")
                 file.write(f"open(f'{{__file__}}.runs', 'w').close()\n{program}")
             os.chmod(script, 0o700)
-            work, memory = measured(terminal, script, windows, name in DIVIDED)
+            work, memory = measured(terminal, script, windows, name)
             is_kept = work <= most_work and memory <= most_memory
             broken += not is_kept
             print(

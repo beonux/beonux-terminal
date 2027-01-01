@@ -41,6 +41,7 @@ All notable changes to this project will be documented in this file.
 - Open the keyboard on the screen only for a tap at the prompt, and no longer for one on the empty part above it.
 - Show what a program tells you while you look elsewhere, such as an AI agent that waits: a notice on the desktop, and a sign in the list, also for its progress. A long command tells its end by itself. `notices = no` keeps them off the desktop.
 - Divide a tab between several shells, beside and below each other, by keys, menu, mouse or touch.
+- Hear all hidden tabs in one common round. 64 tabs with a busy agent in each take 2 to 4 % of a core, and took 9 to 15.
 - Draw less on a slow processor, so that the work stays near 5 % of a core: reading what programs write now counts, and windows in the background wait up to 987 milliseconds when the work runs short.
 - Bring the windows, tabs and folders back after a restart or crash. The text comes back too with `keep-text = yes`; without it, nothing that programs wrote is on the disk.
 - Show pictures that programs send, in the way of Kitty or as Sixel, also in tmux. No program can make the terminal open a file for it.

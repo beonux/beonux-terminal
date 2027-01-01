@@ -46,6 +46,8 @@ struct Shared {
     is_wanted: AtomicBool,
     /// The window has been told of a change and has not looked yet.
     is_told: AtomicBool,
+    /// The window shows something else in its place.
+    is_behind: AtomicBool,
     /// Nobody looks any more, so what a program still writes is lost.
     is_closed: AtomicBool,
     /// How many milliseconds the reader collects small pieces.
@@ -116,7 +118,7 @@ impl Session {
         start: &Start,
         size: Size,
         (kept_lines, theme): (usize, Theme),
-        tell: impl Fn() + Send + 'static,
+        tell: impl Fn(bool) + Send + 'static,
     ) -> std::io::Result<Self> {
         let (line, child) = start_line(starter, &start.command, size)?;
         let mut terminal = Terminal::new(size.rows.into(), size.columns.into(), kept_lines, theme);
@@ -128,6 +130,7 @@ impl Session {
             has_written: Condvar::new(),
             is_wanted: AtomicBool::new(false),
             is_told: AtomicBool::new(false),
+            is_behind: AtomicBool::new(false),
             is_closed: AtomicBool::new(false),
             collecting: AtomicU64::new(millis(Watcher::Reading)),
             unread: AtomicUsize::new(0),
@@ -169,6 +172,16 @@ impl Session {
     pub fn look(&self) -> MutexGuard<'_, Terminal> {
         self.shared.is_told.store(false, Ordering::Release);
         self.terminal()
+    }
+
+    /// Whether something was written since the last look.
+    pub fn is_told(&self) -> bool {
+        self.shared.is_told.load(Ordering::Acquire)
+    }
+
+    /// Says whether the window shows something else in its place. `tell` hears it.
+    pub fn set_behind(&self, is_behind: bool) {
+        self.shared.is_behind.store(is_behind, Ordering::Release);
     }
 
     /// Lets the reader collect as long as this person can wait.
@@ -225,7 +238,7 @@ impl Drop for Session {
     }
 }
 
-fn read(mut line: Line, shared: &Shared, answers: &Sender<Sent>, tell: impl Fn()) {
+fn read(mut line: Line, shared: &Shared, answers: &Sender<Sent>, tell: impl Fn(bool)) {
     let mut bytes = vec![0; 1 << 16];
     let mut asked = Instant::now();
     while let Ok(length @ 1..) = line.read(&mut bytes) {
@@ -252,7 +265,7 @@ fn read(mut line: Line, shared: &Shared, answers: &Sender<Sent>, tell: impl Fn()
             shared.send_answer(answer, answers);
         }
         if !shared.is_told.swap(true, Ordering::AcqRel) {
-            tell();
+            tell(shared.is_behind.load(Ordering::Acquire));
         } else if has_paused && !is_asking {
             let collecting = shared.collecting.load(Ordering::Relaxed);
             // A key ends it early, so that its answer does not wait.

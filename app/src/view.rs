@@ -4,6 +4,7 @@
 //! Everything is drawn once for each picture of the screen: `frame` makes the picture while the
 //! terminal is held for a moment, and GTK only shows it.
 
+mod behind;
 mod blocks;
 mod cursor;
 mod ending;
@@ -172,7 +173,10 @@ impl View {
             return;
         };
         let weak: glib::SendWeakRef<Self> = self.downgrade().into();
-        let tell = move || {
+        let tell = move |is_behind: bool| {
+            if is_behind {
+                return behind::ask();
+            }
             let weak = weak.clone();
             glib::MainContext::default().invoke(move || {
                 weak.upgrade().inspect(Self::hear);
@@ -182,6 +186,7 @@ impl View {
             Ok(session) => {
                 self.watch(session.process_number());
                 self.with(|state| state.session = Some(session));
+                self.join_round();
             }
             Err(error) => self.tell_later(Notice::Failed(error.to_string())),
         }
