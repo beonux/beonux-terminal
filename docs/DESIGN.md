@@ -102,7 +102,7 @@ bash and zsh read a small file of ours first. A package puts these files under `
 
 ### A desktop that does not answer
 
-GTK asks the portal of the desktop for the settings before it opens a window, and waits for as long as that takes. So the program asks first, for one second at most. If the portal is silent, the program starts itself once more without portals and reads the same settings from the desktop directly: the window comes. Programs in the terminal use the portals as always. A second window comes from the process that runs, and asks nobody.
+GTK asks the portal of the desktop for the settings before it opens a window, and waits for as long as that takes. So the program asks first, for one second at most. If the portal is silent, the program starts itself once more without portals and reads the same settings from the desktop directly: the window comes. Programs in the terminal use the portals as always. A second window comes from the process that runs, and asks nobody. When the program that is open ends before it has answered, the next one asks the portal too.
 
 ### Many windows
 

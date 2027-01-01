@@ -406,5 +406,5 @@ pub fn run(words: Vec<OsString>) -> glib::ExitCode {
         app.connect_command_line(move |app, line| own.answer(app, line));
         app
     };
-    again::run(make, |app| app.run_with_args_os(&words))
+    again::run(make, name, &words)
 }

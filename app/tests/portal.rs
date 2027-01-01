@@ -3,7 +3,8 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
-use std::process::Command;
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
@@ -30,6 +31,31 @@ fn stand_still(bus: &gio::DBusConnection) {
     gio::bus_own_name_on_connection(bus, PORTAL, flags, |_, _| (), |_, _| ());
 }
 
+/// Opens a window. What its program finds about the portals goes to this file.
+fn open(name: &str) -> (Child, PathBuf) {
+    let said = std::env::temp_dir().join(name);
+    let words = "echo \"[$GDK_DEBUG][$BEONUX_GDK_DEBUG]\" > \"$0\"; exec sleep 60";
+    let mut window = Command::new(env!("CARGO_BIN_EXE_beonux-terminal"));
+    let window = window
+        .args(["-e", "sh", "-c", words])
+        .arg(&said)
+        .spawn()
+        .unwrap();
+    (window, said)
+}
+
+/// Waits until the program in the window has spoken, but not for ever.
+fn said(file: &Path) -> String {
+    let begun = Instant::now();
+    loop {
+        let text = std::fs::read_to_string(file).unwrap_or_default();
+        if !text.is_empty() || begun.elapsed() > Duration::from_secs(10) {
+            return text;
+        }
+        sleep(Duration::from_millis(20));
+    }
+}
+
 #[test]
 fn a_window_comes_when_the_desktop_does_not_answer() {
     // Never in front of the person who works here.
@@ -47,20 +73,20 @@ fn a_window_comes_when_the_desktop_does_not_answer() {
         assert!(Instant::now() < end, "the name is not ours");
     }
 
-    let said = std::env::temp_dir().join("said");
-    let words = "echo \"[$GDK_DEBUG][$BEONUX_GDK_DEBUG]\" > \"$0\"; exec sleep 60";
-    let mut window = Command::new(env!("CARGO_BIN_EXE_beonux-terminal"))
-        .args(["-e", "sh", "-c", words])
-        .arg(&said)
-        .spawn()
-        .unwrap();
-    let begun = Instant::now();
-    let read = || std::fs::read_to_string(&said).unwrap_or_default();
-    while read().is_empty() && begun.elapsed() < Duration::from_secs(10) {
-        sleep(Duration::from_millis(20));
-    }
-    let _ = window.kill();
-    let _ = window.wait();
+    let (mut old, first) = open("first");
     // Its programs do not hear of it.
-    assert_eq!(read(), "[][]\n", "after {:?}", begun.elapsed());
+    assert_eq!(said(&first), "[][]\n");
+    // The next one finds a program that is open, and that one ends before it has answered.
+    let halt = Command::new("kill")
+        .args(["-STOP", &old.id().to_string()])
+        .status();
+    assert!(halt.unwrap().success());
+    let (mut new, second) = open("second");
+    sleep(Duration::from_millis(500));
+    old.kill().unwrap();
+    old.wait().unwrap();
+    let second = said(&second);
+    let _ = new.kill();
+    let _ = new.wait();
+    assert_eq!(second, "[][]\n", "no window after the one before had ended");
 }
