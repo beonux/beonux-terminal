@@ -34,7 +34,9 @@ Eight tabs wrote coloured lines, Chinese characters and lists of files without a
 | 9 minutes | 46.6 MB |
 | 19 minutes | 48.2 MB |
 
-That is above the limit of 40 MB that the short cases have. The number of lines stays the same; the pages that hold them differ in size, and leave holes in the memory that nothing fits into. It rises less and less. The next version is to end this.
+On the computer above, the same kind of output took 5.6 to 6.4 % of one core over eleven minutes, with two such trials at once. The short cases stay below 5 %.
+
+The memory is above the limit of 40 MB that the short cases have. The number of lines stays the same; the pages that hold them differ in size, and leave holes in the memory that nothing fits into. It rises less and less. The next version is to end this.
 
 ## A small computer, as far as one can try without one
 

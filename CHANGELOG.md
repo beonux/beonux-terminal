@@ -6,7 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Highlights
 
-* **Made for busy windows**: eight windows that write all the time stay below 5 % of one processor core.
+* **Made for busy windows**: eight windows with a busy agent each take about 3 % of one processor core. Eight tabs that wrote without a pause took about 6 %.
 * **Commands as blocks**: each command stands with its answer, and you can jump from one to the next.
 * **The shell that you know**: tried with fourteen shells, and with tmux.
 
@@ -20,7 +20,7 @@ All notable changes to this project will be documented in this file.
 - Open the keyboard on the screen only for a tap at the prompt, and no longer for one on the empty part above it.
 - Show what a program tells you while you look elsewhere, such as an AI agent that waits: a notice on the desktop, a ring at its tab, and a line for its progress. A long command tells its end by itself. `notices = no` keeps them off the desktop.
 - Divide a tab between several shells, beside and below each other, by keys, menu, mouse or touch.
-- Hold the limit of 5 % on a slow processor too: reading what programs write now counts, and windows in the background wait up to 987 milliseconds when the work runs short.
+- Draw less on a slow processor, so that the work stays near 5 % of a core: reading what programs write now counts, and windows in the background wait up to 987 milliseconds when the work runs short.
 - Bring the windows, tabs and folders back after a restart or crash. The text comes back too with `keep-text = yes`; without it, nothing that programs wrote is on the disk.
 - Show pictures that programs send, in the way of Kitty or as Sixel, also in tmux. No program can make the terminal open a file for it.
 - Tell programs the size of the letters without the empty sides of the window, so that pictures have the right size.
@@ -52,7 +52,7 @@ All notable changes to this project will be documented in this file.
 - Add a manual page, `make uninstall`, another prefix, recipes for Arch, Debian and Ubuntu, and a trial of a release with checksums and a list of parts.
 - Ask with the buttons of all Beonux apps before a running command is stopped. Return and Escape keep it.
 - Keep every text readable: at least 7 to 1 in contrast, whatever colours a program chooses from the usual ones, and also when it asks for faint letters.
-- Hold the work of all windows together below 5 percent of one processor core. Windows in the background are drawn less often.
+- Hold the drawing of all windows together below 5 percent of one processor core. Reading very much output comes on top. Windows in the background are drawn less often.
 - Read a file with settings, `~/.config/beonux-terminal/settings`, and take each change at once: letters, font, lines and theme.
 - Keep the window open after its program has ended with `--hold`, until a key is pressed.
 - Tell a program when the theme changes between light and dark, if it asks (mode 2031).

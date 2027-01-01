@@ -9,7 +9,7 @@ This page says what is built, and at its end what is not.
 ## What must hold
 
 1. A program that writes without end never stops the window from answering.
-2. All windows together take at most 5 percent of one processor core. Large outputs are the exception: they may take more for a moment.
+2. All windows together take at most 5 percent of one processor core. Large outputs are the exception: they may take more, as long as they last.
 3. What a program writes can never run a command, read a file or read the clipboard.
 4. Nothing that a person typed or saw is lost when the window changes its size.
 5. Text has a contrast of at least 7 to 1 on the page, in light and in dark.
