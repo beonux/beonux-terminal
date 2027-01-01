@@ -102,6 +102,8 @@ impl Pane {
     pub fn rename(&self) {
         let title = self.view.title().unwrap_or_else(|| say("Terminal"));
         set(&self.name, &title);
+        self.view
+            .update_property(&[gtk::accessible::Property::Label(&title)]);
         set(&self.place, &self.place());
         set(&self.runs, &self.view.runs());
         // What has no room would only be dots. A card without a width yet will have one of some size.

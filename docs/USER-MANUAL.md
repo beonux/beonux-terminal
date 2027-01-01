@@ -121,6 +121,10 @@ The program never writes this file. A size that you chose with a key holds for t
 
 All windows share one limit for their work. The window that you use comes first. The others show what is new a little later, after about a second at most. Nothing is lost.
 
+## With a screen reader
+
+A screen reader such as Orca gets the text that a shell shows, and the place of the cursor. It hears what is new, and each shell and each session has its name. We have tried this with the interface that screen readers use, and not yet with Orca itself.
+
 ## When something does not work
 
 | What you see | What it means |

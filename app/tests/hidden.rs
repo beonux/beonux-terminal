@@ -24,7 +24,11 @@ mod shared;
 #[path = "support/stage.rs"]
 mod stage;
 
-const TRIES: [(&str, fn()); 49] = [
+const TRIES: [(&str, fn()); 50] = [
+    (
+        "a screen reader gets the text",
+        lists::is_read_by_a_screen_reader,
+    ),
     ("a pointer changes the list", lists::is_changed_by_a_pointer),
     ("a name by hand stays", lists::takes_a_name_by_hand),
     (

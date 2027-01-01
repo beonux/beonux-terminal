@@ -15,6 +15,7 @@ This page says what is built, and at its end what is not.
 5. Text has a contrast of at least 7 to 1 on the page, in light and in dark.
 6. Everything works by mouse, by touch and by keyboard. Each control is at least 44 by 44 pixels. A finger that moves scrolls, one that taps old output chooses its block, and one that rests on a word marks it and takes more while it moves on. Only a tap at the prompt, or in a program that fills the window, asks for the keyboard on the screen: one on old text or on the empty part above does not.
 7. The app sends nothing to the internet.
+8. A screen reader gets the name of everything that can be used, the text that a shell shows, and the place of the cursor. It hears what is new, and no line again that only moved up. Until it asks for the first time, this takes no work.
 
 ## How it is built
 
@@ -86,7 +87,7 @@ GTK draws on the graphics chip. There is one way of drawing, and each line that 
 
 ### The first window
 
-GTK and the driver build programs for the graphics chip when something is drawn for the first time, and store them. The memory for that stays with the process that does it. So `beonux-terminal --prepare-graphics` does it in a process of its own, which draws each kind of thing once into a window that never appears, and ends, after 13 seconds at the latest. Beonux runs it after each sign-in, so it also follows an update of GTK or the driver. Every program that our window needs has to be among those prepared; a test compares the two lists.
+GTK and the driver build programs for the graphics chip when something is drawn for the first time, and store them. The memory for that stays with the process that does it. So `beonux-terminal --prepare-graphics` does it in a process of its own, which draws each kind of thing once into a window that never appears, and ends. If the desktop does not answer, it gives up after 13 seconds. Beonux runs it after each sign-in, so it also follows an update of GTK or the driver. Every program that our window needs has to be among those prepared; a test compares the two lists.
 
 ### The budget
 

@@ -16,6 +16,7 @@ All notable changes to this project will be documented in this file.
 - Give a session a name of your own, and drag it to another place in the list. Both come back after a restart.
 - Each shell is a card with its name, its folder and the program that runs.
 - Programs can say whether they work, wait for you, are done or have failed, with OSC 7501. Programs such as AI agents use it, and without it there is no sign.
+- A screen reader gets the text that a shell shows, the place of the cursor and what is new, and a name for each shell and for the list. It got only the names of buttons.
 - No line is cut in half at the top of a shell any more.
 - The name of a tab and the text of a notice are always shown as they read.
 - Two new pages: where to find what in the code, and what a program in the terminal could try and what stops it.

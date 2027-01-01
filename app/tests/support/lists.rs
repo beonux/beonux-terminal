@@ -232,3 +232,19 @@ pub fn is_walked_through_with_the_keys() {
     assert!(stage.list().is_none());
     stage.wait("the keys in the shell", |_| view.is_focus());
 }
+
+/// Who cannot see the window gets the text of the shell, and hears of what comes after it.
+pub fn is_read_by_a_screen_reader() {
+    let stage = Stage::new("reader", "$ ");
+    stage.wait("the prompt", Stage::has_prompt);
+    let view = stage.view();
+    stage.wait("its text", |_| view.read().0.contains('$'));
+    view.write(b"seq 99; echo last\r".to_vec());
+    stage.wait("the new text", |_| view.read().0.contains("99\nlast\n"));
+    let (text, cursor) = view.read();
+    assert_eq!(
+        text.chars().take(cursor).last(),
+        Some(' '),
+        "behind the prompt"
+    );
+}

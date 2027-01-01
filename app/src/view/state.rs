@@ -21,6 +21,7 @@ use super::ending::Hold;
 use super::glyphs::Fonts;
 use super::paint::Drawn;
 use super::pictures::Wanted;
+use super::reading::Page;
 use super::Notice;
 use crate::session::Session;
 use crate::start::Start;
@@ -56,6 +57,8 @@ pub struct Imp {
     /// The view listens in a moment, though nobody sees it.
     pub is_listening: Cell<bool>,
     pub hold: Cell<Hold>,
+    /// What a screen reader knows, once it has asked.
+    pub page: RefCell<Option<Page>>,
     pub method: gtk::IMMulticontext,
 }
 
@@ -64,6 +67,7 @@ impl ObjectSubclass for Imp {
     const NAME: &'static str = "BeonuxTerminalView";
     type Type = super::View;
     type ParentType = gtk::Widget;
+    type Interfaces = (gtk::AccessibleText,);
 
     fn class_init(class: &mut Self::Class) {
         class.set_accessible_role(gtk::AccessibleRole::Terminal);

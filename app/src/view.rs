@@ -15,6 +15,7 @@ mod keeping;
 mod news;
 pub mod paint;
 mod pictures;
+mod reading;
 mod state;
 mod typing;
 
@@ -64,7 +65,7 @@ glib::wrapper! {
     /// Shows a program and takes what is typed.
     pub struct View(ObjectSubclass<state::Imp>)
         @extends gtk::Widget,
-        @implements gtk::Accessible, gtk::Buildable, gtk::ConstraintTarget;
+        @implements gtk::Accessible, gtk::AccessibleText, gtk::Buildable, gtk::ConstraintTarget;
 }
 
 thread_local! {
@@ -279,6 +280,7 @@ impl View {
             state.awaits_answer = false;
         });
         self.tell(Notice::Chosen(frame));
+        self.tell_reader();
         self.queue_draw();
     }
 

@@ -109,7 +109,10 @@ impl Tab {
         close.set_visible(false);
         close.set_tooltip_text(Some(&say("Close tab")));
         close.update_property(&[Property::Label(&say("Close tab"))]);
-        let head = gtk::Box::builder().css_classes(["tab"]).build();
+        let head = gtk::Box::builder()
+            .css_classes(["tab"])
+            .accessible_role(gtk::AccessibleRole::ListItem)
+            .build();
         let naming = Naming::default();
         head.append(&title);
         head.append(&naming.field);
@@ -332,8 +335,8 @@ impl Tab {
         } else {
             say(&meaning)
         };
+        // A screen reader says it with the name of the line, because the sign lies in its button.
         self.sign.set_tooltip_text(Some(&text));
-        self.title.update_property(&[Property::Description(&text)]);
     }
 
     /// Whether the list has to make it stand out.

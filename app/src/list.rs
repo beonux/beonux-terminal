@@ -133,11 +133,17 @@ impl List {
     /// An empty list, with this menu at its top.
     #[must_use]
     pub fn new(menu: &gtk::MenuButton) -> Self {
-        let lines = gtk::Box::new(gtk::Orientation::Vertical, 0);
+        let lines = gtk::Box::builder()
+            .orientation(gtk::Orientation::Vertical)
+            .accessible_role(gtk::AccessibleRole::List)
+            .build();
+        lines.update_property(&[gtk::accessible::Property::Label(&say("Sessions"))]);
         let roll = gtk::ScrolledWindow::builder()
             .child(&lines)
             .hscrollbar_policy(gtk::PolicyType::Never)
             .vexpand(true)
+            // The keys go to its lines, and it follows them.
+            .focusable(false)
             .build();
         let whole = gtk::Box::builder()
             .orientation(gtk::Orientation::Vertical)
@@ -147,7 +153,6 @@ impl List {
             .css_classes(["list"])
             .visible(false)
             .build();
-        whole.update_property(&[gtk::accessible::Property::Label(&say("Sessions"))]);
         let (top, acts) = bar::top(menu);
         whole.append(&top);
         whole.append(&roll);
@@ -230,7 +235,10 @@ fn heading(group: &Group) -> gtk::Box {
     } else {
         "project"
     };
-    let line = gtk::Box::builder().css_classes(["group", class]).build();
+    let line = gtk::Box::builder()
+        .css_classes(["group", class])
+        .accessible_role(gtk::AccessibleRole::ListItem)
+        .build();
     line.append(&name);
     line.append(&count);
     line
