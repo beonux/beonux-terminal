@@ -12,6 +12,7 @@ pub mod layout;
 pub mod line;
 mod looks;
 pub mod mouse;
+mod packing;
 pub mod pictures;
 mod placeholders;
 pub mod places;

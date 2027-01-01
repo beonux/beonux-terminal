@@ -9,6 +9,8 @@ use std::ops::Range;
 const NOTHING: char = '\0';
 /// Stands in a cell with a picture, until something is written there. Nobody can see it.
 pub const COVERED: char = '\u{10EEEE}';
+/// The bytes of a character and three marks at most.
+const LONGEST: usize = 16;
 /// How many cells are copied at once.
 pub(crate) const GROUP: usize = 64;
 
@@ -54,14 +56,19 @@ impl Cell {
         (self.marks == 0) & !self.is_second_half() & self.character.is_ascii()
     }
 
-    fn write(self, looks: &Looks, text: &mut String) {
-        if self.character != NOTHING {
-            text.push(self.character);
-        }
+    /// Puts the character and its marks there as UTF-8. Says how many bytes they take.
+    fn encode(self, looks: &Looks, bytes: &mut [u8]) -> usize {
+        let mut length = 0;
+        let mut add = |character: char| {
+            if character != NOTHING {
+                length += character.encode_utf8(&mut bytes[length..]).len();
+            }
+        };
+        add(self.character);
         if self.marks != 0 {
-            let marks = looks.marks(self.marks);
-            text.extend(marks.iter().filter(|&&mark| mark != NOTHING));
+            looks.marks(self.marks).into_iter().for_each(add);
         }
+        length
     }
 }
 
@@ -162,8 +169,9 @@ impl Row {
         &used[..last.map_or(0, |last| last + 1)]
     }
 
-    /// Adds the characters and the looks to those of other rows.
-    pub fn write(&self, looks: &Looks, text: &mut String, runs: &mut Vec<Run>) {
+    /// Adds the characters and the looks to those of other rows. The characters are UTF-8, which
+    /// only a reader has to check: most rows are never looked at again.
+    pub fn write(&self, looks: &Looks, text: &mut Vec<u8>, runs: &mut Vec<Run>) {
         for cells in self.content().chunk_by(|one, next| one.style == next.style) {
             let before = text.len();
             cells
@@ -181,10 +189,10 @@ impl Row {
 
     /// The same content in little room, without the empty end.
     pub fn line(&self, looks: &Looks) -> Line {
-        let (mut text, mut runs) = (String::new(), Vec::new());
+        let (mut text, mut runs) = (Vec::new(), Vec::new());
         self.write(looks, &mut text, &mut runs);
         Line {
-            text: text.into(),
+            text: String::from_utf8(text).unwrap_or_default().into(),
             runs: runs.into(),
             is_wrapped: self.is_wrapped,
             marks: self.marks,
@@ -195,16 +203,21 @@ impl Row {
 
 /// Adds the characters of at most [`GROUP`] cells. Nearly always they are all ASCII, and then they
 /// are copied together.
-fn write_group(cells: &[Cell], looks: &Looks, text: &mut String) {
+fn write_group(cells: &[Cell], looks: &Looks, text: &mut Vec<u8>) {
     let mut bytes = [0; GROUP];
     let mut is_simple = true;
     for (byte, cell) in bytes.iter_mut().zip(cells) {
         is_simple &= cell.is_simple();
         *byte = cell.character as u8;
     }
-    match std::str::from_utf8(&bytes[..cells.len()]) {
-        Ok(simple) if is_simple => text.push_str(simple),
-        _ => cells.iter().for_each(|cell| cell.write(looks, text)),
+    if is_simple {
+        text.extend_from_slice(&bytes[..cells.len()]);
+    } else {
+        let (mut bytes, mut length) = ([0; GROUP * LONGEST], 0);
+        for cell in cells {
+            length += cell.encode(looks, &mut bytes[length..]);
+        }
+        text.extend_from_slice(&bytes[..length]);
     }
 }
 

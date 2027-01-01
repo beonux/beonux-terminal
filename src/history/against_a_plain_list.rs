@@ -114,6 +114,15 @@ impl Pair {
     }
 }
 
+/// Each step to another page unpacks it, so only the last lines are looked at most of the time.
+fn step(count: u64) -> usize {
+    match count {
+        _ if count % 485 == 0 => 1,
+        _ if count % 31 == 0 => 97,
+        _ => usize::MAX,
+    }
+}
+
 fn try_with(most: usize, chance: &mut Chance) {
     let mut looks = Looks::default();
     let mut pair = Pair {
@@ -137,7 +146,7 @@ fn try_with(most: usize, chance: &mut Chance) {
         if chance.is_one_in(4000) {
             pair.clear();
         }
-        pair.compare(if count % 485 == 0 { 1 } else { 97 });
+        pair.compare(step(count));
     }
 }
 

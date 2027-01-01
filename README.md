@@ -174,11 +174,11 @@ See [the comparison](docs/COMPARISON.md) for more projects.
 
 | Scenario | Result | Environment |
 | :--- | ---: | :--- |
-| Eight windows, each with a busy agent, in the first seconds | 2.8 % of one core, 30 MB | Ryzen AI 9 HX 370, 1 January 2027 |
-| One window with a busy agent, in the first seconds | 2.0 % of one core, 16 MB | The same |
+| Eight windows, each with a busy agent, in the first seconds | 3.2 % of one core, 21 MB | Ryzen AI 9 HX 370, 1 January 2027 |
+| One window with a busy agent, in the first seconds | 3.0 % of one core, 15 MB | The same |
 | One window at rest | 0.0 % of one core, 13.6 MB | The same |
 | The very first window after installing; without `--prepare-graphics` | 13 MB; 53 MB until it is closed | The same |
-| Eight tabs that wrote without a pause for 20 minutes | 26.3 MB | The same |
+| Eight shells that wrote without a pause for 20 minutes | 19.2 MB | The same |
 | Read plain text, engine alone | About 440 MB/s | The same |
 
 Memory is what the app has for itself alone. It rises with the lines that a tab keeps, until its history is full: [measured over a long time](docs/BENCHMARKS.md#a-long-time). See [every number, and those of others](docs/BENCHMARKS.md).

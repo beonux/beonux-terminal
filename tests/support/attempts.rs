@@ -6,6 +6,7 @@
 use beonux_terminal::colours::Theme;
 use beonux_terminal::keys::pasted;
 use beonux_terminal::layout::{Measures, Position};
+use beonux_terminal::line::Line;
 use beonux_terminal::places;
 use beonux_terminal::selection::{find, Selection, Unit};
 use beonux_terminal::settings::{read, LETTERS, MOST_LINES};
@@ -82,6 +83,38 @@ pub fn stream(bytes: &[u8]) {
     assert_eq!(picture(&whole), picture(&parts));
     assert_eq!(whole.take_answers(), parts.take_answers());
     assert_eq!(whole.title(), parts.title());
+}
+
+/// Ends what a text has begun, and leaves the screen that has no history.
+const ENDED: &[u8] = b"\x18\x1b[?1049l\x1b[r\x1b[999B\n";
+
+/// Adds the lines that have left the screen since the last time.
+fn note_old_lines(terminal: &Terminal, lines: &mut Vec<(u64, Line)>) {
+    let screen = terminal.screen();
+    let end = screen.numbers().end - screen.size().0 as u64;
+    let next = lines.last().map_or(0, |(last, _)| last + 1);
+    let new = screen.numbers().start.max(next)..end;
+    lines.extend(new.filter_map(|number| Some((number, screen.line(number)?))));
+}
+
+/// A line of the history stays as it was, however many pages are packed after it.
+pub fn history(bytes: &[u8]) {
+    let [columns, text @ ..] = bytes else {
+        return;
+    };
+    let (mut terminal, mut lines) = (terminal(3, *columns), Vec::new());
+    for _ in 0..4 {
+        terminal.write(text);
+        terminal.write(ENDED);
+        note_old_lines(&terminal, &mut lines);
+        (0..200).for_each(|_| terminal.write(ENDED));
+        let screen = terminal.screen();
+        lines.retain(|(number, _)| screen.numbers().contains(number));
+        for (number, line) in &lines {
+            assert_eq!(screen.line(*number).as_ref(), Some(line));
+            assert_eq!(screen.marks(*number), Some(line.marks));
+        }
+    }
 }
 
 /// A window of any size at any place shows lines in their order, and none twice.

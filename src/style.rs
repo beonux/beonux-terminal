@@ -133,6 +133,27 @@ pub struct Style {
 }
 
 impl Style {
+    /// All of it as four numbers, which are small if the style is a simple one.
+    pub(crate) const fn parts(self) -> [u32; 4] {
+        let [low, high] = self.link.to_le_bytes();
+        let rest = [self.attributes, self.underline as u8, low, high];
+        let [text, ground, line] = [self.text.0, self.ground.0, self.line.0];
+        [text, ground, line, u32::from_le_bytes(rest)]
+    }
+
+    /// The style with these [`Self::parts`].
+    pub(crate) fn from_parts([text, ground, line, rest]: [u32; 4]) -> Self {
+        let [attributes, kind, low, high] = rest.to_le_bytes();
+        Self {
+            text: Colour(text),
+            ground: Colour(ground),
+            line: Colour(line),
+            attributes,
+            underline: underline(kind.into()),
+            link: u16::from_le_bytes([low, high]),
+        }
+    }
+
     /// The sequence that sets this style and no other. A link is no part of it.
     #[must_use]
     pub fn order(self) -> String {

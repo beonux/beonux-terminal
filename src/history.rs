@@ -1,160 +1,82 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! The lines that have left the screen at its top.
 //!
-//! Lines are kept in pages. One page is written to, and has room to spare. When it is full, the
-//! room of the oldest page takes over what it holds, so a program that writes without end needs
-//! hardly any new memory once the history is full.
+//! New lines go into an open page. When it is full, it is packed to about a fifth, and its bytes
+//! follow those of the others in one ring. The oldest leave the ring at its front, so a program
+//! that writes without end needs no new memory once the history is full, and leaves no holes.
+
+mod page;
 
 use crate::line::{Line, Marks, Row, Run};
 use crate::looks::Looks;
-use crate::style::Style;
+use crate::packing::{pack, unpack, Places};
+use page::{marks_at, Page};
+use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::ops::Range;
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 /// Lines in a page.
 const PAGE: usize = 256;
 
-/// Where a line lies in its page, and what else is known of it.
-#[derive(Clone, Copy, Debug)]
-struct Entry {
-    text_end: u32,
-    runs_end: u32,
-    stamp: u64,
-    marks: Marks,
-    is_wrapped: bool,
-}
-
-/// A run in a third of its room. The style is a place in the list of the page.
-#[derive(Clone, Copy, Debug)]
-struct Packed {
-    style: u32,
-    columns: u16,
-    bytes: u16,
-}
-
-#[derive(Debug, Default)]
-struct Page {
-    text: String,
-    runs: Vec<Packed>,
-    /// Styles in the order in which they came. One may be there twice, as only the latest are
-    /// searched.
-    styles: Vec<Style>,
-    entries: Vec<Entry>,
-}
-
-/// Less than this many letters, runs or lines are never worth giving back.
-const SMALL: usize = 1024;
-
 /// A narrow window needs more lines for the same text. Nothing is lost up to this many times as many.
 const NARROW: usize = 4;
 
-/// How many of the latest styles are searched.
-const LATEST: usize = 8;
+/// The ring may be empty by this many bytes more than by half before it gives room back.
+const SPARE: usize = 65_536;
 
-impl Page {
-    /// Ends a line whose text and runs have been added.
-    fn end_line(&mut self, is_wrapped: bool, marks: Marks, stamp: u64) {
-        let (text_end, runs_end) = (self.text.len() as u32, self.runs.len() as u32);
-        self.entries.push(Entry {
-            text_end,
-            runs_end,
-            stamp,
-            marks,
-            is_wrapped,
-        });
-    }
+/// Room that is needed for a moment only, so all histories of a program share it.
+struct Bench {
+    places: Places,
+    bytes: Vec<u8>,
+    packed: Vec<u8>,
+}
 
-    fn line(&self, place: usize) -> Line {
-        let entry = self.entries[place];
-        let before = place.checked_sub(1).map(|before| self.entries[before]);
-        let (text, runs) = before.map_or((0, 0), |before| (before.text_end, before.runs_end));
-        let runs = &self.runs[runs as usize..entry.runs_end as usize];
-        Line {
-            text: self.text[text as usize..entry.text_end as usize].into(),
-            runs: runs.iter().map(|run| self.unpacked(run)).collect(),
-            is_wrapped: entry.is_wrapped,
-            marks: entry.marks,
-            stamp: entry.stamp,
+static BENCH: Mutex<Bench> = Mutex::new(Bench {
+    places: Places::new(),
+    bytes: Vec::new(),
+    packed: Vec::new(),
+});
+
+impl Bench {
+    /// The bench, empty. One very wide page leaves no room behind.
+    fn take() -> MutexGuard<'static, Self> {
+        let mut bench = BENCH.lock().unwrap_or_else(PoisonError::into_inner);
+        let own = &mut *bench;
+        for list in [&mut own.bytes, &mut own.packed] {
+            list.clear();
+            list.shrink_to(2 * SPARE);
         }
-    }
-
-    fn unpacked(&self, run: &Packed) -> Run {
-        Run {
-            style: self.styles[run.style as usize],
-            columns: run.columns.into(),
-            bytes: run.bytes.into(),
-        }
-    }
-
-    fn pack(&mut self, run: &Run) {
-        let latest = self.styles.iter().rev().take(LATEST);
-        let known = latest.enumerate().find(|(_, style)| **style == run.style);
-        let back = known.map_or(0, |(back, _)| back);
-        if known.is_none() {
-            self.styles.push(run.style);
-        }
-        self.runs.push(Packed {
-            style: (self.styles.len() - 1 - back) as u32,
-            // A row has 1000 columns at most, and a cell a few bytes.
-            columns: run.columns as u16,
-            bytes: run.bytes as u16,
-        });
-    }
-
-    /// Takes over what a full page holds, and leaves that one empty with its room.
-    fn take_over(&mut self, full: &mut Self) {
-        hand_over(&mut full.runs, &mut self.runs);
-        hand_over(&mut full.styles, &mut self.styles);
-        hand_over(&mut full.entries, &mut self.entries);
-        let mut old = std::mem::take(&mut full.text).into_bytes();
-        let mut text = std::mem::take(&mut self.text).into_bytes();
-        hand_over(&mut old, &mut text);
-        // Nothing was cut, so both are text.
-        full.text = String::from_utf8(old).unwrap_or_default();
-        self.text = String::from_utf8(text).unwrap_or_default();
-    }
-
-    fn clear(&mut self) {
-        self.text.clear();
-        self.runs.clear();
-        self.styles.clear();
-        self.entries.clear();
+        bench
     }
 }
 
-/// Moves all into the other list. The first one keeps its room, unless it has far more than it
-/// needed: lines as wide as the largest window are rare, and their room would stay for good.
-fn hand_over<T>(full: &mut Vec<T>, list: &mut Vec<T>) {
-    let held = full.len();
-    make_room(list, held);
-    list.append(full);
-    if full.capacity() > 4 * held.max(SMALL) {
-        *full = Vec::with_capacity(2 * held);
-    }
-}
-
-/// Empties a list and sees to it that `wanted` fit. A list that has the right size, or nearly so,
-/// stays where it is: rooms of ever new sizes would leave holes between them that nothing fits into,
-/// and a program that writes for hours would take twice the memory.
-fn make_room<T>(list: &mut Vec<T>, wanted: usize) {
-    list.clear();
-    let most = wanted + wanted / 2;
-    if !(wanted..=most).contains(&list.capacity()) {
-        *list = Vec::new();
-        list.reserve_exact(wanted + wanted / 8);
-    }
+/// A page whose bytes are in the ring.
+#[derive(Debug)]
+struct Full {
+    /// Where its bytes end, counted from the first that were ever in the ring.
+    end: u64,
+    /// Searched often, so they are not packed.
+    marks: Box<[(u16, Marks)]>,
 }
 
 /// The last lines. Each has a number that never changes while the width stays.
 #[derive(Debug, Default)]
 pub struct History {
-    /// Only the last page has room left.
-    pages: VecDeque<Page>,
-    /// The number of the first line of the first page.
+    full: VecDeque<Full>,
+    /// The bytes of all full pages, from the oldest on.
+    ring: VecDeque<u8>,
+    /// How many bytes have left the ring.
+    gone: u64,
+    /// The page with room for the next line.
+    open: Page,
+    /// The number of the first line.
     start: u64,
     most: usize,
     /// Empty between two rows, and kept for its room.
     runs: Vec<Run>,
+    /// The full page that was looked at last, by the number of its first line.
+    seen: RefCell<Option<(u64, Page)>>,
 }
 
 impl History {
@@ -162,21 +84,17 @@ impl History {
     #[must_use]
     pub fn new(most: usize) -> Self {
         Self {
-            pages: VecDeque::new(),
-            start: 0,
             most,
-            runs: Vec::new(),
+            ..Self::default()
         }
     }
 
     /// Adds a row at the end. The oldest pages go when enough lines are left without them.
     pub(crate) fn push(&mut self, row: &Row, looks: &Looks) {
-        let mut runs = std::mem::take(&mut self.runs);
-        let page = self.page(self.most);
-        row.write(looks, &mut page.text, &mut runs);
-        runs.drain(..).for_each(|run| page.pack(&run));
-        page.end_line(row.is_wrapped, row.marks, row.stamp);
-        self.runs = runs;
+        self.make_room(self.most);
+        row.write(looks, self.open.text_mut(), &mut self.runs);
+        self.runs.drain(..).for_each(|run| self.open.pack(&run));
+        self.open.end_line(row.is_wrapped, row.marks, row.stamp);
     }
 
     /// Adds a line that was there before the window got another width.
@@ -186,94 +104,143 @@ impl History {
     }
 
     fn add(&mut self, line: &Line, most: usize) {
-        let page = self.page(most);
-        page.text.push_str(&line.text);
-        line.runs.iter().for_each(|run| page.pack(run));
-        page.end_line(line.is_wrapped, line.marks, line.stamp);
+        self.make_room(most);
+        self.open.text_mut().extend_from_slice(line.text.as_bytes());
+        line.runs.iter().for_each(|run| self.open.pack(run));
+        self.open.end_line(line.is_wrapped, line.marks, line.stamp);
     }
 
-    /// The page with room for the next line, in a history of this many.
-    fn page(&mut self, most: usize) -> &mut Page {
-        if self
-            .pages
-            .back()
-            .is_none_or(|page| page.entries.len() == PAGE)
-        {
-            let mut page = self.free_page(most);
-            if let Some(full) = self.pages.back_mut() {
-                page.take_over(full);
-                std::mem::swap(full, &mut page);
-            }
-            self.pages.push_back(page);
-        }
-        let last = self.pages.len() - 1;
-        &mut self.pages[last]
-    }
-
-    fn free_page(&mut self, most: usize) -> Page {
-        // The new page is empty, so what stays are the full pages after the first.
-        let full = most.div_ceil(PAGE);
-        if self.pages.len() <= full {
-            return Page::default();
+    /// Sees to it that the open page has room for a line, in a history of this many.
+    fn make_room(&mut self, most: usize) {
+        if self.open.len() < PAGE {
+            return;
         }
         // Two at a time lead back from the many lines of a narrow window.
-        let gone = (self.pages.len() - full).min(2);
-        self.start += (gone * PAGE) as u64;
-        let mut page = self.pages.drain(..gone).next().unwrap_or_default();
-        page.clear();
-        page
+        let more = (self.full.len() + 1).saturating_sub(most.div_ceil(PAGE));
+        self.close_page();
+        self.drop_oldest(more.min(2));
+    }
+
+    /// Packs the open page, and begins a new one.
+    fn close_page(&mut self) {
+        let mut bench = Bench::take();
+        let bench = &mut *bench;
+        self.open.write(&mut bench.bytes);
+        pack(&bench.bytes, &mut bench.places, &mut bench.packed);
+        self.put(&bench.packed);
+        self.full.push_back(Full {
+            end: self.gone + self.ring.len() as u64,
+            marks: self.open.marks.as_slice().into(),
+        });
+        self.open.clear();
+        self.seen.take();
+    }
+
+    /// Adds bytes to the ring, which grows by little more than it needs.
+    fn put(&mut self, packed: &[u8]) {
+        let wanted = self.ring.len() + packed.len();
+        if wanted > self.ring.capacity() {
+            self.ring.reserve_exact(packed.len() + wanted / 16);
+        }
+        self.ring.extend(packed);
+    }
+
+    fn drop_oldest(&mut self, count: usize) {
+        if let Some(last) = self.full.drain(..count).next_back() {
+            self.ring.drain(..(last.end - self.gone) as usize);
+            self.gone = last.end;
+        }
+        self.start += (count * PAGE) as u64;
+        if self.ring.capacity() > 2 * self.ring.len() + SPARE {
+            self.ring.shrink_to(self.ring.len() + SPARE);
+        }
     }
 
     /// The numbers of all lines.
     #[must_use]
     pub fn numbers(&self) -> Range<u64> {
-        let last = self.pages.back().map_or(0, |page| page.entries.len());
-        let full = self.pages.len().saturating_sub(1) * PAGE;
-        self.start..self.start + (full + last) as u64
+        let lines = self.full.len() * PAGE + self.open.len();
+        self.start..self.start + lines as u64
     }
 
     /// The line with this number, if it is still there.
     #[must_use]
     pub fn line(&self, number: u64) -> Option<Line> {
-        self.place(number).map(|(page, place)| page.line(place))
+        self.look(number, Page::line)
     }
 
     /// The stamp of the line with this number.
     #[must_use]
     pub fn stamp(&self, number: u64) -> Option<u64> {
-        self.place(number)
-            .map(|(page, place)| page.entries[place].stamp)
+        self.look(number, Page::stamp)
     }
 
     /// What begins at the line with this number.
     #[must_use]
     pub fn marks(&self, number: u64) -> Option<Marks> {
-        self.place(number)
-            .map(|(page, place)| page.entries[place].marks)
+        let (page, place) = self.place(number)?;
+        let full = self.full.get(page).map(|full| &*full.marks);
+        Some(marks_at(full.unwrap_or(&self.open.marks), place))
     }
 
-    fn place(&self, number: u64) -> Option<(&Page, usize)> {
+    fn place(&self, number: u64) -> Option<(usize, usize)> {
         self.numbers().contains(&number).then(|| {
             let place = (number - self.start) as usize;
-            (&self.pages[place / PAGE], place % PAGE)
+            (place / PAGE, place % PAGE)
         })
+    }
+
+    /// Looks at the line with this number in its page.
+    fn look<T>(&self, number: u64, look: impl Fn(&Page, usize) -> Option<T>) -> Option<T> {
+        let (page, place) = self.place(number)?;
+        if page == self.full.len() {
+            return look(&self.open, place);
+        }
+        let mut seen = self.seen.borrow_mut();
+        look(self.see(page, &mut seen)?, place)
+    }
+
+    /// This full page, which is unpacked unless it was the last that was looked at.
+    fn see<'s>(&self, page: usize, seen: &'s mut Option<(u64, Page)>) -> Option<&'s Page> {
+        let first = self.start + (page * PAGE) as u64;
+        if seen.as_ref().is_none_or(|(number, _)| *number != first) {
+            let room = seen.take().map(|(_, page)| page).unwrap_or_default();
+            *seen = Some((first, self.unpacked(page, room)?));
+        }
+        seen.as_ref().map(|(_, page)| page)
+    }
+
+    /// The lists of a full page, in the room of another one.
+    fn unpacked(&self, page: usize, mut room: Page) -> Option<Page> {
+        let mut bench = Bench::take();
+        let bench = &mut *bench;
+        let begin = page
+            .checked_sub(1)
+            .map_or(self.gone, |page| self.full[page].end);
+        let full = &self.full[page];
+        let place = (begin - self.gone) as usize..(full.end - self.gone) as usize;
+        bench.packed.extend(self.ring.range(place));
+        unpack(&bench.packed, &mut bench.bytes)?;
+        room.read(&bench.bytes)?;
+        room.marks.extend_from_slice(&full.marks);
+        Some(room)
     }
 
     /// Takes all lines out. The next one gets the number of the first of them.
     pub fn take(&mut self) -> Self {
         let next = Self {
-            pages: VecDeque::new(),
             start: self.start,
-            most: self.most,
-            runs: Vec::new(),
+            ..Self::new(self.most)
         };
         std::mem::replace(self, next)
     }
 
     /// Forgets all lines. Their numbers are not used again.
     pub fn clear(&mut self) {
-        self.start = self.numbers().end;
-        self.pages = VecDeque::new();
+        *self = Self {
+            start: self.numbers().end,
+            ..Self::new(self.most)
+        };
     }
 }
 
@@ -283,6 +250,7 @@ mod against_a_plain_list;
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::style::{Colour, Style};
 
     /// Adds a page of lines that are a little longer or shorter each time.
     fn add_page(history: &mut History, round: usize) {
@@ -306,18 +274,14 @@ mod tests {
 
     #[test]
     fn a_full_history_stays_in_the_same_memory() {
-        let mut history = History::new(4 * PAGE);
-        (0..10).for_each(|round| add_page(&mut history, round));
-        let places = |history: &History| {
-            let mut all: Vec<_> = history.pages.iter().map(|p| p.text.as_ptr()).collect();
-            all.sort_unstable();
-            all
-        };
-        let before = places(&history);
-        for round in 10..100 {
+        let mut history = History::new(40 * PAGE);
+        (0..100).for_each(|round| add_page(&mut history, round));
+        let room = history.ring.capacity();
+        for round in 100..400 {
             add_page(&mut history, round);
-            assert_eq!(places(&history), before, "after page {round}");
+            assert_eq!(history.ring.capacity(), room, "after page {round}");
         }
+        assert!(room < 40 * PAGE * 16, "{room} bytes are too many");
     }
 
     #[test]
@@ -337,22 +301,80 @@ mod tests {
     #[test]
     fn the_room_of_one_wide_page_is_given_back() {
         let mut history = History::new(4 * PAGE);
-        let wide = Line {
-            text: "漢".repeat(1000).into(),
+        // Numbers that look like chance, so that nothing can be packed.
+        let mut state = 88_172_645_463_325_252_u64;
+        let mut letter = || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            char::from(33 + (state >> 9) as u8 % 90)
+        };
+        let mut wide = || Line {
+            text: (0..1000).map(|_| letter()).collect::<String>().into(),
             ..Line::default()
         };
-        (0..PAGE).for_each(|_| history.add(&wide, 4 * PAGE));
+        (0..3 * PAGE).for_each(|_| history.add(&wide(), 4 * PAGE));
+        assert!(history.ring.capacity() > 2 * SPARE);
         (0..8).for_each(|round| add_page(&mut history, round));
-        let most = history.pages.iter().map(|page| page.text.capacity()).max();
-        assert!(most < Some(100_000), "{most:?}");
+        assert!(history.ring.capacity() < 2 * SPARE);
+        assert!(history.open.text_mut().capacity() < 100_000);
     }
 
     #[test]
-    fn a_page_keeps_little_room_that_it_does_not_need() {
-        let mut list: Vec<u8> = Vec::with_capacity(4000);
-        make_room(&mut list, 1000);
-        assert!((1000..=1500).contains(&list.capacity()));
-        make_room(&mut list, 2000);
-        assert!((2000..=3000).contains(&list.capacity()));
+    fn a_page_that_cannot_be_read_shows_nothing() {
+        let mut history = History::new(4 * PAGE);
+        (0..2).for_each(|round| add_page(&mut history, round));
+        assert!(history.line(0).is_some());
+        history.seen.take();
+        history.ring.iter_mut().for_each(|byte| *byte = 255);
+        assert!(history.line(0).is_none() && history.stamp(0).is_none());
+        assert!(history.line(300).is_some(), "the open page is not packed");
+        // One byte that was packed well, and is no page.
+        history.ring = VecDeque::from([0x10, 255]);
+        history.full[0].end = 2;
+        assert!(history.line(0).is_none());
+    }
+
+    #[test]
+    fn a_line_without_its_looks_is_told_apart() {
+        let mut page = Page::default();
+        // One line with a run, but no run follows.
+        assert_eq!(page.read(&[1, 0, 0, 0, 2, 0]), Some(()));
+        assert!(page.line(0).is_none());
+        // One with a run of a style that is not there.
+        assert_eq!(page.read(&[1, 1, 0, 0, 2, 0, 0, 1, 0]), Some(()));
+        assert!(page.line(0).is_some_and(|line| line.runs.is_empty()));
+    }
+
+    #[test]
+    fn bytes_that_end_too_early_are_no_page() {
+        let mut page = Page::default();
+        let style = Style {
+            text: Colour::exact(1, 200, 3),
+            ..Style::default()
+        };
+        for stamp in [900, 3, u64::MAX] {
+            page.text_mut().extend_from_slice("漢字 text".as_bytes());
+            page.pack(&Run {
+                style,
+                columns: 9,
+                bytes: 11,
+            });
+            page.end_line(stamp == 3, Marks::default(), stamp);
+        }
+        let (mut bytes, mut again) = (Vec::new(), Page::default());
+        page.write(&mut bytes);
+        assert_eq!(again.read(&bytes), Some(()));
+        let lines = |page: &Page| (0..4).map(|place| page.line(place)).collect::<Vec<_>>();
+        assert_eq!(lines(&again), lines(&page));
+        let text = 3 * "漢字 text".len();
+        for end in 0..bytes.len() - text {
+            assert_eq!(again.read(&bytes[..end]), None, "{end} bytes");
+        }
+        // Too little text gives no line, and neither does what is no text.
+        assert_eq!(again.read(&bytes[..bytes.len() - text]), Some(()));
+        assert!(again.line(0).is_none());
+        page.text_mut().fill(255);
+        assert!(page.line(0).is_none());
     }
 }

@@ -10,13 +10,14 @@ Measured from 30 December 2026 to 1 January 2027 on a Ryzen AI 9 HX 370 with Rad
 
 | Case | Work, of one core | Limit | Own memory | Limit |
 | :--- | ---: | ---: | ---: | ---: |
-| One agent | 1.5 to 2.0 % | 5 % | 15.7 MB | 20 MB |
-| Eight agents | 2.2 to 2.8 % | 5 % | 30.1 MB | 40 MB |
-| Eight agents side by side in one tab | 2.7 to 3.3 % | 5 % | 27.8 MB | 40 MB |
-| One build | 2.7 to 3.0 % | 5 % | 14.0 MB | 20 MB |
-| Eight builds | 2.8 to 3.2 % | 5 % | 20.9 MB | 40 MB |
+| One agent | 1.3 to 3.0 % | 5 % | 15.3 MB | 20 MB |
+| Eight agents | 2.2 to 3.2 % | 5 % | 21.4 MB | 25 MB |
+| Eight agents side by side in one tab | 1.8 to 3.2 % | 5 % | 17.9 MB | 20 MB |
+| One build | 2.8 to 3.0 % | 5 % | 14.1 MB | 20 MB |
+| Eight builds | 2.8 to 3.3 % | 5 % | 19.5 MB | 25 MB |
+| Eight that write without an end, side by side in one tab | shown only | none | 19.0 MB | 20 MB |
 
-These are six runs of 1 January 2027, with the list of sessions and the cards: the least and the most work, and the most memory.
+These are four runs of 1 January 2027 with the packed history, three of them beside other long trials: the least and the most work, and the most memory.
 
 The work changes with the clock of the processor. On the same computer, busy with other things, the eight builds took 3.5 to 4.1 percent in four trials.
 
@@ -32,17 +33,32 @@ After `beonux-terminal --prepare-graphics` the first window has 13 MB too, in th
 
 ## A long time
 
-Eight shells in one window wrote coloured lines, Chinese characters and lists of files without a pause, about 2.7 MB of text a second together, in the night to 1 January 2027 on the computer above. The first column is from a version before the release, which ran beside it:
+Eight shells in one window wrote coloured lines, Chinese characters and lists of files without a pause, about 2.7 MB of text a second together. Each keeps 10,000 lines. The first column is from a version before the release, the second from the night to 1 January 2027, and the third from the same day, since the history is packed:
 
-| After | Before | 0.0.1 |
+| After | Before | Level | Packed, 0.0.1 |
+| :--- | ---: | ---: | ---: |
+| 5 seconds | 29.2 MB | 25.8 MB | 19.0 MB |
+| 80 seconds | 32.5 MB | 26.1 MB | 19.1 MB |
+| 5 minutes | 34.3 MB | 26.2 MB | 19.2 MB |
+| 11 minutes | 35.0 MB | 26.3 MB | 19.2 MB |
+| 20 minutes | not tried | 26.3 MB | 19.2 MB |
+
+The limit is 20 MB. `make work` holds a short form of this case to it, as the memory is level after some seconds.
+
+That text packs well. Eight shells that wrote real text again and again for a minute, both versions on the same computer:
+
+| Text | Before | 0.0.1 |
 | :--- | ---: | ---: |
-| 5 seconds | 29.2 MB | 25.8 MB |
-| 80 seconds | 32.5 MB | 26.1 MB |
-| 5 minutes | 34.3 MB | 26.2 MB |
-| 11 minutes | 35.0 MB | 26.3 MB |
-| 23 minutes, a run of its own | not tried | 26.3 MB |
+| The history of this project, in colours | 23.4 MB | 19.4 MB |
+| Its source code | 21.8 MB | 19.1 MB |
+| The journal of the system | 22.3 MB | 17.4 MB |
+| A list of 20,000 files, in colours | 21.9 MB | 17.3 MB |
 
-In a virtual machine, with eight tabs, the version before went from 32.7 to 48.2 MB in 19 minutes. The pages that hold the lines differ in size, and each new one left a hole in the memory that nothing fitted into. Now a full page takes the room of the oldest one.
+Text that never repeats cannot be packed, and then eight full histories take more than 20 MB. Packing costs work: real text takes 30 to 55 % more cycles of the processor in the engine, and the text of the long run none that could be seen.
+
+One shell at rest has 13.6 MB, nearly all of it for GTK and the driver of the graphics chip. Chinese letters and their bold form take 2 MB once, for the fonts.
+
+In a virtual machine, with eight tabs, a version before the release went from 32.7 to 48.2 MB in 19 minutes. The pages that hold the lines differed in size, and each new one left a hole in the memory that nothing fitted into.
 
 The work was 5.6 to 7.4 % of one core with both versions of that night, above the 5 % that the short cases keep to. About two thirds of it was for reading so much text, and the rest for drawing. Since then shells that nobody uses draw together. Each pair ran at the same time, for 45 seconds:
 
@@ -53,7 +69,7 @@ The work was 5.6 to 7.4 % of one core with both versions of that night, above th
 
 The second row stays above 5 %: reading alone takes over 4, and the shell before a person draws as often as always.
 
-With the list of sessions and the cards, a run of 20 minutes on 1 January 2027 ended at 26.3 MB too. Its work was 4.0 to 6.4 % of one core in thirteen looks of five seconds, 5.0 % in the middle, while other tests ran on the same computer.
+The 20 minutes with the packed history took 3.8 to 5.8 % of one core in thirteen looks of five seconds, 4.2 % in the middle, while other tests ran on the same computer.
 
 ## A small computer, as far as one can try without one
 
@@ -61,8 +77,9 @@ The same cases, one after the other, with the process held to 15 percent of one 
 
 | Case | Work, of one core | Own memory |
 | :--- | ---: | ---: |
-| One build | 3.3 % | 13.9 MB |
-| Eight agents | 3.2 % | 29.6 MB |
+| One build | 3.0 % | 14.6 MB |
+| Eight agents | 2.5 % | 21.1 MB |
+| Eight that write without an end | 5.3 % | 19.1 MB |
 
 GTK draws with Vulkan here. Made to use OpenGL, one agent took 31.6 MB and eight 54.8 MB, with the same work. Which of the two a Raspberry Pi takes was not tried.
 

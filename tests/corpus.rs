@@ -24,6 +24,11 @@ fn any_window_shows_lines_in_order() {
 }
 
 #[test]
+fn any_line_stays_as_it_was() {
+    replay("history", attempts::history);
+}
+
+#[test]
 fn any_paste_keeps_its_frame() {
     replay("paste", attempts::paste);
 }

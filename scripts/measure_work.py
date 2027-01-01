@@ -9,7 +9,7 @@ Run it on a screen that nobody sees:
 
 Each case opens windows of one process. In each window runs a program that behaves like an AI
 agent (9,000 lines, then a box that it draws anew 12 times a second) or like a build (three lines
-60 times a second). Work is the time on a processor as a share of one core. Memory is what the
+60 times a second), or it writes without an end. Work is the time on a processor as a share of one core. Memory is what the
 process has for itself alone (Private_Dirty).
 """
 
@@ -39,14 +39,32 @@ while True:
         print(f"\x1b[32m{i:6}\x1b[m \x1b[1msrc/file.rs\x1b[m: a line that a build writes")
     time.sleep(1 / 60)
 """
+# Writes without an end: colours, other languages and lists of files, a third of a megabyte a second.
+STREAM = r"""
+import random, sys, time
+i = 0
+while True:
+    i += 1
+    print(f"\x1b[3{i % 8}m{i} 漢字かな \x1b[1mwörter 端末\x1b[m " + "x" * random.randrange(80))
+    if i % 50 == 0:
+        for k in range(400):
+            print(f"\x1b[01;34mfile-{k:<14}\x1b[0m", end="\r\n" if k % 5 == 4 else "  ")
+        sys.stdout.flush()
+        time.sleep(0.05)
+"""
 # Name, program, windows, most work in percent of one core, most memory in MB.
 CASES = [
     ("one agent", AGENT, 1, 5.0, 20.0),
-    ("eight agents", AGENT, 8, 5.0, 40.0),
-    ("in one tab", AGENT, 8, 5.0, 40.0),
+    ("eight agents", AGENT, 8, 5.0, 25.0),
+    ("in one tab", AGENT, 8, 5.0, 20.0),
     ("one build", BUILD, 1, 5.0, 20.0),
-    ("eight builds", BUILD, 8, 5.0, 40.0),
+    ("eight builds", BUILD, 8, 5.0, 25.0),
+    # So much text is an exception from the limit of the work, which is only shown. That of the
+    # memory holds here too.
+    ("eight streams", STREAM, 8, 100.0, 20.0),
 ]
+# These have all their shells in one tab.
+DIVIDED = ("in one tab", "eight streams")
 # Opens seven more shells in the first tab, each on half of another one.
 DIVISIONS = """shell-beside shell-below shell-beside shell-below
     go-left shell-below shell-beside shell-below"""
@@ -125,7 +143,7 @@ def main() -> int:
                 file.write("#!/usr/bin/env python3\nimport os\n")
                 file.write(f"open(f'{{__file__}}.runs', 'w').close()\n{program}")
             os.chmod(script, 0o700)
-            work, memory = measured(terminal, script, windows, name == "in one tab")
+            work, memory = measured(terminal, script, windows, name in DIVIDED)
             is_kept = work <= most_work and memory <= most_memory
             broken += not is_kept
             print(
