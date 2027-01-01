@@ -28,10 +28,9 @@ fn press(view: &View, key: Key, state: ModifierType) {
 /// The place of the first letter of a text on the screen, a little inside of it.
 fn point(stage: &Stage, text: &str) -> (f64, f64) {
     stage.settle();
-    stage
-        .view()
-        .place_of(text)
-        .unwrap_or_else(|| panic!("no {text}:\n{}", stage.text()))
+    // The first picture takes longer where the graphics chip has nothing prepared.
+    stage.wait(text, |stage| stage.view().place_of(text).is_some());
+    stage.view().place_of(text).unwrap()
 }
 
 fn copied(stage: &Stage) -> String {

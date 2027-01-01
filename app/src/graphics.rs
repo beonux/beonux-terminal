@@ -7,9 +7,11 @@
 
 use gtk::prelude::*;
 use gtk::{cairo, gdk, graphene, gsk, pango};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 use std::time::Duration;
 
-/// It takes half a second. A desktop that does not answer may not keep it longer than this.
+/// A desktop that does not answer may not keep it longer than this.
 const LIMIT: Duration = Duration::from_secs(13);
 
 /// Something to see through, as a part of what we draw is.
@@ -18,8 +20,14 @@ const COLOUR: gdk::RGBA = gdk::RGBA::new(0.5, 0.5, 0.5, 0.5);
 /// Draws each kind of thing once. Without it everything works, so nothing here is a failure: a
 /// line says what could not be done.
 pub fn prepare() {
-    std::thread::spawn(|| {
+    let has_answer = Arc::new(AtomicBool::new(false));
+    let is_drawing = Arc::clone(&has_answer);
+    std::thread::spawn(move || {
         std::thread::sleep(LIMIT);
+        // A slow computer may take its time for the drawing.
+        if is_drawing.load(Ordering::Relaxed) {
+            return;
+        }
         eprintln!("beonux-terminal: the graphics are not prepared: the desktop does not answer");
         std::process::exit(0);
     });
@@ -31,6 +39,7 @@ pub fn prepare() {
     // Only a shown window appears. This one has all that drawing needs, and the same kind of
     // picture as the screen, for which other programs are built than for a picture in memory.
     WidgetExt::realize(&window);
+    has_answer.store(true, Ordering::Relaxed);
     let whole = cairo::Region::create_rectangle(&cairo::RectangleInt::new(0, 0, 1, 1));
     if let (Some(renderer), Some(node)) = (window.renderer(), everything(&window)) {
         renderer.render(node, Some(&whole));
@@ -46,17 +55,13 @@ fn everything(window: &gtk::Window) -> Option<gsk::RenderNode> {
     let letters = window.create_pango_layout(Some("Terminal"));
     letters.set_font_description(Some(&pango::FontDescription::from_string("Sans 12")));
     // What lies below all has nothing to shine through, and is a program of its own.
-    let stops = [
-        gsk::ColorStop::new(0.0, gdk::RGBA::BLACK),
-        gsk::ColorStop::new(1.0, gdk::RGBA::WHITE),
-    ];
-    let place = graphene::Point::new;
-    snapshot.append_linear_gradient(&point, &place(0.0, 0.0), &place(0.0, 1.0), &stops);
+    draw_ground(&snapshot, &point, gdk::RGBA::WHITE);
     draw_each(&snapshot, &point, &letters);
     snapshot.push_clip(&graphene::Rect::new(0.2, 0.2, 0.6, 0.6));
     draw_each(&snapshot, &point, &letters);
     snapshot.pop();
     snapshot.push_rounded_clip(&gsk::RoundedRect::from_rect(point, 0.4));
+    draw_rings(&snapshot, &point);
     draw_each(&snapshot, &point, &letters);
     snapshot.pop();
     snapshot.to_node()
@@ -70,8 +75,7 @@ fn draw_each(snapshot: &gtk::Snapshot, point: &graphene::Rect, letters: &pango::
     snapshot.pop();
     snapshot.append_border(&round, &[0.1; 4], &[COLOUR; 4]);
     snapshot.append_outset_shadow(&round, &COLOUR, 0.0, 0.1, 0.1, 3.0);
-    snapshot.append_inset_shadow(&round, &COLOUR, 0.0, 0.1, 0.0, 1.0);
-    draw_grounds(snapshot, point);
+    draw_ground(snapshot, point, COLOUR);
     let grey = gtk::glib::Bytes::from_static(&[128; 4]);
     let format = gdk::MemoryFormat::R8g8b8a8Premultiplied;
     let picture = gdk::MemoryTexture::new(1, 1, format, &grey, 4);
@@ -83,15 +87,26 @@ fn draw_each(snapshot: &gtk::Snapshot, point: &graphene::Rect, letters: &pango::
     snapshot.restore();
 }
 
-/// The ground behind the cards, and the rings of the signs in the list.
-fn draw_grounds(snapshot: &gtk::Snapshot, point: &graphene::Rect) {
-    let stops = [
-        gsk::ColorStop::new(0.0, COLOUR),
-        gsk::ColorStop::new(1.0, gdk::RGBA::BLACK),
-    ];
-    let place = graphene::Point::new;
-    snapshot.append_linear_gradient(point, &place(0.0, 0.0), &place(0.0, 1.0), &stops);
-    let middle = place(0.5, 0.5);
+/// The rings of the signs in the list. They always lie within something round.
+fn draw_rings(snapshot: &gtk::Snapshot, point: &graphene::Rect) {
+    let middle = graphene::Point::new(0.5, 0.5);
+    let stops = stops(COLOUR);
     snapshot.append_radial_gradient(point, &middle, 0.5, 0.5, 0.0, 1.0, &stops);
     snapshot.append_conic_gradient(point, &middle, 0.0, &stops);
+}
+
+/// The ground behind the cards, from black to this colour.
+fn draw_ground(snapshot: &gtk::Snapshot, point: &graphene::Rect, colour: gdk::RGBA) {
+    let (top, bottom) = (
+        graphene::Point::new(0.0, 0.0),
+        graphene::Point::new(0.0, 1.0),
+    );
+    snapshot.append_linear_gradient(point, &top, &bottom, &stops(colour));
+}
+
+fn stops(colour: gdk::RGBA) -> [gsk::ColorStop; 2] {
+    [
+        gsk::ColorStop::new(0.0, gdk::RGBA::BLACK),
+        gsk::ColorStop::new(1.0, colour),
+    ]
 }

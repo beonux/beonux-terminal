@@ -83,8 +83,8 @@ impl Sign {
     pub fn meaning(self) -> String {
         match self {
             Self::Rests => String::new(),
-            Self::Waits(part) => format!("Waiting, {part} %"),
-            Self::Works(Some(part)) => format!("Working, {part} %"),
+            Self::Waits(part) => format!("Waiting, {part}%"),
+            Self::Works(Some(part)) => format!("Working, {part}%"),
             Self::Works(None) => "Working".to_owned(),
             Self::News => "Has a notice".to_owned(),
             Self::Done => "Done".to_owned(),

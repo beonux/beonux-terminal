@@ -2,7 +2,7 @@
 
 # beonux-terminal · benchmarks
 
-Measured on 30 and 31 December 2026 on a Ryzen AI 9 HX 370 with Radeon 890M, GTK 4.24.2, on a hidden screen of 1280 by 800 points, while other work ran on the computer. Times move by a third from run to run, memory by 1 MB.
+Measured from 30 December 2026 to 1 January 2027 on a Ryzen AI 9 HX 370 with Radeon 890M, GTK 4.24.2, on a hidden screen of 1280 by 800 points, while other work ran on the computer. Times move by a third from run to run, memory by 1 MB.
 
 ## Many busy windows
 
@@ -10,15 +10,17 @@ Measured on 30 and 31 December 2026 on a Ryzen AI 9 HX 370 with Radeon 890M, GTK
 
 | Case | Work, of one core | Limit | Own memory | Limit |
 | :--- | ---: | ---: | ---: | ---: |
-| One agent | 1.3 % | 5 % | 15.3 MB | 20 MB |
-| Eight agents | 2.8 % | 5 % | 28.1 MB | 40 MB |
-| Eight agents side by side in one tab | 3.7 % | 5 % | 27.5 MB | 40 MB |
-| One build | 3.0 % | 5 % | 13.9 MB | 20 MB |
-| Eight builds | 3.8 % | 5 % | 19.1 MB | 40 MB |
+| One agent | 1.5 to 2.0 % | 5 % | 15.7 MB | 20 MB |
+| Eight agents | 2.2 to 2.8 % | 5 % | 30.1 MB | 40 MB |
+| Eight agents side by side in one tab | 2.7 to 3.3 % | 5 % | 27.8 MB | 40 MB |
+| One build | 2.7 to 3.0 % | 5 % | 14.0 MB | 20 MB |
+| Eight builds | 2.8 to 3.2 % | 5 % | 20.9 MB | 40 MB |
+
+These are six runs of 1 January 2027, with the list of sessions and the cards: the least and the most work, and the most memory.
 
 The work changes with the clock of the processor. On the same computer, busy with other things, the eight builds took 3.5 to 4.1 percent in four trials.
 
-Own memory is what no other program shares (`Private_Dirty`). An empty GTK window on the same graphics chip has 13.8 MB. One window at rest, with one tab and a program that only waits, has 13.4 MB and takes 0.0 % of a core: three trials on 31 December 2026, each looked at for five seconds after 5 and after 10 seconds.
+Own memory is what no other program shares (`Private_Dirty`). An empty GTK window on the same graphics chip has 13.8 MB. One window at rest, with one tab and a program that only waits, has 13.6 MB, in three trials on 1 January 2027. It took 0.0 % of a core in three trials the day before, each looked at for five seconds after 5 and after 10 seconds.
 
 These cases last some seconds. They say nothing about a long time.
 
@@ -26,7 +28,7 @@ These cases last some seconds. They say nothing about a long time.
 
 With empty caches, as for a new person, one window at rest has 53 MB until it is closed, and 13 MB at every later start: three trials on 1 January 2027 on the computer above. GTK and the driver build the programs for the graphics chip then, and keep what they needed for it. In a virtual machine it was 84 and 26 MB.
 
-After `beonux-terminal --prepare-graphics` the first window has 13 MB too, in three trials with empty caches. That run took 0.5 seconds the first time, with 133 MB for as long as it ran, and 0.1 seconds when everything was there already.
+After `beonux-terminal --prepare-graphics` the first window has 13 MB too, in three trials with empty caches. That run took 1.2 to 2.0 seconds the first time, with 200 MB for as long as it ran, and 0.1 seconds when everything was there already. Before the window had its new ground and signs, it took 0.3 to 0.6 seconds and 133 MB.
 
 ## A long time
 
@@ -101,7 +103,7 @@ From the call until a program in the window has run, the middle of ten starts in
 | Kitty 0.51.1 | 217 ms |
 | Ghostty 1.4.0 | 245 ms |
 
-The program starts while the window still opens. Before that change it ran after 88 milliseconds, and after 68 with it, in a trial of both in turn. This says nothing about when a window can be seen.
+The program starts while the window still opens. Before that change it ran after 88 milliseconds, and after 68 with it, in a trial of both in turn. This says nothing about when a window can be seen. The list of sessions came later: in three trials of both in turn on 1 January 2027, the start took 64 to 72 milliseconds without it and 68 to 73 with it.
 
 ## Large outputs
 
