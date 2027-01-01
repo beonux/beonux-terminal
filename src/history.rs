@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! The lines that have left the screen at its top.
 //!
-//! Lines are kept in pages. When the oldest page is dropped, its room is used for the next one,
-//! so a program that writes without end makes no new allocations once the history is full.
+//! Lines are kept in pages. One page is written to, and has room to spare. When it is full, the
+//! room of the oldest page takes over what it holds, so a program that writes without end needs
+//! hardly any new memory once the history is full.
 
 use crate::line::{Line, Marks, Row, Run};
 use crate::looks::Looks;
@@ -94,11 +95,20 @@ impl Page {
         });
     }
 
-    /// Gives back the room that a full page did not need.
-    fn fit(&mut self) {
-        self.text.shrink_to_fit();
-        self.runs.shrink_to_fit();
-        self.styles.shrink_to_fit();
+    /// Takes over what a full page holds, and leaves that one empty with its room.
+    fn take_over(&mut self, full: &mut Self) {
+        make_room(&mut self.runs, full.runs.len());
+        make_room(&mut self.styles, full.styles.len());
+        make_room(&mut self.entries, full.entries.len());
+        let mut text = std::mem::take(&mut self.text).into_bytes();
+        make_room(&mut text, full.text.len());
+        // It is empty, so it is text.
+        self.text = String::from_utf8(text).unwrap_or_default();
+        self.text.push_str(&full.text);
+        self.runs.append(&mut full.runs);
+        self.styles.append(&mut full.styles);
+        self.entries.append(&mut full.entries);
+        full.text.clear();
     }
 
     fn clear(&mut self) {
@@ -106,6 +116,18 @@ impl Page {
         self.runs.clear();
         self.styles.clear();
         self.entries.clear();
+    }
+}
+
+/// Empties a list and sees to it that `wanted` fit. A list that has the right size, or nearly so,
+/// stays where it is: rooms of ever new sizes would leave holes between them that nothing fits into,
+/// and a program that writes for hours would take twice the memory.
+fn make_room<T>(list: &mut Vec<T>, wanted: usize) {
+    list.clear();
+    let most = wanted + wanted / 2;
+    if !(wanted..=most).contains(&list.capacity()) {
+        *list = Vec::new();
+        list.reserve_exact(wanted + wanted / 8);
     }
 }
 
@@ -158,10 +180,11 @@ impl History {
             .back()
             .is_none_or(|page| page.entries.len() == PAGE)
         {
+            let mut page = self.free_page();
             if let Some(full) = self.pages.back_mut() {
-                full.fit();
+                page.take_over(full);
+                std::mem::swap(full, &mut page);
             }
-            let page = self.free_page();
             self.pages.push_back(page);
         }
         let last = self.pages.len() - 1;
@@ -229,5 +252,52 @@ impl History {
     pub fn clear(&mut self) {
         self.start = self.numbers().end;
         self.pages = VecDeque::new();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Adds a page of lines that are a little longer or shorter each time.
+    fn add_page(history: &mut History, round: usize) {
+        for place in 0..PAGE {
+            let long = 60 + (round * 7 + place * 13) % 40;
+            let runs = [Run {
+                style: Style::default(),
+                columns: long as u32,
+                bytes: long as u32,
+            }];
+            history.push_line(&Line {
+                text: "x".repeat(long).into(),
+                runs: runs.into(),
+                ..Line::default()
+            });
+        }
+    }
+
+    #[test]
+    fn a_full_history_stays_in_the_same_memory() {
+        let mut history = History::new(4 * PAGE);
+        (0..10).for_each(|round| add_page(&mut history, round));
+        let places = |history: &History| {
+            let mut all: Vec<_> = history.pages.iter().map(|p| p.text.as_ptr()).collect();
+            all.sort_unstable();
+            all
+        };
+        let before = places(&history);
+        for round in 10..100 {
+            add_page(&mut history, round);
+            assert_eq!(places(&history), before, "after page {round}");
+        }
+    }
+
+    #[test]
+    fn a_page_keeps_little_room_that_it_does_not_need() {
+        let mut list: Vec<u8> = Vec::with_capacity(4000);
+        make_room(&mut list, 1000);
+        assert!((1000..=1500).contains(&list.capacity()));
+        make_room(&mut list, 2000);
+        assert!((2000..=3000).contains(&list.capacity()));
     }
 }

@@ -176,10 +176,10 @@ See [the comparison](docs/COMPARISON.md) for more projects.
 | Eight windows, each with a busy agent, in the first seconds | 2.7 % of one core, 29 MB | Ryzen AI 9 HX 370, 30 December 2026 |
 | One window with a busy agent, in the first seconds | 1.8 % of one core, 16 MB | The same |
 | One window at rest | 0.0 % of one core, 13.4 MB | The same, 31 December 2026 |
-| Eight tabs that wrote without a pause for 19 minutes | 48 MB | A virtual machine, 31 December 2026 |
+| Eight tabs that wrote without a pause for 11 minutes | 26.3 MB | The same, 1 January 2027 |
 | Read plain text, engine alone | About 440 MB/s | The same |
 
-Memory is what the app has for itself alone. It rises with the lines that a tab keeps, and by more than it should when programs write for a long time: [what we know of that](docs/BENCHMARKS.md#a-long-time). See [every number, and those of others](docs/BENCHMARKS.md).
+Memory is what the app has for itself alone. It rises with the lines that a tab keeps, until its history is full: [measured over a long time](docs/BENCHMARKS.md#a-long-time). See [every number, and those of others](docs/BENCHMARKS.md).
 
 ---
 

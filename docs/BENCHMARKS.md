@@ -36,7 +36,18 @@ Eight tabs wrote coloured lines, Chinese characters and lists of files without a
 
 On the computer above, the same kind of output took 5.6 to 6.4 % of one core over eleven minutes, with two such trials at once. The short cases stay below 5 %.
 
-The memory is above the limit of 40 MB that the short cases have. The number of lines stays the same; the pages that hold them differ in size, and leave holes in the memory that nothing fits into. It rises less and less. The next version is to end this.
+The memory is above the limit of 40 MB that the short cases have. The number of lines stays the same; the pages that hold them differ in size, and leave holes in the memory that nothing fits into. It rises less and less.
+
+Since then the room of the oldest page is used again. Both versions ran at the same time on the computer above, with eight tabs in one window and the same kind of output, in the night to 1 January 2027:
+
+| After | 0.0.1 | With the repair |
+| :--- | ---: | ---: |
+| 5 seconds | 29.2 MB | 25.8 MB |
+| 80 seconds | 32.5 MB | 26.1 MB |
+| 5 minutes | 34.3 MB | 26.2 MB |
+| 11 minutes | 35.0 MB | 26.3 MB |
+
+The repair takes as much work as before: 5.6 to 7.4 % of one core.
 
 ## A small computer, as far as one can try without one
 
