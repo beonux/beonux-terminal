@@ -14,10 +14,11 @@ use rustix::process::{getrlimit, setrlimit, Resource, Rlimit};
 
 /// Enough for more than two hundred windows.
 const WANTED: u64 = 4096;
-/// What stays free for one more program, so that the windows go on working.
-pub const FOR_PROGRAM: usize = 34;
+/// What has to be free for one more program. It keeps four. The rest is for the window that tells the
+/// person when there is no room for the next one: for a moment the graphics chip needs about forty.
+pub const FOR_PROGRAM: usize = 59;
 /// What has to be free for one more window, which then has room for its program too.
-const FOR_WINDOW: usize = 55;
+const FOR_WINDOW: usize = FOR_PROGRAM + OF_WINDOW;
 /// What the terminal has open without any window.
 const FOR_ITSELF: usize = 40;
 /// What one window has open when all of it is there, a moment after its start.

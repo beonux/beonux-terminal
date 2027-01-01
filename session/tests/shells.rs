@@ -286,7 +286,7 @@ fn a_window_that_grows_during_a_prompt_keeps_the_text_above() {
         session.listen(150);
         // A busy computer may need longer. What is lost never comes.
         let answer = format!("> nothing-{at}\nzsh: command");
-        let mut more = 0..40;
+        let mut more = 0..200;
         while !session.text().contains(&answer) && more.next().is_some() {
             session.listen(50);
         }

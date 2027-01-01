@@ -48,8 +48,8 @@ fn windows_have_room_and_programs_keep_the_limit_they_know() {
         assert_eq!(getrlimit(Resource::Nofile).current, Some(limit));
     }
     // Nearly no room left: an error, and not the end of the process.
-    assert!(check_window(9).is_ok());
-    assert!(check_window(10).is_err());
+    assert!(check_window(8).is_ok());
+    assert!(check_window(9).is_err());
     let mut taken: Vec<File> = std::iter::from_fn(|| File::open("/dev/null").ok()).collect();
     taken.truncate(taken.len() - 20);
     assert!(check_window(0).is_err());
