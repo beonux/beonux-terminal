@@ -5,7 +5,7 @@
 
 mod support;
 
-use beonux_terminal::terminal::{Event, Note, Progress};
+use beonux_terminal::terminal::{Event, Note, Progress, Status};
 use support::{after, answer};
 
 /// The titles and texts of the notices that this leads to.
@@ -115,6 +115,42 @@ fn progress_goes_away_with_its_program() {
     for end in ["\x1b]9;4;0\x07", "\x1b]133;A\x07", "\x1bc"] {
         let terminal = after(5, 20, &format!("\x1b]9;4;1;50\x07{end}"));
         assert_eq!(terminal.progress(), None, "{end:?}");
+    }
+}
+
+#[test]
+fn a_state_is_what_the_program_said_last() {
+    for (order, status) in [
+        ("state=working", Some(Status::Working)),
+        ("state=working:app=claude", Some(Status::Working)),
+        ("app=codex:state=blocked", Some(Status::Blocked)),
+        ("state=blocked:kind=permission:app=x", Some(Status::Blocked)),
+        ("state=done", Some(Status::Done)),
+        ("state=idle", Some(Status::Idle)),
+        ("state=error", Some(Status::Failed)),
+        ("state=clear", None),
+        ("state=asleep", None),
+        ("state", None),
+        ("", None),
+    ] {
+        let mut terminal = after(5, 20, &format!("\x1b]7501;{order}\x1b\\"));
+        assert_eq!(terminal.status(), status, "{order}");
+        let events = status.map(|_| Event::Status);
+        assert_eq!(terminal.take_events(), Vec::from_iter(events), "{order}");
+    }
+}
+
+#[test]
+fn a_state_nobody_knows_changes_nothing() {
+    let terminal = after(5, 20, "\x1b]7501;state=done\x07\x1b]7501;state=asleep\x07");
+    assert_eq!(terminal.status(), Some(Status::Done));
+}
+
+#[test]
+fn a_state_goes_away_with_its_program() {
+    for end in ["\x1b]7501;state=clear\x07", "\x1b]133;A\x07", "\x1bc"] {
+        let terminal = after(5, 20, &format!("\x1b]7501;state=working\x07{end}"));
+        assert_eq!(terminal.status(), None, "{end:?}");
     }
 }
 

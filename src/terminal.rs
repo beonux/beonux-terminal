@@ -10,7 +10,7 @@ mod orders;
 mod pictures;
 
 pub use modes::{Modes, Mouse};
-pub use notices::{Note, Progress};
+pub use notices::{Note, Progress, Status};
 pub use pictures::Shown;
 
 use crate::block::Blocks;
@@ -49,6 +49,8 @@ pub enum Event {
     Note(Note),
     /// The program has come further, or shows no progress any more.
     Progress,
+    /// The program does something else, or does not say any more what it does.
+    Status,
 }
 
 /// The shape of the cursor.
@@ -93,6 +95,7 @@ struct State {
     answers: Vec<u8>,
     events: Vec<Event>,
     progress: Option<Progress>,
+    status: Option<Status>,
     /// The notice that comes in pieces.
     pieces: Pieces,
     /// The picture that comes in pieces.
@@ -127,6 +130,7 @@ impl Terminal {
             answers: Vec::new(),
             events: Vec::new(),
             progress: None,
+            status: None,
             pieces: Pieces::default(),
             coming: None,
             pictures: Pictures::default(),
@@ -262,6 +266,12 @@ impl Terminal {
         self.state.progress
     }
 
+    /// What the program does, if it says so.
+    #[must_use]
+    pub const fn status(&self) -> Option<Status> {
+        self.state.status
+    }
+
     /// The address behind a link number of a style.
     #[must_use]
     pub fn link(&self, number: u16) -> Option<&str> {
@@ -306,6 +316,7 @@ impl State {
         self.set_in_use = 0;
         (self.shape, self.blinks) = (Shape::default(), true);
         self.show_progress(None);
+        self.show_status(None);
         self.coming = None;
         self.pictures.clear();
         self.main.reset();

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Notices and progress: what a program tells a person who looks elsewhere (OSC 9, 777 and 99).
+//! Notices, progress and states: what a program tells a person who looks elsewhere (OSC 9, 777, 99
+//! and 7501).
 
 use super::{Event, State};
 use crate::base64;
@@ -29,6 +30,21 @@ pub enum Progress {
     Failed(u8),
     /// It waits, after so many hundredths.
     Waiting(u8),
+}
+
+/// What a program says that it does (OSC 7501, the Program Status Protocol).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Status {
+    /// It works.
+    Working,
+    /// It waits for a person.
+    Blocked,
+    /// It has done what it was asked for.
+    Done,
+    /// It has nothing to do.
+    Idle,
+    /// It has stopped with a fault.
+    Failed,
 }
 
 /// The part of a notice that has come so far. Kitty sends long ones in pieces.
@@ -69,6 +85,7 @@ impl State {
             "9" => self.obey_nine(rest),
             "99" => self.obey_kitty_notice(rest),
             "777" => self.obey_notify(rest),
+            "7501" => self.obey_status(rest),
             _ => {}
         }
     }
@@ -89,6 +106,27 @@ impl State {
         if let Some(rest) = rest.strip_prefix("notify;") {
             let (title, text) = rest.split_once(';').unwrap_or((rest, ""));
             self.note(title, text);
+        }
+    }
+
+    /// `state=STATE:KEY=VALUE`. Of the other keys none is kept: a list shows the state and no more.
+    fn obey_status(&mut self, rest: &str) {
+        let status = match Keys(rest).value("state") {
+            Some("working") => Some(Status::Working),
+            Some("blocked") => Some(Status::Blocked),
+            Some("done") => Some(Status::Done),
+            Some("idle") => Some(Status::Idle),
+            Some("error") => Some(Status::Failed),
+            Some("clear") => None,
+            _ => return,
+        };
+        self.show_status(status);
+    }
+
+    pub(super) fn show_status(&mut self, status: Option<Status>) {
+        if self.status != status {
+            self.status = status;
+            self.tell(Event::Status);
         }
     }
 

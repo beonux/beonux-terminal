@@ -177,8 +177,8 @@ pub unsafe extern "C" fn beonux_terminal_take_events(session: *mut Session) -> u
         Event::Bell => BELL,
         Event::Title => TITLE,
         Event::Block => BLOCK,
-        // The clipboard and the notices of a Mac are for later.
-        Event::Copy(_) | Event::Note(_) | Event::Progress | Event::Ended(_) => 0,
+        // The clipboard, the notices and the signs of a Mac are for later.
+        Event::Copy(_) | Event::Note(_) | Event::Progress | Event::Status | Event::Ended(_) => 0,
     });
     bits.fold(0, |sum, bit| sum | bit)
 }

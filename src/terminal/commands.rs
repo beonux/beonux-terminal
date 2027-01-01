@@ -176,8 +176,9 @@ impl State {
 
     fn begin_block(&mut self) {
         self.modes.take_back();
-        // A program that was stopped could not take its progress away.
+        // A program that was stopped could not take its progress and its state away.
         self.show_progress(None);
+        self.show_status(None);
         let last = self.blocks.last();
         let unused = last.filter(|block| block.stage == Stage::Asking);
         if let Some(number) = unused.map(|block| block.number) {
