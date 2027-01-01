@@ -2,7 +2,7 @@
 
 # Packaging beonux-terminal
 
-For people who make a package for a distribution. Nothing is released yet; the addresses below are those that a release will have. [`pkg/`](../pkg/) has a recipe for Arch, one for Debian and Ubuntu, and one for Fedora. Each trial of a release builds all of them in clean containers, installs the package, asks the program for its version and takes it away again.
+For people who make a package for a distribution. The addresses below are those of a release. [`pkg/`](../pkg/) has a recipe for Arch, one for Debian and Ubuntu, and one for Fedora. Each trial of a release builds all of them in clean containers, installs the package, asks the program for its version and takes it away again.
 
 ## What you take
 

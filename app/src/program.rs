@@ -13,6 +13,7 @@ use beonux_terminal_session::shell;
 use gtk::prelude::*;
 use gtk::{gio, glib};
 
+use crate::again;
 use crate::choices;
 use crate::graphics;
 use crate::keeper::{Keeper, SOON};
@@ -209,7 +210,8 @@ impl Program {
         }
         let is_held = options.is_held;
         let Some(window) = self.open(app, self.start(options, line.cwd())) else {
-            return glib::ExitCode::FAILURE;
+            // The code 1 would say that nobody has heard the call.
+            return glib::ExitCode::from(3);
         };
         if is_held {
             window.tab().inspect(|tab| tab.view().hold());
@@ -391,14 +393,18 @@ pub fn run(words: Vec<OsString>) -> glib::ExitCode {
     glib::set_application_name(&say("Terminal"));
     let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default();
     let program = Program::new(!desktop.to_lowercase().contains("beonux"), files());
-    let app = gtk::Application::builder()
-        .application_id(name)
-        .flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE)
-        .build();
-    let own = Rc::clone(&program);
-    app.connect_startup(move |app| own.begin(app));
-    let own = Rc::clone(&program);
-    app.connect_shutdown(move |_| own.keep());
-    app.connect_command_line(move |app, line| program.answer(app, line));
-    app.run_with_args_os(&words)
+    let make = || {
+        let app = gtk::Application::builder()
+            .application_id(name)
+            .flags(gio::ApplicationFlags::HANDLES_COMMAND_LINE)
+            .build();
+        let own = Rc::clone(&program);
+        app.connect_startup(move |app| own.begin(app));
+        let own = Rc::clone(&program);
+        app.connect_shutdown(move |_| own.keep());
+        let own = Rc::clone(&program);
+        app.connect_command_line(move |app, line| own.answer(app, line));
+        app
+    };
+    again::run(make, |app| app.run_with_args_os(&words))
 }

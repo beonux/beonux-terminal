@@ -61,7 +61,7 @@ impl Window {
     pub fn see(&self) {
         self.tab().inspect(|tab| {
             self.forget_note(tab);
-            tab.view().draw_soon();
+            tab.panes().iter().for_each(|pane| pane.view.draw_soon());
         });
     }
 

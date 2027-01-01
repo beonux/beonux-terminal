@@ -59,7 +59,7 @@
 
 ## Install
 
-Nothing is released yet. Until then, build it yourself. [The design](docs/DESIGN.md) says what is built and what is not.
+[Releases](https://github.com/beonux/beonux-terminal/releases) holds the packages of each version, once there is one. To build it yourself, type this. [The design](docs/DESIGN.md) says what is built and what is not.
 
 ```sh
 git clone https://github.com/beonux/beonux-terminal.git

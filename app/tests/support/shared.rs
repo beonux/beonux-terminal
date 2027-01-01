@@ -99,12 +99,17 @@ pub fn shows_the_end_to_who_comes_back() {
     come_back(&stage, &first, leave, || act(&stage, "go-left"));
 }
 
-/// The same for a window whose search field has the keyboard.
+/// The same for a window whose search field has the keyboard, and for the shell beside. No window on
+/// the hidden screen becomes active, so this calls what the window does then, and not the signal.
 pub fn shows_the_end_to_who_searches() {
     let stage = Stage::new("return-search", "$ ");
+    let first = stage.view();
+    let second = divide(&stage, "shell-beside");
     act(&stage, "find");
-    assert!(!stage.view().has_focus());
-    come_back(&stage, &stage.view(), || (), || stage.window.see());
+    assert!(!first.has_focus() && !second.has_focus());
+    for shell in [&first, &second] {
+        come_back(&stage, shell, || (), || stage.window.see());
+    }
 }
 
 pub fn moves_the_border_between_shells() {
