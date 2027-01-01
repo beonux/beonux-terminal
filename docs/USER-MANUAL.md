@@ -20,6 +20,7 @@ On Beonux, Super does the same as Ctrl and Shift together for T, N, W, F, C, V, 
 
 | Keys | What they do |
 | :--- | :--- |
+| Ctrl Shift B | Show or hide the list of sessions |
 | Ctrl Shift T, N, W | New tab, new window, close the tab |
 | Ctrl Tab, Ctrl Shift Tab | Next tab, the one before |
 | Ctrl Shift O, E | Another shell beside this one, or below it |
@@ -32,6 +33,26 @@ On Beonux, Super does the same as Ctrl and Shift together for T, N, W, F, C, V, 
 | Ctrl +, Ctrl −, Ctrl 0 | Larger, smaller, usual letters |
 | Shift Page Up, Page Down, End | Back, forward, to the end |
 | Ctrl and a click | Open a link |
+
+## The list of sessions
+
+Each tab is a session. With the second one, a list of all sessions appears at the left. They stand under the name of their project. The name is that of the folder with `.git` in it, or else that of the folder itself.
+
+A session that needs you moves to the top of the list. It goes back to its project when its program goes on. Ctrl Tab follows the order of the list.
+
+A sign at the right of a line says what the program does:
+
+| Sign | Meaning |
+| --- | --- |
+| A ring with a point | Needs you |
+| A ring that is partly full | Working |
+| A disc with a tick | Done, and you have not seen it |
+| A triangle | Failed |
+| A point | Something new |
+
+A program without a sign has said nothing about itself. The terminal does not guess.
+
+In a narrow window the list lies over the shells. The button beside the menu opens it, and Escape closes it. In a wide window, the same button and keys hide the list or bring it back.
 
 ## Several shells in one tab
 
@@ -57,11 +78,11 @@ The terminal never opens a file because a program names it, so programs send the
 
 ## Notices and progress
 
-A program can tell you something while you look elsewhere, such as an AI agent that waits for you. You see it as a notice of the desktop, and its tab gets a ring. A click on the notice goes to the tab. If you look at the tab already, nothing happens.
+A program can tell you something while you look elsewhere, such as an AI agent that waits for you. You see it as a notice of the desktop, and its line in the list gets a sign. A click on the notice goes to the tab. If you look at the tab already, nothing happens.
 
 A command that ran for 10 seconds or more also tells you its end, if you look elsewhere. The notice names only the first word of the command, because the others may hold a password.
 
-A program that says how far it has come has a line under the name of its tab.
+A program that says how far it has come has a ring in the list that fills.
 
 To try it, write this and go to another tab:
 

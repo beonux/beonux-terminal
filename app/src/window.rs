@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! A window: the "b" with its menu, the tabs, and the program of one of them.
+//! A window: the list of its sessions, and the programs of one of them.
 
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
@@ -7,10 +7,9 @@ use std::rc::{Rc, Weak};
 use gtk::prelude::*;
 use gtk::{gio, glib};
 
-use crate::bar;
 use crate::program::Program;
 use crate::start::Start;
-use crate::tab::{self, Tab};
+use crate::tab::Tab;
 use crate::texts::say;
 use crate::view::View;
 use beonux_terminal::places;
@@ -19,6 +18,9 @@ use beonux_terminal::settings::{Settings, LETTERS};
 mod back;
 mod heard;
 mod shared;
+mod sides;
+
+use sides::Sides;
 
 /// The rules that only this app has.
 pub const STYLE: &str = include_str!("style.css");
@@ -63,7 +65,7 @@ pub struct Window {
     tabs: RefCell<Vec<Tab>>,
     seen: Cell<usize>,
     letters: Cell<f64>,
-    bar: gtk::Box,
+    sides: Sides,
     stack: gtk::Stack,
     /// A person has said that what still runs may stop.
     may_close: Cell<bool>,
@@ -72,6 +74,8 @@ pub struct Window {
 /// The size of a new window in pixels, unless the desktop has another one for it.
 const WIDTH: i32 = 987;
 const HEIGHT: i32 = 610;
+/// The ground that is seen round a card.
+const EDGE: i32 = 5;
 
 impl Window {
     /// A window with one tab that runs this program.
@@ -105,25 +109,26 @@ impl Window {
             .default_height(height)
             .css_classes(["beonux"])
             .build();
-        let stack = gtk::Stack::new();
-        window.set_child(Some(&stack));
-        let tabs = gtk::Box::new(gtk::Orientation::Horizontal, 0);
-        let menu = bar::main_menu();
-        window.set_titlebar(Some(&bar::head(&menu, &tabs, program.has_buttons)));
+        let stack = gtk::Stack::builder().css_classes(["cards"]).build();
+        let sides = Sides::new(&window, &stack, program.has_buttons);
         let made = Rc::new(Self {
             window,
             program: Rc::clone(program),
             tabs: RefCell::default(),
             seen: Cell::new(0),
             letters: Cell::new(program.settings.borrow().letters),
-            bar: tabs,
+            sides,
             stack,
             may_close: Cell::new(false),
         });
         made.add_actions();
         made.connect_closing();
         made.follow_keyboard();
-        made.return_after(&menu);
+        made.add_list();
+        for menu in made.sides.menus() {
+            made.return_after(&menu);
+        }
+        made.show_theme();
         fill(&made);
         made.window.present();
         made.follow_width();
@@ -137,22 +142,21 @@ impl Window {
 
     /// Starts the program before the window is there, at the size that it will most likely have.
     fn start_early(&self) {
-        let bar = self.window.titlebar();
-        let bar = bar.map_or(0, |bar| bar.measure(gtk::Orientation::Vertical, -1).1);
+        let (width, height) = self.first_size(WIDTH, HEIGHT);
         let tab = self.tab();
-        tab.inspect(|tab| tab.view().settle(WIDTH, HEIGHT - bar));
+        tab.inspect(|tab| tab.view().settle(width, height));
     }
 
-    /// The tabs grow and shrink with the window.
+    /// The list goes with the width of the window.
     fn follow_width(self: &Rc<Self>) {
         let weak = Rc::downgrade(self);
         let before = Cell::new(0);
         self.window.surface().inspect(|surface| {
             surface.connect_layout(move |_, width, _| {
                 let Some(window) = weak.upgrade() else { return };
-                window.share_bar();
-                // Only then: a person may have rolled the bar.
+                // Only then: a person may have rolled the list.
                 if before.replace(width) != width {
+                    window.show_list();
                     window.uncover();
                 }
             });
@@ -181,18 +185,9 @@ impl Window {
     fn add_tab(self: &Rc<Self>, tab: Tab) {
         tab.rename();
         self.stack.add_child(&tab.page);
-        self.bar.append(&tab.head);
         self.connect_tab(&tab);
         self.tabs.borrow_mut().push(tab);
-        self.share_bar();
-    }
-
-    /// Gives each tab its part of the bar.
-    fn share_bar(&self) {
-        let (width, count) = (self.window.width(), self.count());
-        for tab in self.tabs.borrow().iter() {
-            tab.fit(width, count);
-        }
+        self.show_list();
     }
 
     /// Finds the place of a tab each time, because it changes when others close.
@@ -219,8 +214,8 @@ impl Window {
     }
 
     /// Shows this tab.
-    pub fn choose(&self, at: usize) {
-        let tabs = self.tabs.borrow();
+    pub fn choose(self: &Rc<Self>, at: usize) {
+        let tabs = self.tabs();
         let Some(tab) = tabs.get(at) else { return };
         self.seen.set(at);
         self.stack.set_visible_child(&tab.page);
@@ -228,26 +223,14 @@ impl Window {
             tab.mark(other == at);
         }
         self.window.set_title(Some(&tab.rename()));
-        tab.view().grab_focus();
         self.see();
+        self.hide_over();
+        tab.view().grab_focus();
         self.uncover();
     }
 
-    /// Scrolls the bar until the tab in use is seen, once it has its place.
-    fn uncover(&self) {
-        let width = f64::from(tab::width(self.window.width(), self.count()));
-        let (bar, wanted) = (self.bar.downgrade(), self.seen.get() as f64);
-        glib::idle_add_local_once(move || {
-            let view = bar
-                .upgrade()
-                .and_then(|bar| bar.parent())
-                .and_downcast::<gtk::Viewport>();
-            let Some(place) = view.and_then(|view| view.hadjustment()) else {
-                return;
-            };
-            let start = wanted * width;
-            place.clamp_page(start, start + width);
-        });
+    fn tabs(&self) -> Vec<Tab> {
+        self.tabs.borrow().clone()
     }
 
     /// The tab that is seen.
@@ -281,12 +264,11 @@ impl Window {
             seen.min(self.count() - 1)
         };
         self.choose(next);
-        self.share_bar();
     }
 
     fn take_out(&self, tab: &Tab) {
         self.forget_note(tab);
-        self.bar.remove(&tab.head);
+        self.sides.list.forget(tab);
         self.stack.remove(&tab.page);
     }
 
@@ -347,20 +329,22 @@ impl Window {
         }
     }
 
-    /// Takes the colours of another theme.
-    pub fn renew_colours(&self) {
-        for view in self.views() {
-            view.set_palette(self.program.palette.get());
+    /// Says to the style sheet whether the theme is light.
+    fn show_theme(&self) {
+        let [red, ..] = self.program.palette.get().theme.ground;
+        if red > 128 {
+            self.window.add_css_class("light");
+        } else {
+            self.window.remove_css_class("light");
         }
     }
 
-    fn step(&self, by: isize) {
-        let count = self.count().cast_signed();
-        self.choose(
-            (self.seen.get().cast_signed() + by)
-                .rem_euclid(count.max(1))
-                .cast_unsigned(),
-        );
+    /// Takes the colours of another theme.
+    pub fn renew_colours(&self) {
+        self.show_theme();
+        for view in self.views() {
+            view.set_palette(self.program.palette.get());
+        }
     }
 
     fn add_actions(self: &Rc<Self>) {

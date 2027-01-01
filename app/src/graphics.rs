@@ -38,14 +38,24 @@ pub fn prepare() {
     window.destroy();
 }
 
-/// Each kind of thing that our windows show, on the one point that the window has: alone, and
-/// within round corners.
+/// Each kind of thing that our windows show, on the one point that the window has: alone, cut
+/// straight, and within round corners.
 fn everything(window: &gtk::Window) -> Option<gsk::RenderNode> {
     let snapshot = gtk::Snapshot::new();
     let point = graphene::Rect::new(0.0, 0.0, 1.0, 1.0);
     let letters = window.create_pango_layout(Some("Terminal"));
     letters.set_font_description(Some(&pango::FontDescription::from_string("Sans 12")));
+    // What lies below all has nothing to shine through, and is a program of its own.
+    let stops = [
+        gsk::ColorStop::new(0.0, gdk::RGBA::BLACK),
+        gsk::ColorStop::new(1.0, gdk::RGBA::WHITE),
+    ];
+    let place = graphene::Point::new;
+    snapshot.append_linear_gradient(&point, &place(0.0, 0.0), &place(0.0, 1.0), &stops);
     draw_each(&snapshot, &point, &letters);
+    snapshot.push_clip(&graphene::Rect::new(0.2, 0.2, 0.6, 0.6));
+    draw_each(&snapshot, &point, &letters);
+    snapshot.pop();
     snapshot.push_rounded_clip(&gsk::RoundedRect::from_rect(point, 0.4));
     draw_each(&snapshot, &point, &letters);
     snapshot.pop();
@@ -61,6 +71,7 @@ fn draw_each(snapshot: &gtk::Snapshot, point: &graphene::Rect, letters: &pango::
     snapshot.append_border(&round, &[0.1; 4], &[COLOUR; 4]);
     snapshot.append_outset_shadow(&round, &COLOUR, 0.0, 0.1, 0.1, 3.0);
     snapshot.append_inset_shadow(&round, &COLOUR, 0.0, 0.1, 0.0, 1.0);
+    draw_grounds(snapshot, point);
     let grey = gtk::glib::Bytes::from_static(&[128; 4]);
     let format = gdk::MemoryFormat::R8g8b8a8Premultiplied;
     let picture = gdk::MemoryTexture::new(1, 1, format, &grey, 4);
@@ -70,4 +81,17 @@ fn draw_each(snapshot: &gtk::Snapshot, point: &graphene::Rect, letters: &pango::
     snapshot.translate(&graphene::Point::new(-4.0, -8.0));
     snapshot.append_layout(letters, &COLOUR);
     snapshot.restore();
+}
+
+/// The ground behind the cards, and the rings of the signs in the list.
+fn draw_grounds(snapshot: &gtk::Snapshot, point: &graphene::Rect) {
+    let stops = [
+        gsk::ColorStop::new(0.0, COLOUR),
+        gsk::ColorStop::new(1.0, gdk::RGBA::BLACK),
+    ];
+    let place = graphene::Point::new;
+    snapshot.append_linear_gradient(point, &place(0.0, 0.0), &place(0.0, 1.0), &stops);
+    let middle = place(0.5, 0.5);
+    snapshot.append_radial_gradient(point, &middle, 0.5, 0.5, 0.0, 1.0, &stops);
+    snapshot.append_conic_gradient(point, &middle, 0.0, &stops);
 }

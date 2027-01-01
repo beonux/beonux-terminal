@@ -78,7 +78,7 @@ impl Window {
         if let Some(pane) = others.find(|pane| focus.is_ancestor(&pane.page)) {
             tab.enter(&pane.view);
             self.rename(tab);
-            tab.show_progress();
+            tab.show_sign();
         }
     }
 
@@ -105,7 +105,7 @@ impl Window {
     /// Shows what has changed in the tab that is seen.
     pub(super) fn show(&self, tab: &Tab) {
         self.rename(tab);
-        tab.show_progress();
+        tab.show_sign();
         tab.view().grab_focus();
         self.see();
     }
@@ -137,7 +137,7 @@ impl Window {
             return self.show(tab);
         }
         self.rename(tab);
-        tab.show_progress();
+        tab.show_sign();
     }
 
     pub(super) fn ask_to_close_tab(self: &Rc<Self>, at: usize) {

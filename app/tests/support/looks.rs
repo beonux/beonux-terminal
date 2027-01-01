@@ -7,7 +7,7 @@ use gtk::prelude::*;
 use crate::acts::act;
 use crate::stage::Stage;
 
-const PROMPT: &str = r"\[\e[36m\]~/recipes\[\e[m\] \[\e[32m\]main\[\e[m\] ";
+pub const PROMPT: &str = r"\[\e[36m\]~/recipes\[\e[m\] \[\e[32m\]main\[\e[m\] ";
 
 /// Changes the setting of the desktop, which only this program sees here.
 pub fn dark(is_dark: bool) {
@@ -119,42 +119,49 @@ pub fn shows_large_letters_whole() {
     assert!(upper.abs_diff(lower) * 6 < lower, "{upper} {lower}");
 }
 
-/// The button that closes the only tab must be reached in a quarter of a small screen too.
-pub fn keeps_tabs_whole_in_a_narrow_window() {
-    let stage = Stage::new("narrow", "$ ");
-    let tab = stage.window.tab().unwrap();
-    // The shell can be ready before the window has given its tabs a place.
-    stage.wait("the usual tab", |_| tab.head.width() == 144);
-    // A busy desktop may forget the first wish.
+/// The list stands beside the shells only where there is room, and the shells get the rest.
+pub fn has_a_list_with_the_second_session() {
+    let stage = Stage::new("list", "$ ");
+    let usual = columns(&stage);
+    assert!(stage.list().is_none(), "one session needs no list");
+    act(&stage, "new-tab");
+    stage.wait("the list", |stage| stage.list().is_some());
+    stage.wait("its shell", Stage::has_prompt);
+    stage.wait("fewer columns", |stage| columns(stage) < usual);
+    act(&stage, "list");
+    assert!(stage.list().is_none(), "a person can take it away");
+    stage.wait("all columns", |stage| columns(stage) == usual);
+    act(&stage, "list");
+    assert!(stage.list().is_some());
     stage.wait("a narrow window", |stage| {
         stage.window.window.set_default_size(377, 377);
         stage.window.window.width() == 377
     });
-    stage.settle();
-    assert_eq!(tab.head.width(), 95);
-    let bar = tab.head.parent().and_then(|bar| bar.parent()).unwrap();
-    assert!(bar.width() >= 95, "{}", bar.width());
-    stage.window.window.set_default_size(987, 610);
-    stage.wait("the usual tab", |_| tab.head.width() == 144);
+    stage.wait("no list", |stage| stage.list().is_none());
+    act(&stage, "list");
+    assert!(stage.list().is_some(), "it lies over the shells");
+    act(&stage, "list");
+    assert!(stage.list().is_none());
+    stage.wait("the keyboard in the shell", |stage| stage.view().is_focus());
 }
 
-/// With more tabs than there is room for, the one in use is always there to be seen.
-pub fn rolls_to_the_tab_in_use_in_a_narrow_window() {
+fn columns(stage: &Stage) -> usize {
+    stage.settle();
+    size(stage).1
+}
+
+/// Of more sessions than there is room for, the one in use is in sight.
+pub fn rolls_to_the_session_in_use() {
     let stage = Stage::new("rolls", "$ ");
-    (0..5).for_each(|_| act(&stage, "new-tab"));
-    let tab = stage.window.tab().unwrap();
-    let bar = tab.head.parent().and_then(|bar| bar.parent()).unwrap();
-    let is_seen = |_: &Stage| {
-        let place = tab.head.compute_bounds(&bar).unwrap();
-        place.x() >= 0.0 && place.x() + place.width() <= bar.width() as f32 + 1.0
+    (0..21).for_each(|_| act(&stage, "new-tab"));
+    let is_seen = |stage: &Stage| {
+        let (tab, list) = (stage.window.tab().unwrap(), stage.list().unwrap());
+        let place = tab.head.compute_bounds(&list).unwrap();
+        place.y() >= 44.0 && place.y() + place.height() <= list.height() as f32 + 1.0
     };
-    for width in [377, 987, 302] {
-        stage.wait("another width", |stage| {
-            stage.window.window.set_default_size(width, 377);
-            stage.window.window.width() == width
-        });
-        stage.wait("the tab in use", is_seen);
-    }
+    stage.wait("the last one", is_seen);
+    act(&stage, "next-tab");
+    stage.wait("the first one", is_seen);
     stage.shoot("rolls");
 }
 
@@ -181,8 +188,6 @@ fn fits(name: &str) {
         stage.window.window.width() == 302
     });
     let tab = stage.window.tab().unwrap();
-    let bar = tab.head.parent().and_then(|bar| bar.parent()).unwrap();
-    stage.wait("the whole tab", |_| tab.head.width() <= bar.width());
     for name in ["find", "shell-beside", "find"] {
         act(&stage, name);
         stage.settle();
@@ -195,6 +200,7 @@ fn fits(name: &str) {
         let place = pane
             .page
             .last_child()
+            .and_then(|over| over.last_child())
             .unwrap()
             .compute_bounds(&pane.page)
             .unwrap();
@@ -237,4 +243,23 @@ pub fn changes_the_size_of_letters() {
     act(&stage, "larger");
     act(&stage, "usual-size");
     stage.wait("the usual size", |stage| size(stage) == usual);
+}
+
+/// Under the title of a card no line is cut in half, however high the window is.
+pub fn shows_whole_lines_only_at_the_end() {
+    let stage = Stage::new("whole", "$ ");
+    stage.run("seq 1 300");
+    for height in 400..421 {
+        stage.wait("another height", |stage| {
+            stage.window.window.set_default_size(700, height);
+            stage.window.window.height() == height
+        });
+        stage.settle();
+        let places = (1..300).filter_map(|line| stage.view().place_of(&format!("\n{line}")));
+        let first = places.map(|(_, top)| top).fold(f64::MAX, f64::min);
+        assert!(
+            first >= 3.0,
+            "half of a line at the top: {first} in {height}"
+        );
+    }
 }

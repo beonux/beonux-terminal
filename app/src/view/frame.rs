@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
 use beonux_terminal::colours::Name;
-use beonux_terminal::layout::Placed;
+use beonux_terminal::layout::{Placed, Position};
 use beonux_terminal::terminal::Terminal;
 use gtk::gdk::RGBA;
 use gtk::graphene::{Point, Rect};
@@ -109,7 +109,12 @@ impl State {
     fn place(&self, terminal: &Terminal, height: f64) -> Vec<Placed> {
         let measures = self.measures();
         if !terminal.is_alternate() {
-            return measures.place(terminal.screen(), self.position, height);
+            let mut lines = measures.place(terminal.screen(), self.position, height);
+            // Under the title of a card half of a line would look like a fault. Only who rolls through
+            // the lines sees parts of them.
+            let is_at_the_end = self.position == Position::default();
+            lines.retain(|line| !is_at_the_end || line.top >= 0.0);
+            return lines;
         }
         let numbers = terminal.screen().numbers();
         let above = (height - measures.line * f64::from(self.size.rows)) / 2.0;

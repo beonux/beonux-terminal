@@ -10,7 +10,9 @@ use gtk::prelude::*;
 use gtk::Orientation;
 
 /// No border comes closer to the edge than this, so no program is lost behind it.
-const LEAST: i32 = 55;
+const LEAST: i32 = 89;
+/// The ground between two cards, as in the style sheet.
+const GAP: i32 = 5;
 /// How far a key moves a border.
 const STEP: i32 = 34;
 
@@ -88,7 +90,7 @@ pub fn divide(page: &gtk::Widget, new: &gtk::Widget, along: Orientation, size: i
     if size < 2 * LEAST {
         return false;
     }
-    let half = size / 2;
+    let half = (size - GAP) / 2;
     let_go(page);
     let paned = gtk::Paned::builder().orientation(along).build();
     replace(page, paned.upcast_ref());

@@ -99,6 +99,7 @@ fn notice(terminal: &Terminal, event: Event) -> Option<News> {
         Event::Copy(text) => return Some(News::Copy(text)),
         Event::Note(note) => Notice::Note(note),
         Event::Progress => Notice::Progress(terminal.progress()),
+        Event::Status => Notice::Status(terminal.status()),
         Event::Ended(number) => Notice::Note(end(terminal.blocks().numbered(number)?)?),
     };
     Some(News::Tell(notice))

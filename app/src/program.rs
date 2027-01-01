@@ -29,11 +29,12 @@ use crate::window::{Window, STYLE};
 ///
 /// In Beonux, Super and a letter reaches a terminal as Control, Shift and that letter, because
 /// Control and a letter belongs to the programs in it.
-pub const SHORTCUTS: [(&str, &[&str], &str); 30] = [
+pub const SHORTCUTS: [(&str, &[&str], &str); 31] = [
     ("win.new-tab", &["<Ctrl><Shift>t"], "Super T"),
     ("app.new-window", &["<Ctrl><Shift>n"], "Super N"),
     ("win.close-tab", &["<Ctrl><Shift>w"], "Super W"),
     ("win.find", &["<Ctrl><Shift>f"], "Super F"),
+    ("win.list", &["<Ctrl><Shift>b"], "Ctrl Shift B"),
     ("win.shell-beside", &["<Ctrl><Shift>o"], "Ctrl Shift O"),
     ("win.shell-below", &["<Ctrl><Shift>e"], "Ctrl Shift E"),
     ("win.one-or-all", &["<Ctrl><Shift>m"], "Ctrl Shift M"),

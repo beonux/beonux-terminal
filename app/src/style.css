@@ -1,25 +1,54 @@
-.bar { min-height: 44px; padding: 0 5px; background: var(--bx-page); }
-/* More tabs lie on this side than there is room for. */
-.bar undershoot.left { background: image(var(--bx-quiet)) left center / 2px 21px no-repeat; }
-.bar undershoot.right { background: image(var(--bx-quiet)) right center / 2px 21px no-repeat; }
-/* 5 above and below, so that a finger still has 44. */
-.tab { margin: 5px 0; border-radius: 8px; color: var(--bx-quiet); }
-.tab.on { background: var(--bx-raised); box-shadow: inset 0 0 0 1px var(--bx-edge); color: var(--bx-text); font-weight: 600; }
-/* A ring for a notice that nobody has seen, and a line for the progress. */
-.tab.news { box-shadow: inset 0 0 0 2px var(--bx-accent); color: var(--bx-text); }
-.tab progressbar { margin-bottom: 3px; }
-.tab progressbar > trough, .tab progressbar > trough > progress { min-width: 0; min-height: 3px; border: none; border-radius: 2px; box-shadow: none; }
-.tab progressbar > trough { background: var(--bx-card); }
-.tab progressbar > trough > progress { background: var(--bx-accent); }
-.tab progressbar.failed > trough > progress { background: var(--bx-danger); }
-.tab progressbar.waiting > trough > progress { background: var(--bx-quiet); }
-.tab progressbar.unknown > trough > progress { background: repeating-linear-gradient(to right, var(--bx-accent) 0 8px, transparent 8px 13px); }
-.tab > button { border: none; border-radius: 8px; box-shadow: none; background: none; color: inherit; font-weight: inherit; }
-.tab > button.choose { padding: 0 0 0 13px; }
-.tab > button.close { min-width: 44px; padding: 0; }
+/* A card for the shells, and the colour of who needs a person: 7 to 1 on all our grounds. */
+window.beonux { --bx-ground: #16172A; --bx-needs: #F2B451; }
+window.beonux.light { --bx-ground: #FFFFFF; --bx-needs: #5F3800; }
+.whole { background: linear-gradient(to bottom, color-mix(in srgb, var(--bx-accent) 8%, var(--bx-page)), var(--bx-page) 89%); }
+.bar { min-height: 44px; }
+.bar .named { margin: 0 5px; font-size: 13px; }
+.bar .name { font-weight: 600; }
+.bar .place, .head .place { margin-left: 8px; color: var(--bx-quiet); }
+.bar button.news { box-shadow: inset 0 0 0 2px var(--bx-needs); }
+.veil { min-width: 0; min-height: 0; padding: 0; border: none; border-radius: 0; box-shadow: none; background: rgba(0,0,0,.34); }
+.list .top { min-height: 44px; padding: 0 5px; }
+.list.over { background: var(--bx-page); box-shadow: 0 0 21px rgba(0,0,0,.34); }
+.list .group { margin: 13px 21px 3px 21px; color: var(--bx-quiet); font-size: 13px; }
+.list .group.needed { color: var(--bx-needs); font-weight: 600; }
+.list .group .count { margin-left: 8px; }
+/* 34 are seen of a line, and a finger has 44. */
+.tab { margin: 0 3px; }
+.tab > button { border: 5px solid transparent; border-radius: 18px; box-shadow: none; background: none; color: var(--bx-text); font-size: 13px; font-weight: 400; }
+.tab > button.choose { min-height: 34px; padding: 0 13px; border-right-width: 0; }
+.tab > button.close { min-width: 39px; border-left-width: 0; min-height: 34px; padding: 0; color: var(--bx-quiet); }
 .tab > button.close > image { -gtk-icon-size: 13px; }
-.tab > button.close:hover { color: var(--bx-text); }
+/* The chosen line has round corners inside of the 5 above and below. */
+.tab.on > button { background-color: var(--bx-raised); background-clip: padding-box; }
+.tab.on > button.choose { border-radius: 18px 0 0 18px; }
+/* One point over the other button, or a seam is seen between them on some screens. */
+.tab.on > button.close { margin-left: -1px; border-radius: 0 18px 18px 0; }
+.tab.news > button.choose { font-weight: 700; }
+.tab .within { color: var(--bx-quiet); font-weight: 400; }
 .tab > button:focus-visible { outline: 2px solid var(--bx-text); outline-offset: -3px; }
+.sign { min-width: 13px; min-height: 13px; border-radius: 13px; -gtk-icon-size: 13px; --hole: color-mix(in srgb, var(--bx-accent) 5%, var(--bx-page)); }
+.tab.on .sign { --hole: var(--bx-raised); }
+.sign.works { background: radial-gradient(circle, var(--hole) 0 34%, transparent 36%), conic-gradient(var(--bx-accent) 0 75%, var(--bx-rim) 75%); }
+.sign.works.half { background: radial-gradient(circle, var(--hole) 0 34%, transparent 36%), conic-gradient(var(--bx-accent) 0 50%, var(--bx-rim) 50%); }
+.sign.works.quarter { background: radial-gradient(circle, var(--hole) 0 34%, transparent 36%), conic-gradient(var(--bx-accent) 0 25%, var(--bx-rim) 25%); }
+.sign.waits { box-shadow: inset 0 0 0 2px var(--bx-quiet); }
+.sign.news { background: radial-gradient(circle, var(--bx-accent) 0 34%, transparent 36%); }
+.sign.done { background: var(--bx-accent); color: var(--bx-ink); -gtk-icon-size: 8px; }
+.sign.failed { color: var(--bx-danger, var(--bx-needs)); }
+.sign.needs { box-shadow: inset 0 0 0 2px var(--bx-needs); background: radial-gradient(circle, var(--bx-needs) 0 21%, transparent 23%); }
+/* A card for each shell. */
+.cards { padding: 1px 5px 5px 5px; }
+.beside .cards { padding: 5px 5px 5px 1px; }
+.pane { border-radius: 13px; background: var(--bx-ground); box-shadow: 0 0 0 1px var(--bx-rim); }
+.head { min-height: 34px; padding: 0 8px 0 21px; font-size: 13px; }
+.head .name { font-weight: 600; }
+.head .runs { margin-left: 13px; padding: 2px 8px; border-radius: 13px; background: var(--bx-page); color: var(--bx-quiet); }
+/* The shell in use, if a session has several. */
+.shared .pane:not(.on) .name { color: var(--bx-quiet); font-weight: 400; }
+.shared .pane.on { box-shadow: 0 0 0 1px var(--bx-accent); }
+/* The ground between two cards is the grip. */
+.shared paned > separator { min-width: 5px; min-height: 5px; margin: 0; padding: 0; background: none; }
 .find { margin: 8px; padding: 3px 5px; border-radius: 13px; background: var(--bx-card); box-shadow: inset 0 0 0 1px var(--bx-edge); }
 .find entry > text > placeholder { color: var(--bx-quiet); opacity: 1; }
 .find entry { min-height: 34px; padding: 0 8px; border: none; background: none; box-shadow: none; outline: none; color: var(--bx-text); }
@@ -29,8 +58,3 @@
 .question .text { font-size: 13px; font-weight: 600; }
 .question .detail { margin-top: 5px; color: var(--bx-quiet); font-size: 13px; }
 .question .buttons { margin-top: 21px; }
-/* A frame round the program in use, if a tab has several. */
-.shared .pane { border: 2px solid transparent; }
-.shared .pane.on { border-color: var(--bx-accent); }
-/* Only the colour: GTK gives the thin line a wide place to grip it. */
-.shared paned > separator { background-color: var(--bx-edge); background-clip: content-box; }

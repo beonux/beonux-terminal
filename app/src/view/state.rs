@@ -45,6 +45,8 @@ pub struct Imp {
     pub is_beside: Cell<bool>,
     /// It runs a shell of the person.
     pub is_shell: Cell<bool>,
+    /// The name of the program that it starts.
+    pub starts: RefCell<String>,
     /// Where the shell starts.
     pub first_folder: RefCell<Option<PathBuf>>,
     /// The system may have ended its program.

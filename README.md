@@ -141,6 +141,7 @@ Start with the [Beonux website](https://beonux.com/) for a tour of the desktop, 
 | Commands | Each command is a block with its output, result and time, in bash, zsh, fish and Nushell. Other shells work without blocks | Tested with real shells |
 | Commands | Copy a command, its output or both, or run it again | Tested in a real window |
 | Window | Tabs, each new one in the same folder | Tested in a real window |
+| Window | A list of the sessions by project, with who needs you at the top | Tested in a real window |
 | Window | Several shells in one tab, beside and below each other | Tested in a real window |
 | Window | Windows, tabs and folders that come back after a restart or crash | Tested with the real program |
 | Window | A search in everything that was written | Tested in a real window |
@@ -225,6 +226,7 @@ A line that makes no sense is named in the journal and changes nothing. These ke
 
 | Keys | What they do |
 | :--- | :--- |
+| Ctrl Shift B | Show or hide the list of sessions |
 | Ctrl Shift T, N, W | New tab, new window, close the tab |
 | Ctrl Shift F | Find |
 | Ctrl Shift C, V | Copy, paste |

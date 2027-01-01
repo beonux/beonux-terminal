@@ -24,7 +24,7 @@ use std::time::{Duration, Instant};
 use beonux_terminal::block::Stage;
 use beonux_terminal::selection::{find, Selection};
 use beonux_terminal::settings::Settings;
-use beonux_terminal::terminal::{Note, Progress, Terminal};
+use beonux_terminal::terminal::{Note, Progress, Status, Terminal};
 use beonux_terminal_session::clock::used;
 use beonux_terminal_session::Size;
 use gtk::glib;
@@ -50,6 +50,8 @@ pub enum Notice {
     Note(Note),
     /// The program has come so far, or shows no progress any more.
     Progress(Option<Progress>),
+    /// The program does something else, or does not say any more what it does.
+    Status(Option<Status>),
     /// The program has ended.
     Ended,
     /// The program could not start.
@@ -83,6 +85,9 @@ impl View {
             let folder = start.command.get_current_dir().map(Into::into);
             view.imp().first_folder.replace(folder);
         }
+        view.imp().starts.replace(keeping::first_word(
+            &start.command.get_program().to_string_lossy(),
+        ));
         view.imp().is_shell.set(start.is_shell);
         let state = State::new(start, palette, settings);
         *view.imp().state.borrow_mut() = Some(state);
@@ -192,7 +197,8 @@ impl View {
         });
     }
 
-    fn tell_later(&self, notice: Notice) {
+    /// Tells it once all that is under way is done.
+    pub fn tell_later(&self, notice: Notice) {
         let weak = self.downgrade();
         glib::idle_add_local_once(move || {
             weak.upgrade().inspect(|view| view.tell(notice));

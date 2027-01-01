@@ -1,47 +1,23 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! One tab: its button in the bar, and the programs that share its page.
+//! One tab: its line in the list, and the programs that share its page.
 
 use std::cell::{Cell, RefCell};
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use beonux_terminal::places;
-use beonux_terminal::terminal::Progress;
+use beonux_terminal::terminal::{Progress, Status};
 use gtk::accessible::Property;
 use gtk::prelude::*;
 
+use crate::list::Entry;
 use crate::notices::Teller;
 use crate::pane::Pane;
 use crate::panes::{self, Way};
+use crate::sign::Sign;
 use crate::texts::say;
-use crate::view::View;
-
-/// The width of a tab in the bar, a golden step.
-const TAB: i32 = 144;
-/// The least width: some letters of the name, and room for a finger on the button that closes it.
-const NARROWEST: i32 = 89;
-/// The width of a finger.
-const FINGER: i32 = 44;
-/// What else is in the left half of the bar: its edge, the menu, and the button for a new tab.
-const BESIDE: i32 = 5 + 44 + 44;
-
-/// The room for tabs in a window of this width. A window that has none yet gets the usual tabs.
-fn room(window: i32) -> i32 {
-    if window > 0 {
-        window / 2 - BESIDE
-    } else {
-        i32::MAX
-    }
-}
-
-/// How wide each of so many tabs is, in a window of this width.
-#[must_use]
-pub fn width(window: i32, count: usize) -> i32 {
-    let count = i32::try_from(count).unwrap_or(i32::MAX).max(1);
-    // In a quarter of a small screen one tab is all that can be seen.
-    let least = room(window).clamp(FINGER, NARROWEST);
-    (room(window) / count).clamp(least, TAB)
-}
+use crate::view::{Notice, View};
 
 /// A number that no tab has had.
 fn next_number() -> u32 {
@@ -49,19 +25,39 @@ fn next_number() -> u32 {
     LAST.fetch_add(1, Ordering::Relaxed)
 }
 
+/// The folder with a `.git` in it or above it, or else this folder itself.
+fn project(folder: &Path) -> String {
+    let mut above = folder.ancestors();
+    let root = above.find(|folder| folder.join(".git").exists());
+    folder_name(root.unwrap_or(folder))
+}
+
+fn folder_name(folder: &Path) -> String {
+    if folder == gtk::glib::home_dir() {
+        return "~".to_owned();
+    }
+    let name = folder.file_name().unwrap_or(folder.as_os_str());
+    name.to_string_lossy().into_owned()
+}
+
 /// A tab of a window.
 #[derive(Clone, Debug)]
 pub struct Tab {
     /// The place that its programs share.
     pub page: gtk::Box,
-    /// Its place in the bar.
+    /// Its line in the list.
     pub head: gtk::Box,
     /// No other tab of this program has this number.
     pub number: u32,
     /// What shows its notices.
     pub teller: Teller,
     name: gtk::Label,
-    progress: gtk::ProgressBar,
+    within: gtk::Label,
+    sign: gtk::Image,
+    /// Nobody has seen its news yet.
+    is_new: Rc<Cell<bool>>,
+    /// The last folder, and the project of the last one that the disk has told.
+    project: Rc<RefCell<(PathBuf, String)>>,
     title: gtk::Button,
     close: gtk::Button,
     panes: Rc<RefCell<Vec<Pane>>>,
@@ -82,22 +78,24 @@ impl Tab {
     pub fn with(place: &gtk::Widget, panes: Vec<Pane>) -> Self {
         let page = gtk::Box::builder().build();
         page.append(place);
-        let name = gtk::Label::builder()
-            .xalign(0.0)
-            // As wide as the tab, whatever the name is.
-            .max_width_chars(1)
+        let text = |class: &str| {
+            gtk::Label::builder()
+                .ellipsize(gtk::pango::EllipsizeMode::End)
+                .css_classes([class])
+                .build()
+        };
+        let (name, within) = (text("name"), text("within"));
+        name.set_label(&say("Terminal"));
+        let sign = gtk::Image::builder()
+            .halign(gtk::Align::End)
+            .valign(gtk::Align::Center)
             .hexpand(true)
-            .ellipsize(gtk::pango::EllipsizeMode::End)
-            .label(say("Terminal"))
-            .build();
-        let progress = gtk::ProgressBar::builder()
-            .valign(gtk::Align::End)
             .visible(false)
-            .can_target(false)
             .build();
-        progress.update_property(&[Property::Label(&say("Progress"))]);
-        let named = gtk::Overlay::builder().child(&name).build();
-        named.add_overlay(&progress);
+        let named = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+        named.append(&name);
+        named.append(&within);
+        named.append(&sign);
         let title = gtk::Button::builder()
             .child(&named)
             .css_classes(["choose"])
@@ -105,13 +103,10 @@ impl Tab {
             .build();
         let close = gtk::Button::from_icon_name("window-close-symbolic");
         close.add_css_class("close");
+        close.set_visible(false);
         close.set_tooltip_text(Some(&say("Close tab")));
         close.update_property(&[Property::Label(&say("Close tab"))]);
-        let head = gtk::Box::builder()
-            .css_classes(["tab"])
-            .width_request(TAB)
-            .hexpand(false)
-            .build();
+        let head = gtk::Box::builder().css_classes(["tab"]).build();
         head.append(&title);
         head.append(&close);
         Self {
@@ -120,20 +115,16 @@ impl Tab {
             number: next_number(),
             teller: Teller::default(),
             name,
-            progress,
+            within,
+            sign,
+            is_new: Rc::default(),
+            project: Rc::default(),
             title,
             close,
             panes: Rc::new(RefCell::new(panes)),
             seen: Rc::default(),
             hidden: Rc::default(),
         }
-    }
-
-    /// Takes its part of the bar in a window of this width with so many tabs. Without room for it, the button that
-    /// closes the tab goes, and the keys and the end of the shell still close it.
-    pub fn fit(&self, window: i32, count: usize) {
-        self.close.set_visible(room(window) >= NARROWEST);
-        self.head.set_width_request(width(window, count));
     }
 
     /// Calls these when a person chooses the tab, or closes it.
@@ -265,56 +256,132 @@ impl Tab {
         }
     }
 
-    /// Marks the tab in the bar as the one that is seen.
+    /// Marks the tab in the list as the one that is seen. Only that one has a button to close it, so a
+    /// finger that chooses another one cannot end it.
     pub fn mark(&self, is_seen: bool) {
         if is_seen {
             self.head.add_css_class("on");
         } else {
             self.head.remove_css_class("on");
         }
+        self.close.set_visible(is_seen);
         let state = gtk::accessible::State::Selected(Some(is_seen));
         self.title.update_state(&[state]);
     }
 
     /// Keeps how far this program has come, and shows it.
     pub fn take_progress(&self, view: &View, progress: Option<Progress>) {
-        let panes = self.panes();
-        let own = panes.iter().find(|pane| pane.view == *view);
-        own.inspect(|pane| pane.progress.set(progress));
-        self.show_progress();
+        self.pane_of(view)
+            .inspect(|pane| pane.progress.set(progress));
+        self.show_sign();
     }
 
-    /// Shows how far the program in use has come, or else the first of the others that says so. The
-    /// line stands still when nothing changes, so it costs no work.
-    pub fn show_progress(&self) {
-        let others = self.panes();
-        let mut others = others.iter().filter_map(|pane| pane.progress.get());
-        let progress = self.pane().progress.get().or_else(|| others.next());
-        let (class, hundredths) = match progress {
-            Some(Progress::Working(hundredths)) => ("working", hundredths),
-            Some(Progress::Failed(hundredths)) => ("failed", hundredths),
-            Some(Progress::Waiting(hundredths)) => ("waiting", hundredths),
-            Some(Progress::Unknown) => ("unknown", 100),
-            None => ("", 0),
+    /// Keeps what this program says that it does, and shows it.
+    pub fn take_status(&self, view: &View, status: Option<Status>) {
+        self.pane_of(view).inspect(|pane| pane.status.set(status));
+        self.show_sign();
+    }
+
+    fn pane_of(&self, view: &View) -> Option<Pane> {
+        self.panes
+            .borrow()
+            .iter()
+            .find(|pane| pane.view == *view)
+            .cloned()
+    }
+
+    /// What its programs say: that which counts most.
+    #[must_use]
+    pub fn sign(&self) -> Sign {
+        let panes = self.panes.borrow();
+        let signs = panes.iter().map(|pane| pane.sign(self.is_new.get()));
+        signs.max().unwrap_or_default()
+    }
+
+    /// Shows what its programs say.
+    pub fn show_sign(&self) {
+        let sign = self.sign();
+        sign.show(&self.sign);
+        let meaning = sign.meaning();
+        let text = if meaning.is_empty() {
+            meaning
+        } else {
+            say(&meaning)
         };
-        self.progress.set_css_classes(&[class]);
-        self.progress.set_fraction(f64::from(hundredths) / 100.0);
-        self.progress.set_visible(progress.is_some());
+        self.sign.set_tooltip_text(Some(&text));
+        self.title.update_property(&[Property::Description(&text)]);
     }
 
-    /// Marks the tab as one with a notice that nobody has seen, or as one without.
-    pub fn mark_news(&self, has_news: bool) {
-        if has_news {
+    /// Whether the list has to make it stand out.
+    pub fn mark_news(&self, is_new: bool) {
+        self.is_new.set(is_new);
+        if is_new {
             self.head.add_css_class("news");
         } else {
             self.head.remove_css_class("news");
         }
-        let text = if has_news {
-            say("Has a notice")
-        } else {
-            String::new()
+        self.show_sign();
+    }
+
+    /// What the list has to know of it.
+    #[must_use]
+    pub fn entry(&self) -> Entry {
+        Entry {
+            number: self.number,
+            project: self.project(),
+            needs: self.sign() == Sign::Needs,
+        }
+    }
+
+    /// The project that its first shell works in.
+    #[must_use]
+    pub fn project(&self) -> String {
+        let name = self.project.borrow().1.clone();
+        if name.is_empty() {
+            let folder = self.first().told_folder();
+            return folder_name(&folder.unwrap_or_default());
+        }
+        name
+    }
+
+    /// Looks for the project of another folder, and lets the window hear of it. The disk may be that of
+    /// a computer that does not answer, so the window does not wait for it.
+    fn learn_project(&self) {
+        let Some(folder) = self.first().told_folder() else {
+            return;
         };
-        self.title.update_property(&[Property::Description(&text)]);
+        if self.project.borrow().0 == folder {
+            return;
+        }
+        self.project.borrow_mut().0.clone_from(&folder);
+        let (kept, view) = (Rc::downgrade(&self.project), self.first().downgrade());
+        gtk::glib::spawn_future_local(async move {
+            let wanted = folder.clone();
+            let name = gtk::gio::spawn_blocking(move || project(&wanted)).await;
+            let kept = kept.upgrade().filter(|kept| kept.borrow().0 == folder);
+            if let (Some(kept), Ok(name)) = (kept, name) {
+                kept.borrow_mut().1 = name;
+                view.upgrade()
+                    .inspect(|view| view.tell_later(Notice::Title));
+            }
+        });
+    }
+
+    fn first(&self) -> View {
+        self.panes.borrow()[0].view.clone()
+    }
+
+    /// Says the project in its line, where no heading does.
+    pub fn show_project(&self, is_shown: bool) {
+        self.within.set_label(&self.project());
+        self.within.set_visible(is_shown);
+    }
+
+    /// Shows or hides the lines over its programs. Several of them always have their own.
+    pub fn show_heads(&self, has_list: bool) {
+        let panes = self.panes.borrow();
+        let is_shown = has_list || panes.len() > 1;
+        panes.iter().for_each(|pane| pane.show_head(is_shown));
     }
 
     /// What comes back of it, if a shell is in it.
@@ -336,17 +403,33 @@ impl Tab {
         Some(places::Tab { place, used })
     }
 
-    /// Reads the name anew, and says it. If other programs are hidden, it says how many there are.
+    /// Its name in the list: what its first program says, or the folder. Under the heading of the same
+    /// name that would say nothing, so the program stands there.
+    fn name(&self) -> String {
+        let first = self.first();
+        let name = first.told_title().or_else(|| {
+            let folder = first.title()?;
+            (folder != self.project()).then_some(folder)
+        });
+        name.unwrap_or_else(|| first.runs())
+    }
+
+    /// Reads the name anew, and says that of the program in use. If other programs are hidden, it says
+    /// how many there are.
     pub fn rename(&self) -> String {
-        let mut name = self.view().title().unwrap_or_else(|| say("Terminal"));
+        self.learn_project();
+        self.panes.borrow().iter().for_each(Pane::rename);
+        let (mut name, mut seen) = (self.name(), self.view().title());
         if self.hidden.get().is_some() {
             let count = self.panes.borrow().len();
-            name = format!("{} {name}", say(&format!("(1 of {count})")));
+            let count = say(&format!("(1 of {count})"));
+            name = format!("{count} {name}");
+            seen = seen.map(|seen| format!("{count} {seen}"));
         }
         if self.name.label() != name {
             self.name.set_label(&name);
             self.title.set_tooltip_text(Some(&name));
         }
-        name
+        seen.unwrap_or_else(|| say("Terminal"))
     }
 }

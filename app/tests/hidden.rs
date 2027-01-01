@@ -7,6 +7,10 @@
 
 #[path = "support/acts.rs"]
 mod acts;
+#[path = "support/day.rs"]
+mod day;
+#[path = "support/lists.rs"]
+mod lists;
 #[path = "support/looks.rs"]
 mod looks;
 #[path = "support/news.rs"]
@@ -18,7 +22,32 @@ mod shared;
 #[path = "support/stage.rs"]
 mod stage;
 
-const TRIES: [(&str, fn()); 38] = [
+const TRIES: [(&str, fn()); 45] = [
+    (
+        "the handle of the desktop stays free",
+        lists::leaves_the_handle_of_the_desktop_free,
+    ),
+    (
+        "a line of the list fits a finger",
+        lists::has_lines_for_a_finger,
+    ),
+    (
+        "a program hears of its new size once",
+        lists::tells_a_program_its_new_size_once,
+    ),
+    (
+        "the list is walked through with the keys",
+        lists::is_walked_through_with_the_keys,
+    ),
+    (
+        "no line is cut in half",
+        looks::shows_whole_lines_only_at_the_end,
+    ),
+    ("a working day", day::shows_a_working_day),
+    (
+        "signs say what programs say",
+        news::shows_what_a_program_does,
+    ),
     (
         "a prompt that moves is still tapped",
         acts::taps_while_the_window_changes,
@@ -58,12 +87,12 @@ const TRIES: [(&str, fn()); 38] = [
         acts::gives_each_shortcut_one_meaning,
     ),
     (
-        "tabs shrink with the window",
-        looks::keeps_tabs_whole_in_a_narrow_window,
+        "the list comes with the second session",
+        looks::has_a_list_with_the_second_session,
     ),
     (
-        "the tab in use stays in sight",
-        looks::rolls_to_the_tab_in_use_in_a_narrow_window,
+        "the session in use stays in sight",
+        looks::rolls_to_the_session_in_use,
     ),
     (
         "everything fits in a quarter",
@@ -100,7 +129,7 @@ const TRIES: [(&str, fn()); 38] = [
     ),
     (
         "a tab shows the progress",
-        news::shows_the_progress_in_the_tab,
+        news::shows_the_progress_in_the_list,
     ),
     ("shells share a tab", shared::shares_a_tab_between_shells),
     (

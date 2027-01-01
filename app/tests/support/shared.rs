@@ -42,6 +42,8 @@ pub fn shares_a_tab_between_shells() {
     });
     assert!(second.is_focus());
     assert!(columns(&first) < whole / 2 && columns(&second) < whole / 2);
+    let uneven = (first.width() - second.width()).abs();
+    assert!(uneven <= 1, "one half has {uneven} points more");
     let third = divide(&stage, "shell-below");
     stage.shoot("shared");
     // From one to the next.

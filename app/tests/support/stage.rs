@@ -89,6 +89,11 @@ impl Stage {
             .with_terminal(|terminal| terminal.screen().size())
     }
 
+    /// The list of sessions, if it is shown.
+    pub fn list(&self) -> Option<gtk::Widget> {
+        find(self.window.window.upcast_ref(), "list").filter(WidgetExt::is_visible)
+    }
+
     pub fn view(&self) -> View {
         self.window.tab().unwrap().view()
     }
@@ -164,6 +169,15 @@ impl Stage {
         self.settle();
         save(&self.window.window, name);
     }
+}
+
+/// The first part of this one with this name in the style sheet.
+pub fn find(widget: &gtk::Widget, class: &str) -> Option<gtk::Widget> {
+    if widget.has_css_class(class) {
+        return Some(widget.clone());
+    }
+    let mut children = std::iter::successors(widget.first_child(), WidgetExt::next_sibling);
+    children.find_map(|child| find(&child, class))
 }
 
 /// Saves a picture of this window or menu, if somebody wants to see it.

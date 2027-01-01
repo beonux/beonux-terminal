@@ -3,7 +3,7 @@
 
 use std::rc::Rc;
 
-use beonux_terminal::terminal::Note;
+use beonux_terminal::terminal::{Note, Status};
 use gtk::prelude::*;
 
 use super::Window;
@@ -21,7 +21,11 @@ impl Window {
             Notice::Failed(error) => self.say_failure(view, &error),
             Notice::Title => self.rename(tab),
             Notice::Note(note) => self.show_note(tab, view, &note),
-            Notice::Progress(progress) => tab.take_progress(view, progress),
+            Notice::Progress(progress) => {
+                tab.take_progress(view, progress);
+                self.show_list();
+            }
+            Notice::Status(status) => self.take_status(tab, view, status),
             Notice::Chosen(_) => {}
         }
     }
@@ -41,6 +45,16 @@ impl Window {
         if self.tab().is_some_and(|seen| seen.number == tab.number) {
             self.window.set_title(Some(&name));
         }
+        self.show_list();
+    }
+
+    /// Shows what a program says that it does. That it is done is news for who looks elsewhere.
+    fn take_status(&self, tab: &Tab, view: &View, status: Option<Status>) {
+        tab.take_status(view, status);
+        if status == Some(Status::Done) && !view.is_looked_at() {
+            tab.mark_news(true);
+        }
+        self.show_list();
     }
 
     /// Shows a notice of a program that nobody looks at.
@@ -49,6 +63,7 @@ impl Window {
             return;
         }
         tab.mark_news(true);
+        self.show_list();
         let app = self.window.application();
         if let Some(app) = app.filter(|_| self.program.settings.borrow().has_notices) {
             tab.teller
@@ -73,7 +88,7 @@ impl Window {
     }
 
     /// Goes to the tab with this number, if it is in this window.
-    pub fn go_to(&self, number: u32) {
+    pub fn go_to(self: &Rc<Self>, number: u32) {
         let at = self
             .tabs
             .borrow()

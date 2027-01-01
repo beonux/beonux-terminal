@@ -12,14 +12,17 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- A list at the left shows your sessions by project once there are two. Who needs you stands at the top, and a sign says what each program does. It replaces the tabs at the top of the window.
+- Each shell is a card with its name, its folder and the program that runs.
+- Programs can say whether they work, wait for you, are done or have failed, with OSC 7501. Programs such as AI agents use it, and without it there is no sign.
+- No line is cut in half at the top of a shell any more.
 - The name of a tab and the text of a notice are always shown as they read.
 - Two new pages: where to find what in the code, and what a program in the terminal could try and what stops it.
 - A window also comes when the one before is just closing and the desktop does not answer at the same time.
 - A window that gets narrow for a moment keeps its whole history. A quarter of the screen threw away half of it, and it did not come back with the width.
-- The tab in use stays in sight when the window gets narrow, and an edge shows where more tabs are.
 - A terminal that is started at the very moment when the last one closes opens its window. It ended without a word.
 - Who comes back to a window while the search field has the keyboard sees what is new at once. It could take a second.
-- Tabs, search, menus and questions follow the text size that a person has chosen for the desktop. The letters of the shell have a size of their own, as before.
+- The list, search, menus and questions follow the text size that a person has chosen for the desktop. The letters of the shell have a size of their own, as before.
 - Shells and windows that nobody uses draw together once a second when programs write very much. That takes about 4 % of a core for eight shells, and took over 6.
 - Give the memory back that one page of very wide lines has needed.
 - The first window after the installation takes 13 MB, like every later one, and no longer 53, when the desktop has run `beonux-terminal --prepare-graphics` before. Beonux does so after the sign-in.
@@ -30,7 +33,7 @@ All notable changes to this project will be documented in this file.
 - Keep the search over its own shell, and every button whole, in a window as small as a quarter of a small screen.
 - Sign notices with the name Terminal, and no longer with that of the program.
 - Open the keyboard on the screen only for a tap at the prompt, and no longer for one on the empty part above it.
-- Show what a program tells you while you look elsewhere, such as an AI agent that waits: a notice on the desktop, a ring at its tab, and a line for its progress. A long command tells its end by itself. `notices = no` keeps them off the desktop.
+- Show what a program tells you while you look elsewhere, such as an AI agent that waits: a notice on the desktop, and a sign in the list, also for its progress. A long command tells its end by itself. `notices = no` keeps them off the desktop.
 - Divide a tab between several shells, beside and below each other, by keys, menu, mouse or touch.
 - Draw less on a slow processor, so that the work stays near 5 % of a core: reading what programs write now counts, and windows in the background wait up to 987 milliseconds when the work runs short.
 - Bring the windows, tabs and folders back after a restart or crash. The text comes back too with `keep-text = yes`; without it, nothing that programs wrote is on the disk.
@@ -70,7 +73,6 @@ All notable changes to this project will be documented in this file.
 - Tell a program when the theme changes between light and dark, if it asks (mode 2031).
 - Answer a key within a few milliseconds also in a window that the desktop does not yet call the one in use.
 - Show letters whole on screens of double density, where GTK cut off the upper row of some.
-- Let tabs shrink in a narrow window, so that the button to close them stays in reach.
 - Draw the logo of Beonux itself, so that no other system puts its own in that place.
 - Give Control and Shift with A, C, F, S, V, X and Z to an editor that sets the variable `beonux_editor`.
 - Keep each line of the history in less memory: its colours take a third of the room.

@@ -25,7 +25,7 @@ flowchart TB
     SESSION["<b>Session</b><br/>starts it, reads and writes"]:::ingress
     ENGINE["<b>Engine</b><br/>screen, history, blocks"]:::storage
     BUDGET["<b>Budget</b><br/>says when a picture is due"]:::security
-    WINDOW["<b>Window</b><br/>GTK 4, tabs, menu, search"]:::ingress
+    WINDOW["<b>Window</b><br/>GTK 4, list, menu, search"]:::ingress
     CHIP["<b>Graphics chip</b>"]:::control
     SHELL -->|"text and orders"| SESSION
     SESSION -->|"what was typed"| SHELL
@@ -58,7 +58,19 @@ A line of the history keeps its text as UTF-8 and one entry of 8 bytes for each 
 
 When the window gets narrower or wider, long lines are broken anew, and the cursor stays at its letter. A narrow window needs more lines for the same text, so the history holds up to four times as many then, and nothing is lost when the window is wide again. New output brings it back to its usual size, page by page.
 
-Nothing is cut off in a quarter of a screen of 1280 pixels, also when two shells share it. The search gets shorter there, and stands on two lines when that is not enough. A tab without room for its close button has none: Super with W or the end of the shell closes it.
+Nothing is cut off in a quarter of a screen of 1280 pixels, also when two shells share it. The search gets shorter there, and stands on two lines when that is not enough.
+
+### The list of sessions
+
+A tab is a session: one shell, or several that share its place. One session needs no list, and the window is as calm as a sheet of paper. With the second one the list appears at the left. A person can show or hide it at any time, and the window remembers that until it is closed.
+
+- **Order:** Who needs a person stands at the top. Then come the projects, in the order of their first session. Ctrl Tab goes the same way.
+- **Project:** The folder with a `.git` in it or above it, or else the folder itself. The answer is kept until the folder changes. Another thread looks for it, so a disk of a computer that does not answer does not stop the window.
+- **Signs:** A sign says what a program itself has told: its state (OSC 7501), its progress (OSC 9;4) or a notice. Nobody guesses from the text on the screen, so a program that tells nothing has no sign. Each sign has its own shape, a meaning for a screen reader, and stands still.
+- **Cards:** Each shell lies on a card. With a list, or with several shells in a session, its first line says the name, the folder and the program that runs. Only the first word of a command is shown, because the others may hold a password.
+- **Narrow windows:** Under 610 pixels the list lies over the shells when a person asks for it, and goes when a session is chosen.
+- **The upper edge:** Beonux has a control in its middle, 144 wide and 23 high. Nothing of ours takes a press there.
+- **Size:** The list comes and goes at once, without a movement. So a program hears of its new size once.
 
 ### The commands
 
@@ -129,7 +141,7 @@ The desktop asks for no pictures of a covered window. So a view that waits for a
 
 ### Several shells in one tab
 
-A tab can be divided, beside or below, as often as there is room: a half has at least 55 pixels. Each division is a `gtk::Paned`, so the mouse, a finger and the keyboard move its border, and no border hides a shell behind it. A new shell starts in the folder of the one in use. When one ends, those beside it get its place.
+A tab can be divided, beside or below, as often as there is room: a half has at least 89 pixels, and the two halves are equal at first. Each division is a `gtk::Paned`, so the mouse, a finger and the keyboard move its border, and no border hides a shell behind it. A new shell starts in the folder of the one in use. When one ends, those beside it get its place.
 
 The shell in use has a frame in the accent colour, and the tab has its name. For the budget the others count like another window: they wait longer when the work runs short, and not otherwise. The way from one shell to the next comes from the divisions and not from pixels, so it is known before anything is drawn.
 

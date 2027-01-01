@@ -45,9 +45,9 @@ pub fn palette(is_dark: bool) -> Palette {
     };
     let Colours {
         text,
-        page,
         accent,
         card,
+        raised,
         quiet,
         rim,
         ..
@@ -55,11 +55,11 @@ pub fn palette(is_dark: bool) -> Palette {
     Palette {
         theme: Theme {
             text: exact(text),
-            ground: exact(page),
+            ground: exact(if is_dark { card } else { raised }),
             cursor: exact(accent),
             numbered: numbered.map(exact),
         },
-        card: rgba(card),
+        card: rgba(if is_dark { raised } else { card }),
         quiet: rgba(quiet),
         rim: rgba(rim),
         marked: rgba(if is_dark { "#4448C1" } else { "#393D8F" }),
