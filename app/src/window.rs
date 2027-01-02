@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! A window: the list of its sessions, and the programs of one of them.
 
 use std::cell::{Cell, RefCell};
@@ -7,6 +7,7 @@ use std::rc::{Rc, Weak};
 use gtk::prelude::*;
 use gtk::{gio, glib};
 
+use crate::about;
 use crate::program::Program;
 use crate::start::Start;
 use crate::tab::Tab;
@@ -374,6 +375,8 @@ impl Window {
     }
 
     fn add_for_tabs(self: &Rc<Self>) {
+        self.add("guide", |window| about::guide(&window.window));
+        self.add("about", |window| about::about(&window.window));
         for (name, work) in FOR_TABS {
             self.add(name, move |window| {
                 window.tab().inspect(work);

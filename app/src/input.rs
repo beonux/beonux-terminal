@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! Keys as GTK names them, and as the terminal does.
 
 use beonux_terminal::keys::{held, Key};

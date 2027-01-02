@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! What a person reads, in English and French.
 
 use std::cell::OnceCell;
@@ -12,10 +12,20 @@ thread_local! {
     static CHOSEN: OnceCell<Language> = const { OnceCell::new() };
 }
 
+fn with<T>(read: impl FnOnce(&Language) -> T) -> T {
+    CHOSEN.with(|chosen| read(chosen.get_or_init(|| Language::chosen(FRENCH))))
+}
+
 /// A text of the program in the language of the person.
 #[must_use]
 pub fn say(text: &str) -> String {
-    CHOSEN.with(|chosen| chosen.get_or_init(|| Language::chosen(FRENCH)).say(text))
+    with(|language| language.say(text))
+}
+
+/// Whether the person reads French.
+#[must_use]
+pub fn is_french() -> bool {
+    with(Language::is_other)
 }
 
 #[cfg(test)]

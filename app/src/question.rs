@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! A short question in a window of its own, with the buttons of all Beonux apps.
 
 use std::cell::Cell;

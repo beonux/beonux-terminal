@@ -40,7 +40,7 @@ pub fn asks_before_it_stops_a_command() {
 }
 
 /// The window that asks, if there is one.
-fn question() -> Option<gtk::Window> {
+pub fn question() -> Option<gtk::Window> {
     let windows = gtk::Window::list_toplevels().into_iter();
     windows
         .filter_map(|window| window.downcast::<gtk::Window>().ok())
@@ -48,7 +48,7 @@ fn question() -> Option<gtk::Window> {
 }
 
 /// Presses Escape in the question.
-fn escape() {
+pub fn escape() {
     let heard = question().unwrap().observe_controllers();
     let mut keys = (0..heard.n_items())
         .filter_map(|at| heard.item(at).and_downcast::<gtk::EventControllerKey>());

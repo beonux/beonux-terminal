@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! How the programs of a tab share its place. Each division is a `gtk::Paned`, so a mouse, a finger
 //! and a screen reader find a border that they know.
 

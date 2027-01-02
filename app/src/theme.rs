@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The colours of text, for the two themes of Beonux. Every one reaches 7 to 1 on its ground.
 
 use beonux_look::colours::{Colours, DUSK, PORCELAIN};

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The program: one process for all windows, so that the second one opens at once.
 
 use std::cell::{Cell, RefCell};
@@ -29,13 +29,16 @@ use crate::window::{Window, STYLE};
 ///
 /// In Beonux, Super and a letter reaches a terminal as Control, Shift and that letter, because
 /// Control and a letter belongs to the programs in it.
-pub const SHORTCUTS: [(&str, &[&str], &str); 34] = [
+pub const SHORTCUTS: [(&str, &[&str], &str); 36] = [
     ("win.new-tab", &["<Ctrl><Shift>t"], "Super T"),
     ("app.new-window", &["<Ctrl><Shift>n"], "Super N"),
     ("win.close-tab", &["<Ctrl><Shift>w"], "Super W"),
     ("win.find", &["<Ctrl><Shift>f"], "Super F"),
     ("win.list", &["<Ctrl><Shift>b"], "Ctrl Shift B"),
     ("win.rename", &["<Ctrl><Shift>F2"], "Ctrl Shift F2"),
+    // F1 alone and Ctrl Q belong to the programs in the terminal.
+    ("win.guide", &["<Ctrl><Shift>F1"], "Ctrl Shift F1"),
+    ("app.quit", &["<Ctrl><Shift>q"], "Ctrl Shift Q"),
     (
         "win.session-up",
         &["<Ctrl><Shift>Page_Up"],
@@ -350,6 +353,15 @@ impl Program {
             }
         });
         app.add_action(&action);
+        let quit = gio::SimpleAction::new("quit", None);
+        let own = Rc::clone(self);
+        quit.connect_activate(move |_, _| {
+            // Each window asks first if a command still runs in it.
+            let windows = own.windows.borrow().clone();
+            let windows = windows.iter().filter_map(Weak::upgrade);
+            windows.for_each(|window| window.window.close());
+        });
+        app.add_action(&quit);
         let own = Rc::clone(self);
         app.add_action(&notices::action(move |tab| {
             let windows = own.windows.borrow().clone();

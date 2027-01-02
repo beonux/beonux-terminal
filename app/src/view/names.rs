@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! Names for what a person sees: of a program and of a folder. All who look at the screen see them,
 //! so nothing of a command but its program is in them.
 

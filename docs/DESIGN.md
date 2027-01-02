@@ -1,4 +1,4 @@
-<!-- SPDX-License-Identifier: MIT OR Apache-2.0 -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
 # Design of beonux-terminal
 
@@ -78,6 +78,10 @@ A tab is a session: one shell, or several that share its place. One session need
 - **Narrow windows:** Under 610 pixels the list lies over the shells when a person asks for it, and goes when a session is chosen.
 - **The upper edge:** Beonux has a control in its middle, 144 wide and 23 high. Nothing of ours takes a press there.
 - **Size:** The list comes and goes at once, without a movement. So a program hears of its new size once.
+
+### The menu
+
+The menu behind the b has what opens something: a tab, a window, another shell, the guide, the window on the app. The way out stands at its end. What acts on something is where that thing is: two presses on a name rename it, and the search has its button. F1 and Ctrl Q belong to the programs in the terminal, so the guide and the way out take Shift as well.
 
 ### The commands
 

@@ -1,10 +1,11 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! One tab: its line in the list, and the programs that share its page.
 
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU32, Ordering};
+use std::time::{Duration, Instant};
 
 use beonux_terminal::places;
 use beonux_terminal::terminal::{Progress, Status};
@@ -143,6 +144,22 @@ impl Tab {
     /// Lets this gesture take its line along.
     pub fn lead(&self, source: gtk::DragSource) {
         self.title.add_controller(source);
+    }
+
+    /// Calls this when a person presses its name twice. The first press has chosen the tab already.
+    /// The button keeps each press for itself, so no gesture beside it could count them.
+    pub fn connect_rename(&self, ask: impl Fn() + 'static) {
+        let pressed = Cell::new(None::<Instant>);
+        self.title.connect_clicked(move |title| {
+            let most = title.settings().gtk_double_click_time();
+            let most = Duration::from_millis(most.unsigned_abs().into());
+            let now = Instant::now();
+            let before = pressed.replace(Some(now));
+            if before.is_some_and(|before| now - before <= most) {
+                pressed.set(None);
+                ask();
+            }
+        });
     }
 
     /// Lets a person write its name in the list.

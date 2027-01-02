@@ -12,6 +12,10 @@ All notable changes to this project will be documented in this file.
 
 ### Changes
 
+- The menu behind the b is short: new tab, new window, another shell, the guide, a window on the app and the way out. The other commands keep their keys and their buttons.
+- Ctrl Shift F1 opens the guide inside the app, in English or French. Ctrl Shift Q closes all windows, and each asks first if a command still runs.
+- Press the name of a session twice to rename it.
+- Terminal is under GPL 3.0 or later, as the other Beonux apps are. Its engine, `session/`, `border/`, its tests and its scripts stay under MIT or Apache 2.0.
 - A list at the left shows your sessions by project once there are two. Who needs you stands at the top, and a sign says what each program does. It replaces the tabs at the top of the window.
 - Give a session a name of your own, and drag it to another place in the list. Both come back after a restart.
 - Each shell is a card with its name, its folder and the program that runs.

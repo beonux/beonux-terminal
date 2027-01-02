@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! Fingers. One that moves scrolls, one that taps chooses, and one that rests on a word marks it
 //! and takes more while it moves on.
 

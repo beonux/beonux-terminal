@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The same text stays in sight when the window gets another width and its lines are wrapped anew.
 
 use beonux_terminal::layout::Placed;

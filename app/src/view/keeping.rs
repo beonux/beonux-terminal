@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The name and the folder of a view, and what comes back of it after a restart.
 
 use std::path::{Path, PathBuf};

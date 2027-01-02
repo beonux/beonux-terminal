@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! What a screen reader gets of a view: the text that can be seen, and the place of the cursor.
 //!
 //! Nothing here works before a screen reader has asked for the first time.

@@ -7,7 +7,7 @@ Name:           beonux-terminal
 Version:        0.0.1
 Release:        1%{?dist}
 Summary:        A small terminal in which each command is a block
-License:        MIT OR Apache-2.0
+License:        GPL-3.0-or-later AND (MIT OR Apache-2.0)
 URL:            https://github.com/beonux/beonux-terminal
 Source0:        %{url}/releases/download/v%{version}/%{name}-%{version}.tar.gz
 Source1:        %{url}/releases/download/v%{version}/%{name}-%{version}-crates.tar.gz

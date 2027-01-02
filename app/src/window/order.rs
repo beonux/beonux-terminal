@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! What a person changes in the list: the name of a session, and the order.
 
 use std::rc::Rc;
@@ -49,6 +49,10 @@ impl Window {
             if by_key {
                 window.leave_list();
             }
+        });
+        let weak = Rc::downgrade(self);
+        tab.connect_rename(move || {
+            weak.upgrade().inspect(|window| window.ask_name());
         });
         tab.head.add_controller(self.target(tab.number));
         tab.lead(source(tab));

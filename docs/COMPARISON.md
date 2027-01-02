@@ -1,10 +1,10 @@
-<!-- SPDX-License-Identifier: MIT OR Apache-2.0 -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
 # beonux-terminal · other projects
 
 | Project | Built with | Licence | Choose it for |
 | :--- | :--- | :--- | :--- |
-| beonux-terminal | Rust, GTK 4 | MIT or Apache 2.0 | Commands as blocks, many busy windows in little memory |
+| beonux-terminal | Rust, GTK 4 | GPL 3.0 or later, the engine MIT or Apache 2.0 | Commands as blocks, many busy windows in little memory |
 | [Kitty](https://sw.kovidgoyal.net/kitty/) | C, Python, Go | GPL 3.0 | Many settings, pictures that move |
 | [Alacritty](https://alacritty.org/) | Rust | Apache 2.0 or MIT | A plain window without tabs, on many systems |
 | [Ghostty](https://ghostty.org/) | Zig, GTK 4 | MIT | A Mac app |

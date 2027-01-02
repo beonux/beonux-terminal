@@ -7,7 +7,7 @@ pkgrel=1
 pkgdesc='A small terminal in which each command is a block'
 arch=('x86_64' 'aarch64')
 url='https://github.com/beonux/beonux-terminal'
-license=('MIT OR Apache-2.0')
+license=('GPL-3.0-or-later' 'MIT OR Apache-2.0')
 depends=('glib2' 'glibc' 'graphene' 'gtk4>=1:4.14' 'libgcc' 'pango')
 makedepends=('cargo' 'python')
 checkdepends=('bash' 'fish' 'less' 'zsh')

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! One program in a tab, with what lies over it: the menu of a block, and the search.
 
 use std::cell::Cell;

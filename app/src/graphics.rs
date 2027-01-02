@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! Prepares the programs for the graphics chip, before the first window needs them.
 //!
 //! GTK and the driver build them once and store them. What the building needs stays in the heap

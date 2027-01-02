@@ -61,7 +61,7 @@ install:
 	@install -Dm0644 session/shell/zsh/.zshenv "$(DESTDIR)$(PREFIX)/share/beonux-terminal/shell/zsh/.zshenv"
 	@install -Dm0644 app/data/org.beonux.Terminal.desktop "$(DESTDIR)$(PREFIX)/share/applications/org.beonux.Terminal.desktop"
 	@install -Dm0644 man/beonux-terminal.1 "$(DESTDIR)$(PREFIX)/share/man/man1/beonux-terminal.1"
-	@install -Dm0644 -t "$(DESTDIR)$(PREFIX)/share/licenses/beonux-terminal" LICENSES/MIT.txt LICENSES/Apache-2.0.txt
+	@install -Dm0644 -t "$(DESTDIR)$(PREFIX)/share/licenses/beonux-terminal" LICENSES/GPL-3.0-or-later.txt LICENSES/MIT.txt LICENSES/Apache-2.0.txt
 	@mkdir -p "$(DESTDIR)$(PREFIX)/share/bash-completion/completions" "$(DESTDIR)$(PREFIX)/share/fish/vendor_completions.d" "$(DESTDIR)$(PREFIX)/share/zsh/site-functions"
 	@target/release/beonux-terminal --completions bash > "$(DESTDIR)$(PREFIX)/share/bash-completion/completions/beonux-terminal"
 	@target/release/beonux-terminal --completions fish > "$(DESTDIR)$(PREFIX)/share/fish/vendor_completions.d/beonux-terminal.fish"
@@ -81,6 +81,7 @@ uninstall:
 		"$(DESTDIR)$(PREFIX)/share/bash-completion/completions/beonux-terminal" \
 		"$(DESTDIR)$(PREFIX)/share/fish/vendor_completions.d/beonux-terminal.fish" \
 		"$(DESTDIR)$(PREFIX)/share/zsh/site-functions/_beonux-terminal" \
+		"$(DESTDIR)$(PREFIX)/share/licenses/beonux-terminal/GPL-3.0-or-later.txt" \
 		"$(DESTDIR)$(PREFIX)/share/licenses/beonux-terminal/MIT.txt" \
 		"$(DESTDIR)$(PREFIX)/share/licenses/beonux-terminal/Apache-2.0.txt"
 	@for folder in lib/beonux-terminal share/beonux-terminal/shell/zsh share/beonux-terminal/shell share/beonux-terminal share/licenses/beonux-terminal; do \

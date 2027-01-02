@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! A second start while the first program ends. For a moment the old one still holds the name of the
 //! app and answers nobody, and GTK gives up then: no window would come.
 

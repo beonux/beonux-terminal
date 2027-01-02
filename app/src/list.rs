@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The list of sessions at the left: those that need a person first, then the projects.
 
 use std::cell::RefCell;

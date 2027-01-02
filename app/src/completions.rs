@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: 2026 Sebastien Rousseau and Beonux contributors
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! What bash, fish and zsh offer when a person presses Tab. It is made from the text of `--help`,
 //! so that it cannot name an option that is not there.
 

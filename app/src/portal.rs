@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! A desktop whose portal does not answer.
 //!
 //! GTK asks the portal for the settings of the desktop before it opens a window, and waits for the

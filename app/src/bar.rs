@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! What stands at the top: the "b" with its menu, and the buttons beside it. It stands over the list,
 //! or over the shell while there is no list.
 
@@ -116,19 +116,18 @@ impl Bar {
     }
 }
 
-/// The menu of the window, behind the "b", with the keys for each line.
+/// The menu of the window, behind the "b", with the keys for each line: what opens something, the
+/// guide, the window on the app and the way out. The rest is where it works, and has its keys.
 #[must_use]
 pub fn main_menu() -> gtk::MenuButton {
     let lines = [
         ("tab-new-symbolic", "New tab", "win.new-tab"),
         ("window-new-symbolic", "New window", "app.new-window"),
-        ("view-list-symbolic", "Sessions", "win.list"),
-        ("document-edit-symbolic", "Rename", "win.rename"),
         ("view-dual-symbolic", "Shell beside", "win.shell-beside"),
         ("view-paged-symbolic", "Shell below", "win.shell-below"),
-        ("edit-find-symbolic", "Find", "win.find"),
-        ("zoom-in-symbolic", "Larger text", "win.larger"),
-        ("zoom-out-symbolic", "Smaller text", "win.smaller"),
+        ("help-browser-symbolic", "Terminal User Guide", "win.guide"),
+        ("help-about-symbolic", "About Terminal", "win.about"),
+        ("application-exit-symbolic", "Quit Terminal", "app.quit"),
     ];
     let texts = lines.map(|(_, name, action)| {
         let keys = SHORTCUTS.iter().find(|(own, _, _)| *own == action);

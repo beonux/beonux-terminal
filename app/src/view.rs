@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The part of a window that shows a program.
 //!
 //! Everything is drawn once for each picture of the screen: `frame` makes the picture while the

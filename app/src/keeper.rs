@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The file that says which windows there are. It is there while windows are open, and goes with the
 //! last one. So if it is still there at the start, the computer or the terminal has stopped, and
 //! the windows come back.

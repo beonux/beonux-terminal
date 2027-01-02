@@ -1,4 +1,4 @@
-<!-- SPDX-License-Identifier: MIT OR Apache-2.0 -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 
 # Packaging beonux-terminal
 
@@ -25,7 +25,7 @@ The owner's signature, the checksums and the build on GitHub can each be checked
 
 ## Licence
 
-`MIT OR Apache-2.0`, both in `LICENSES/`. `make deny` holds the list of licences that a crate may have, in [`deny.toml`](../deny.toml).
+The app is under `GPL-3.0-or-later`. The engine, `session/`, `border/` and the tools around them, such as tests and scripts, are under `MIT OR Apache-2.0`. The texts are in `LICENSES/`. `make deny` holds the list of licences that a crate may have, in [`deny.toml`](../deny.toml).
 
 ## What it needs
 

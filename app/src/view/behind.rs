@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! Views behind other tabs. Nobody sees what their programs write, but some of it is for the window:
 //! a title, a bell, a sign. They are all heard in one common round, so that the work does not grow
 //! with the number of tabs: a program only asks for a round if none is planned yet.

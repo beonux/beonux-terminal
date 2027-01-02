@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The name that a person gives a session, and the field for it in the list.
 
 use std::cell::{Cell, RefCell};

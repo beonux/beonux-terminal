@@ -78,6 +78,14 @@ impl Pointer {
         }
     }
 
+    /// Presses twice, as fast as a hand does.
+    pub fn press_twice(&self, stage: &Stage) {
+        for is_down in [true, false, true, false] {
+            self.tell("NotifyPointerButton", Some(&(LEFT, is_down).to_variant()));
+        }
+        stage.settle();
+    }
+
     pub fn press(&self, stage: &Stage, is_down: bool) {
         self.tell("NotifyPointerButton", Some(&(LEFT, is_down).to_variant()));
         stage.settle();

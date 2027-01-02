@@ -5,7 +5,7 @@ edition = "2021"
 # As gtk4 asks for it. The rest of the terminal stays on Debian Stable's 1.85.
 rust-version = "1.92"
 description = "The window of the Beonux terminal"
-license = "MIT OR Apache-2.0"
+license = "GPL-3.0-or-later"
 repository = "https://github.com/beonux/beonux-terminal"
 keywords = ["beonux", "gtk4", "shell", "terminal"]
 categories = ["command-line-interface"]
@@ -16,10 +16,10 @@ name = "beonux-terminal"
 path = "src/main.rs"
 
 [dependencies]
-beonux-look = { git = "https://github.com/beonux/beonux-common", rev = "84bf9d202d7ef4bfd492155d1668ea7932457997" }
+beonux-look = { git = "https://github.com/beonux/beonux-common", rev = "278b5638fee60ce7847bbc60e3332759af6ca212" }
 beonux-terminal = { path = ".." }
 beonux-terminal-session = { path = "../session" }
-beonux-texts = { git = "https://github.com/beonux/beonux-common", rev = "84bf9d202d7ef4bfd492155d1668ea7932457997" }
+beonux-texts = { git = "https://github.com/beonux/beonux-common", rev = "278b5638fee60ce7847bbc60e3332759af6ca212" }
 gtk = { package = "gtk4", version = "=0.11.5", features = ["v4_14"] }
 
 [lints.rust]

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! The cursor, and what an input method has not finished.
 
 use beonux_terminal::colours::Name;

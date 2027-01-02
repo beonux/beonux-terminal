@@ -17,6 +17,7 @@ wanted = {
     f"{shells}/zsh/.zshenv",
     "share/applications/org.beonux.Terminal.desktop",
     "share/licenses/beonux-terminal/Apache-2.0.txt",
+    "share/licenses/beonux-terminal/GPL-3.0-or-later.txt",
     "share/licenses/beonux-terminal/MIT.txt",
     "share/man/man1/beonux-terminal.1",
     "share/bash-completion/completions/beonux-terminal",

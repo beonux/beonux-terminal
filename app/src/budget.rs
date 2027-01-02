@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT OR Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-or-later
 //! How much of the processor drawing may take: a fixed share of one core for the whole program,
 //! however many windows there are and however slow the computer is.
 //!
