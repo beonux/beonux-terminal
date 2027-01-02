@@ -311,10 +311,26 @@ impl Program {
         std::mem::forget(monitor);
     }
 
+    /// The letters of the shells grow with the text size of the desktop.
+    fn follow_text_size(self: &Rc<Self>) {
+        let own = Rc::downgrade(self);
+        let change = move |_: &gtk::Settings| {
+            let program = own.upgrade();
+            let windows = program.map(|program| program.windows.borrow().clone());
+            for window in windows.iter().flatten().filter_map(Weak::upgrade) {
+                window.show_letters();
+            }
+        };
+        if let Some(settings) = gtk::Settings::default() {
+            settings.connect_gtk_xft_dpi_notify(change);
+        }
+    }
+
     /// Colours, shortcuts and what the app can do. Call it once, when GTK has started.
     pub fn begin(self: &Rc<Self>, app: &gtk::Application) {
         beonux_look::style::install(STYLE);
         self.follow_choices();
+        self.follow_text_size();
         let settings = theme::setting();
         self.change(theme::is_dark(settings.as_ref()));
         if let Some(settings) = settings {

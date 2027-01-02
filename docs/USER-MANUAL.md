@@ -109,7 +109,7 @@ If a command still runs, the window asks once. Enter and Esc keep the command. O
 Write them into `~/.config/beonux-terminal/settings`. A change counts at once, and what you leave out stays as it is:
 
 ```ini
-letters = 13             # pixels, from 8 to 55
+letters = 13             # pixels at the usual text size, from 8 to 55
 font = Beonux Sans Mono  # one in which all letters are equally wide
 lines = 10000            # rows above the screen, for new tabs, 100000 at most
 theme = system           # or light, or dark
@@ -117,7 +117,7 @@ notices = yes            # or no: none on the desktop
 keep-text = no           # or yes: the text comes back after a restart
 ```
 
-The program never writes this file. A size that you chose with a key holds for that window only.
+The program never writes this file. A size that you chose with a key holds for that window only. If you choose larger text for the whole desktop, these letters grow too.
 
 ## Many windows at once
 

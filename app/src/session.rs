@@ -29,6 +29,13 @@ const PAUSE: Duration = Duration::from_millis(1);
 /// The kernel gives a little more than this at once while a program writes without end.
 const FULL: usize = 4000;
 
+/// A program that writes so little at once, and does not pause, would wake the reader thousands of
+/// times a second.
+const SMALL: usize = 256;
+
+/// After so many small pieces without a pause the reader rests: a large one is often split.
+const MANY: u32 = 4;
+
 /// So long a key waits for its answer. A shell needs less than one millisecond.
 const ANSWERING: Duration = Duration::from_millis(3);
 
@@ -238,27 +245,63 @@ impl Drop for Session {
     }
 }
 
+/// How fast a program writes, and how long the reader rests after each piece.
+#[derive(Default)]
+struct Pace {
+    /// How many small pieces came without a larger one between them.
+    small: u32,
+}
+
+impl Pace {
+    /// The rest after a piece of this length that came after this time. `collecting` is how long
+    /// the one who looks can wait.
+    fn rest(&mut self, length: usize, waited: Duration, collecting: Duration) -> Duration {
+        self.small = if length < SMALL {
+            self.small.saturating_add(1)
+        } else {
+            0
+        };
+        // A full piece has more behind it, even if the program was held up before it.
+        if waited > PAUSE && length < FULL {
+            collecting
+        } else if self.small >= MANY {
+            // The kernel holds what comes meanwhile.
+            PAUSE
+        } else {
+            Duration::ZERO
+        }
+    }
+}
+
+/// Gives a piece to the terminal, once the window does not want it. What the program is answered.
+fn take(shared: &Shared, piece: &[u8]) -> Vec<u8> {
+    while shared.is_wanted.load(Ordering::Acquire) {
+        std::thread::yield_now();
+    }
+    let mut terminal = shared
+        .terminal
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner);
+    terminal.write(piece);
+    let answer = terminal.take_answers();
+    shared.pieces.fetch_add(1, Ordering::Relaxed);
+    drop(terminal);
+    shared.has_written.notify_one();
+    answer
+}
+
 fn read(mut line: Line, shared: &Shared, answers: &Sender<Sent>, tell: impl Fn(bool)) {
     let mut bytes = vec![0; 1 << 16];
     let mut asked = Instant::now();
+    let mut pace = Pace::default();
     while let Ok(length @ 1..) = line.read(&mut bytes) {
-        // A full piece has more behind it, even if the program was held up before it.
-        let has_paused = length < FULL && asked.elapsed() > PAUSE;
+        let waited = asked.elapsed();
         if shared.is_closed.load(Ordering::Acquire) {
             break;
         }
-        while shared.is_wanted.load(Ordering::Acquire) {
-            std::thread::yield_now();
-        }
-        let mut terminal = shared
-            .terminal
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
-        terminal.write(&bytes[..length]);
-        let answer = terminal.take_answers();
-        shared.pieces.fetch_add(1, Ordering::Relaxed);
-        drop(terminal);
-        shared.has_written.notify_one();
+        let answer = take(shared, &bytes[..length]);
+        let collecting = Duration::from_millis(shared.collecting.load(Ordering::Relaxed));
+        let rest = pace.rest(length, waited, collecting);
         // A program that asks something waits for more answers, so it is not held up.
         let is_asking = !answer.is_empty();
         if is_asking {
@@ -266,11 +309,36 @@ fn read(mut line: Line, shared: &Shared, answers: &Sender<Sent>, tell: impl Fn(b
         }
         if !shared.is_told.swap(true, Ordering::AcqRel) {
             tell(shared.is_behind.load(Ordering::Acquire));
-        } else if has_paused && !is_asking {
-            let collecting = shared.collecting.load(Ordering::Relaxed);
+        } else if !rest.is_zero() && !is_asking {
             // A key ends it early, so that its answer does not wait.
-            std::thread::park_timeout(Duration::from_millis(collecting));
+            std::thread::park_timeout(rest);
         }
         asked = Instant::now();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const WAIT: Duration = Duration::from_millis(13);
+
+    #[test]
+    fn a_program_that_pauses_is_collected() {
+        let mut pace = Pace::default();
+        assert_eq!(pace.rest(90, 2 * PAUSE, WAIT), WAIT);
+        assert_eq!(pace.rest(FULL, 2 * PAUSE, WAIT), Duration::ZERO);
+    }
+
+    #[test]
+    fn only_many_small_pieces_hold_up_a_program_without_a_pause() {
+        let mut pace = Pace::default();
+        let mut rest = |length| pace.rest(length, Duration::ZERO, WAIT);
+        for _ in 1..MANY {
+            assert_eq!(rest(90), Duration::ZERO);
+        }
+        assert_eq!(rest(90), PAUSE);
+        assert_eq!(rest(1000), Duration::ZERO, "a larger one ends it");
+        assert_eq!(rest(90), Duration::ZERO);
     }
 }

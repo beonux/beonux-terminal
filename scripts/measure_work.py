@@ -52,6 +52,16 @@ while True:
         sys.stdout.flush()
         time.sleep(0.05)
 """
+# Titles, signs and how far it has come, without a pause: each of them is for the window.
+TITLES = r"""
+import sys
+i = 0
+while True:
+    i += 1
+    state = ("working", "waiting", "done", "failed")[i % 4]
+    sys.stdout.write(f"\x1b]0;title {i}\x07\x1b]7501;state={state}:app=x\x1b\\\x1b]9;4;1;{i % 100}\x07")
+    sys.stdout.flush()
+"""
 # Name, program, windows, most work in percent of one core, most memory in MB.
 CASES = [
     ("one agent", AGENT, 1, 5.0, 20.0),
@@ -63,6 +73,8 @@ CASES = [
     # So much text is an exception from the limit of the work, which is only shown. That of the
     # memory holds here too.
     ("eight streams", STREAM, 8, 100.0, 20.0),
+    # No program in use does this. The limit sees to it that one that does stays bearable.
+    ("one of titles", TITLES, 1, 20.0, 20.0),
 ]
 # These have all their shells in one tab.
 DIVIDED = ("in one tab", "eight streams")

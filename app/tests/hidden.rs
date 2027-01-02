@@ -26,7 +26,7 @@ mod shared;
 #[path = "support/stage.rs"]
 mod stage;
 
-const TRIES: [(&str, fn()); 51] = [
+const TRIES: [(&str, fn()); 52] = [
     (
         "a screen reader gets the text",
         lists::is_read_by_a_screen_reader,
@@ -103,6 +103,10 @@ const TRIES: [(&str, fn()); 51] = [
     (
         "letters grow and shrink",
         looks::changes_the_size_of_letters,
+    ),
+    (
+        "the letters follow the text size of the desktop",
+        looks::grows_with_the_text_size_of_the_desktop,
     ),
     (
         "each shortcut means one thing",

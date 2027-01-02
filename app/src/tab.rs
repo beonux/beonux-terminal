@@ -51,6 +51,8 @@ pub struct Tab {
     sign: gtk::Image,
     /// Nobody has seen its news yet.
     is_new: Rc<Cell<bool>>,
+    /// A program has told another name, which is not shown yet.
+    pub has_new_name: Rc<Cell<bool>>,
     /// The last folder, and the project of the last one that the disk has told.
     project: Rc<RefCell<(PathBuf, String)>>,
     /// The disk has been asked for a project and has not answered yet.
@@ -121,6 +123,7 @@ impl Tab {
             within,
             sign,
             is_new: Rc::default(),
+            has_new_name: Rc::default(),
             project: Rc::default(),
             is_learning: Rc::default(),
             title,
@@ -291,17 +294,15 @@ impl Tab {
         self.title.update_state(&[state]);
     }
 
-    /// Keeps how far this program has come, and shows it.
+    /// Keeps how far this program has come, for the next picture of the list.
     pub fn take_progress(&self, view: &View, progress: Option<Progress>) {
         self.pane_of(view)
             .inspect(|pane| pane.progress.set(progress));
-        self.show_sign();
     }
 
-    /// Keeps what this program says that it does, and shows it.
+    /// Keeps what this program says that it does, for the next picture of the list.
     pub fn take_status(&self, view: &View, status: Option<Status>) {
         self.pane_of(view).inspect(|pane| pane.status.set(status));
-        self.show_sign();
     }
 
     fn pane_of(&self, view: &View) -> Option<Pane> {
@@ -336,7 +337,9 @@ impl Tab {
 
     /// Whether the list has to make it stand out.
     pub fn mark_news(&self, is_new: bool) {
-        self.is_new.set(is_new);
+        if self.is_new.replace(is_new) == is_new {
+            return;
+        }
         if is_new {
             self.head.add_css_class("news");
         } else {

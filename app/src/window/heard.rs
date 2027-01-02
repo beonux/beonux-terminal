@@ -2,8 +2,10 @@
 //! What a window hears from the programs in its tabs.
 
 use std::rc::Rc;
+use std::time::Duration;
 
 use beonux_terminal::terminal::{Note, Status};
+use gtk::glib;
 use gtk::prelude::*;
 
 use super::Window;
@@ -12,6 +14,10 @@ use crate::tab::Tab;
 use crate::texts::say;
 use crate::view::{Notice, View};
 
+/// From the first thing that a program tells to the picture of it. A program can tell a thousand
+/// times a second, and nobody reads so fast.
+const ROUND: Duration = Duration::from_millis(100);
+
 impl Window {
     pub(super) fn hear(self: &Rc<Self>, tab: &Tab, view: &View, notice: Notice) {
         self.program.keep_soon();
@@ -19,15 +25,41 @@ impl Window {
             Notice::Bell => WidgetExt::display(&self.window).beep(),
             Notice::Ended => self.end(view),
             Notice::Failed(error) => self.say_failure(view, &error),
-            Notice::Title => self.rename(tab),
+            Notice::Title => {
+                tab.has_new_name.set(true);
+                self.show_soon();
+            }
             Notice::Note(note) => self.show_note(tab, view, &note),
             Notice::Progress(progress) => {
                 tab.take_progress(view, progress);
-                self.show_list();
+                self.show_soon();
             }
             Notice::Status(status) => self.take_status(tab, view, status),
             Notice::Chosen(_) => {}
         }
+    }
+
+    /// Shows what programs have told, all of it at once.
+    fn show_soon(self: &Rc<Self>) {
+        if self.is_told.replace(true) {
+            return;
+        }
+        let weak = Rc::downgrade(self);
+        glib::timeout_add_local_once(ROUND, move || {
+            weak.upgrade().inspect(|window| window.show_told());
+        });
+    }
+
+    fn show_told(&self) {
+        self.is_told.set(false);
+        let tabs = self.tabs.borrow().clone();
+        for tab in &tabs {
+            tab.show_sign();
+            if tab.has_new_name.replace(false) {
+                self.show_name(tab);
+            }
+        }
+        self.show_list();
     }
 
     fn end(self: &Rc<Self>, view: &View) {
@@ -41,29 +73,33 @@ impl Window {
 
     /// Reads the name of a tab anew, and that of the window with it.
     pub(super) fn rename(&self, tab: &Tab) {
+        self.show_name(tab);
+        self.show_list();
+    }
+
+    fn show_name(&self, tab: &Tab) {
         let name = tab.rename();
         if self.tab().is_some_and(|seen| seen.number == tab.number) {
             self.window.set_title(Some(&name));
         }
-        self.show_list();
     }
 
     /// Shows what a program says that it does. That it is done is news for who looks elsewhere.
-    fn take_status(&self, tab: &Tab, view: &View, status: Option<Status>) {
+    fn take_status(self: &Rc<Self>, tab: &Tab, view: &View, status: Option<Status>) {
         tab.take_status(view, status);
         if status == Some(Status::Done) && !view.is_looked_at() {
             tab.mark_news(true);
         }
-        self.show_list();
+        self.show_soon();
     }
 
     /// Shows a notice of a program that nobody looks at.
-    fn show_note(&self, tab: &Tab, view: &View, note: &Note) {
+    fn show_note(self: &Rc<Self>, tab: &Tab, view: &View, note: &Note) {
         if view.is_looked_at() {
             return;
         }
         tab.mark_news(true);
-        self.show_list();
+        self.show_soon();
         let app = self.window.application();
         if let Some(app) = app.filter(|_| self.program.settings.borrow().has_notices) {
             tab.teller

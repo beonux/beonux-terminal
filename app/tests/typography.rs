@@ -40,7 +40,7 @@ fn every_font_in_the_code_is_ours() {
                 let code = std::fs::read_to_string(&path).unwrap();
                 for call in code.split("FontDescription::from_string(").skip(1) {
                     // What a person has chosen comes first in the shell, and is ours without a choice.
-                    let is_ours = ["\"Beonux Sans", "&format!(\"{}, monospace\", settings.font"];
+                    let is_ours = ["\"Beonux Sans", "&format!(\"{name}, monospace\")"];
                     let is_ours = is_ours
                         .iter()
                         .any(|start| call.trim_start().starts_with(start));

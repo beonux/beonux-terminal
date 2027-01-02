@@ -214,7 +214,7 @@ Pasted text loses the signs that could end the paste early. No program can read 
 The app reads one file, `~/.config/beonux-terminal/settings`, and never writes it. A change counts at once. Everything in it can be left out:
 
 ```ini
-letters = 13             # pixels, from 8 to 55
+letters = 13             # pixels at the usual text size, from 8 to 55
 font = Beonux Sans Mono  # one in which all letters are equally wide
 lines = 10000            # rows above the screen, for new tabs, 100000 at most
 theme = system           # or light, or dark
@@ -278,7 +278,7 @@ make coverage
 
 ## Security
 
-No crate that runs in the terminal has `unsafe` code. One small crate beside it does, for programs in C and Swift such as the coming Mac app; a call from there cannot be checked by Rust. The app uses no network. Five fuzz targets send the engine whatever comes. Report a weakness [privately](SECURITY.md).
+No crate that runs in the terminal has `unsafe` code. One small crate beside it does, for programs in C and Swift such as the Mac app in `macos/`, which no release has yet; a call from there cannot be checked by Rust. The app uses no network. Five fuzz targets send the engine whatever comes. Report a weakness [privately](SECURITY.md).
 
 ---
 

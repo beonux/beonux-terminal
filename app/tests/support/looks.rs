@@ -231,7 +231,11 @@ fn sizes_seen(stage: &Stage, act_name: &str) -> Vec<(usize, usize)> {
 
 pub fn changes_the_size_of_letters() {
     let stage = Stage::new("letters", "$ ");
+    // The program starts at the size that the window will most likely have.
+    stage.settle();
     let usual = size(&stage);
+    // Pango once said that a digit has no width, after another text size.
+    assert!(usual.1 < 200, "{usual:?}");
     for (there, back) in [("larger", "smaller"), ("smaller", "larger")] {
         let seen = sizes_seen(&stage, there);
         assert_eq!(seen[0], usual);
@@ -243,6 +247,39 @@ pub fn changes_the_size_of_letters() {
     act(&stage, "larger");
     act(&stage, "usual-size");
     stage.wait("the usual size", |stage| size(stage) == usual);
+}
+
+/// The size that a person chose with a key grows by the same share, and comes back with the desktop.
+pub fn grows_with_the_text_size_of_the_desktop() {
+    let settings = gtk::Settings::default().unwrap();
+    let usual = settings.gtk_xft_dpi();
+    let stage = Stage::new("growing", "$ ");
+    let change = |stage: &Stage, before: usize, points: i32| {
+        settings.set_gtk_xft_dpi(points);
+        stage.wait("another text size", |stage| columns(stage) != before);
+        stage.settle();
+        columns(stage)
+    };
+    let first = columns(&stage);
+    let larger = change(&stage, first, 147_456);
+    // 13 and 19.5 pixels: a letter is two thirds as often in a line.
+    assert!(
+        larger.abs_diff(first * 2 / 3) <= first / 13,
+        "{first} {larger}"
+    );
+    // One step alone may leave a letter as many whole pixels wide at the usual text size.
+    for _ in 0..3 {
+        act(&stage, "larger");
+    }
+    stage.wait("a size of its own", |stage| columns(stage) < larger);
+    let own = columns(&stage);
+    let small = change(&stage, own, 98_304);
+    assert!(
+        (larger + 1..first).contains(&small),
+        "{first} {larger} {own} {small}"
+    );
+    assert_eq!(change(&stage, small, 147_456), own);
+    settings.set_gtk_xft_dpi(usual);
 }
 
 /// Under the title of a card no line is cut in half, however high the window is.

@@ -19,12 +19,15 @@ All notable changes to this project will be documented in this file.
 - A screen reader gets the text that a shell shows, the place of the cursor and what is new, and a name for each shell and for the list. It got only the names of buttons.
 - No line is cut in half at the top of a shell any more.
 - The name of a tab and the text of a notice are always shown as they read.
+- A program that tells titles and signs without a pause takes about a fifth of the work it took, and the list shows ten of them a second.
+- A shell keeps its columns when the text size of the desktop changes. Its letters could count as one pixel wide.
+- A tab or a notice names a program only where the command leaves no doubt which word it is.
 - Two new pages: where to find what in the code, and what a program in the terminal could try and what stops it.
 - A window also comes when the one before is just closing and the desktop does not answer at the same time.
 - A window that gets narrow for a moment keeps its whole history. A quarter of the screen threw away half of it, and it did not come back with the width.
 - A terminal that is started at the very moment when the last one closes opens its window. It ended without a word.
 - Who comes back to a window while the search field has the keyboard sees what is new at once. It could take a second.
-- The list, search, menus and questions follow the text size that a person has chosen for the desktop. The letters of the shell have a size of their own, as before.
+- The list, search, menus, questions and the letters of the shell follow the text size that a person has chosen for the desktop.
 - Shells and windows that nobody uses draw together once a second when programs write very much. That takes about 4 % of a core for eight shells, and took over 6.
 - Give the memory back that one page of very wide lines has needed.
 - The first window after the installation takes 13 MB, like every later one, and no longer 53, when the desktop has run `beonux-terminal --prepare-graphics` before. Beonux does so after the sign-in.
@@ -65,7 +68,8 @@ All notable changes to this project will be documented in this file.
 - Add a recipe for Fedora, and try every package in a clean Arch, Debian, Fedora and Ubuntu. Each direct dependency has its reason, and a check keeps it so.
 - [VERIFYING.md](docs/VERIFYING.md) shows how to check a signature, with the keys in `KEYS.asc`. A job builds the development container from nothing and runs every test in it.
 - Add the engine: it reads what programs write, and keeps the screen, 10,000 lines of history and the commands. It uses no other crate and no unsafe code.
-- Add a border for programs in C and Swift, such as the coming Mac app: `border/include/beonux_terminal.h`.
+- Add a first app for the Mac, in `macos/`. No release has it yet.
+- Add a border for programs in C and Swift, such as the Mac app: `border/include/beonux_terminal.h`.
 - Add the session: it starts a program in a terminal of its own, and teaches bash and zsh to mark their commands. fish and Nushell do so by themselves.
 - Add the window, Beonux Terminal: tabs, a search, light and dark, English and French, by mouse, touch and keyboard.
 - Show each command with its output as one block, with its result and its time, and copy it or run it again from there.

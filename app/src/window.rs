@@ -68,6 +68,8 @@ pub struct Window {
     letters: Cell<f64>,
     sides: Sides,
     stack: gtk::Stack,
+    /// Programs have told something that is not shown yet.
+    is_told: Cell<bool>,
     /// A person has said that what still runs may stop.
     may_close: Cell<bool>,
 }
@@ -120,6 +122,7 @@ impl Window {
             letters: Cell::new(program.settings.borrow().letters),
             sides,
             stack,
+            is_told: Cell::new(false),
             may_close: Cell::new(false),
         });
         made.add_actions();
@@ -324,7 +327,8 @@ impl Window {
         self.show_letters();
     }
 
-    fn show_letters(&self) {
+    /// Draws with the size of letters of this window, also when the text size of the desktop is another.
+    pub fn show_letters(&self) {
         let settings = self.settings();
         for view in self.views() {
             view.set_letters(&settings);

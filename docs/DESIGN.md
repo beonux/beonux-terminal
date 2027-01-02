@@ -111,7 +111,9 @@ A tab behind another one is not drawn at all. The window still listens for a tit
 
 All these numbers are from the Fibonacci series, so each step is close to a power of the golden ratio.
 
-A reader wakes up for each piece that a program writes. When the program pauses between them and the window has not drawn the last one yet, the reader collects for 13 milliseconds, or for 55 while another window is in use. A program that writes without a pause is read at full speed.
+A reader wakes up for each piece that a program writes. When the program pauses between them and the window has not drawn the last one yet, the reader collects for 13 milliseconds, or for 55 while another window is in use. A program that writes without a pause is read at full speed, unless it writes very small pieces: after four of less than 256 bytes the reader rests for a millisecond, and the kernel holds what comes meanwhile.
+
+What programs tell the window, such as a title, a sign or how far they have come, is shown in one picture of the list, a tenth of a second after the first of it. A program that tells a thousand titles a second therefore costs ten pictures.
 
 ### Starting a program
 
@@ -190,6 +192,8 @@ The window asks once before it stops a command. The button that closes looks lik
 
 ### The settings
 
+The size of letters in the file, and one that is chosen with a key, holds at the usual text size of the desktop. With larger text there, the letters of every shell grow by the same share, at once.
+
 One file has them, and the app only reads it, so a tool for dotfiles can own it. A line that makes no sense changes nothing else: a mistake never costs a person their terminal. More history for a tab means more memory; 100,000 lines are the limit.
 
 ## What is proved
@@ -211,5 +215,5 @@ The engine and the session build for 64-bit ARM, as in a Raspberry Pi 4 or 5, an
 
 - Shortcuts of one's own. A size of letters chosen with a key is not remembered; the file with settings has the usual one.
 - Pictures that move, and those of iTerm2 (OSC 1337).
-- The Mac app. The engine and its border to C and Swift (`border/`, with `beonux_terminal.h`) are ready; the app itself is not written, and nothing here has run on a Mac yet.
+- The Mac app. The engine and its border to C and Swift (`border/`, with `beonux_terminal.h`) are ready; a first app in Swift is in `macos/`, and the CI builds and tests it. Nobody has used it on a Mac of their own yet, and no release has it.
 - When the terminal itself is started by a script in the background, Ctrl+C does nothing in it. Linux hands this on to every program, and there is no safe way to undo it.

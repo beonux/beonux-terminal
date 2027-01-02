@@ -161,7 +161,7 @@ fn small_text(fonts: &Fonts, text: &str) -> pango::Layout {
     layout.set_text(text);
     let mut font =
         pango::FontDescription::from_string("Beonux Sans Caption, Beonux Sans, sans-serif");
-    font.set_absolute_size(11.0 * f64::from(pango::SCALE));
+    font.set_absolute_size(11.0 * fonts.growth * f64::from(pango::SCALE));
     layout.set_font_description(Some(&font));
     let even = pango::AttrList::new();
     even.insert(pango::AttrFontFeatures::new("tnum"));

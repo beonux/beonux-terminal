@@ -37,14 +37,35 @@ pub struct Fonts {
     pub baseline: f32,
     /// One pixel of the screen.
     pub pixel: f32,
+    /// How much larger a person wants all text.
+    pub growth: f64,
+}
+
+/// How much larger than usual a person wants the text of the desktop.
+fn growth() -> f64 {
+    // So many points to an inch have the usual letters, and the setting counts in parts of 1024.
+    const USUAL: f64 = 96.0 * 1024.0;
+    let points = gtk::Settings::default().map(|settings| settings.gtk_xft_dpi());
+    // Without a desktop that says it, the setting is -1.
+    let points = points.filter(|points| *points > 0);
+    points.map_or(1.0, |points| f64::from(points) / USUAL)
+}
+
+/// The width of a digit. Pango has it among the measures of a font too, but it can be 0 there once
+/// the text size of the desktop has changed.
+fn digit_width(item: &Item) -> f64 {
+    let mut glyphs = GlyphString::new();
+    pango::shape("0", item.analysis(), &mut glyphs);
+    f64::from(glyphs.width()) / f64::from(SCALE)
 }
 
 impl Fonts {
     /// The fonts at this size, on a screen with this many pixels for each one of ours.
     #[must_use]
     pub fn new(context: &pango::Context, settings: &Settings, scale: f64) -> Self {
-        let size = settings.letters;
-        let make = |bits: usize| attributes(settings, bits & 1 != 0, bits & 2 != 0);
+        let growth = growth();
+        let size = settings.letters * growth;
+        let make = |bits: usize| attributes(&settings.font, size, bits & 1 != 0, bits & 2 != 0);
         let faces = [0, 1, 2, 3].map(|bits| {
             let attributes = make(bits);
             let item = items(context, "a", &attributes).into_iter().next();
@@ -56,14 +77,14 @@ impl Fonts {
             .1
             .as_ref()
             .map(|item| item.analysis().font().metrics(None));
-        let (width, above, below) = metrics.map_or((size * 0.6, size, size * 0.2), |metrics| {
-            let width = f64::from(metrics.approximate_digit_width()) / units;
+        let (above, below) = metrics.map_or((size, size * 0.2), |metrics| {
             (
-                width,
                 f64::from(metrics.ascent()) / units,
                 f64::from(metrics.descent()) / units,
             )
         });
+        let width = faces[0].1.as_ref().map(digit_width);
+        let width = width.filter(|width| *width > 0.0).unwrap_or(size * 0.6);
         // The golden step after the size: 13 and 21.
         let height = round(size * 21.0 / 13.0);
         Self {
@@ -74,6 +95,7 @@ impl Fonts {
             height: height as f32,
             baseline: round((height - above - below) / 2.0 + above) as f32,
             pixel: (1.0 / scale) as f32,
+            growth,
         }
     }
 
@@ -133,15 +155,15 @@ impl Fonts {
 /// Letters of these sizes in pixels are crisper with hinting, and GTK shows them whole.
 const HINTED: std::ops::RangeInclusive<f64> = 9.0..=16.0;
 
-/// Sees to it that letters of this size in pixels are shown whole. Hinting can make a letter taller
-/// than GTK believes, which then cuts off its upper row: so at 26, which is 13 on a screen of
-/// double density. The setting is that of the whole program.
+/// Sees to it that letters are shown whole that have this size in pixels at the usual text size.
+/// Hinting can make a letter taller than GTK believes, which then cuts off its upper row: so at 26,
+/// which is 13 on a screen of double density. The setting is that of the whole program.
 pub fn keep_whole(pixels: f64) {
     const MODE: &str = "gtk-font-rendering";
     let Some(settings) = gtk::Settings::default() else {
         return;
     };
-    let wanted = i32::from(HINTED.contains(&pixels));
+    let wanted = i32::from(HINTED.contains(&(pixels * growth())));
     if settings.property::<i32>("gtk-xft-hinting") == wanted {
         return;
     }
@@ -160,9 +182,9 @@ fn items(context: &pango::Context, text: &str, attributes: &pango::AttrList) -> 
     pango::itemize(context, text, 0, text.len() as i32, attributes, None)
 }
 
-fn attributes(settings: &Settings, is_bold: bool, is_slanted: bool) -> pango::AttrList {
-    let mut font = pango::FontDescription::from_string(&format!("{}, monospace", settings.font));
-    font.set_absolute_size(settings.letters * f64::from(SCALE));
+fn attributes(name: &str, size: f64, is_bold: bool, is_slanted: bool) -> pango::AttrList {
+    let mut font = pango::FontDescription::from_string(&format!("{name}, monospace"));
+    font.set_absolute_size(size * f64::from(SCALE));
     if is_bold {
         font.set_weight(pango::Weight::Bold);
     }
