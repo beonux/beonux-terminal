@@ -36,9 +36,14 @@ pub fn tells_about_itself() {
     let stage = Stage::new("about", "$ ");
     assert!(open_menu(&stage.window.window.clone().upcast()));
     stage.shoot_menus("menu");
-    let focus = gtk::prelude::GtkWindowExt::focus(&stage.window.window).unwrap();
-    let action = focus.downcast_ref::<gtk::Button>().unwrap().action_name();
-    assert_eq!(action.unwrap(), "win.new-tab", "Return must not quit");
+    // Return must not quit, so the first line has the keyboard.
+    stage.wait("the keyboard in the menu", |stage| {
+        let focus = gtk::prelude::GtkWindowExt::focus(&stage.window.window);
+        let button = focus.and_downcast::<gtk::Button>();
+        button
+            .and_then(|button| button.action_name())
+            .is_some_and(|name| name == "win.new-tab")
+    });
     for (name, title) in [
         ("guide", "Terminal User Guide"),
         ("about", "About Terminal"),
