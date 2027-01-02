@@ -84,7 +84,7 @@ fn buttons() -> impl Iterator<Item = gtk::Button> {
 }
 
 /// Presses the button of the question with this class.
-fn answer(class: &str) {
+pub fn answer(class: &str) {
     let button = buttons().find(|button| button.has_css_class(class));
     button.expect("a button of this class").emit_clicked();
 }

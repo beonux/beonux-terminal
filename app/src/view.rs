@@ -38,7 +38,7 @@ use gtk::subclass::prelude::*;
 use crate::budget::{Budget, Watcher};
 use crate::program::starter;
 use crate::session::Session;
-use crate::start::Start;
+use crate::start::{reason, Start};
 use crate::theme::Palette;
 use glyphs::Fonts;
 use state::State;
@@ -85,19 +85,31 @@ impl View {
         view.set_hexpand(true);
         view.set_vexpand(true);
         view.set_overflow(gtk::Overflow::Hidden);
-        if start.is_shell {
-            let folder = start.command.get_current_dir().map(Into::into);
-            view.imp().first_folder.replace(folder);
-        }
-        view.imp().starts.replace(names::of_program(
-            &start.command.get_program().to_string_lossy(),
-        ));
-        view.imp().is_shell.set(start.is_shell);
+        view.note_start(&start);
         let state = State::new(start, palette, settings);
         *view.imp().state.borrow_mut() = Some(state);
         hand::connect(&view);
         typing::connect(&view);
         view
+    }
+
+    /// Keeps what is asked about the program after its start.
+    fn note_start(&self, start: &Start) {
+        let imp = self.imp();
+        if start.is_shell {
+            imp.first_folder.replace(start.folder());
+        }
+        let program = start.command.get_program().to_string_lossy();
+        imp.starts.replace(names::of_program(&program));
+        imp.is_shell.set(start.is_shell);
+    }
+
+    /// Starts this where the first program could not.
+    pub(crate) fn start_instead(&self, start: Start) {
+        self.note_start(&start);
+        let size = self.with(|state| state.size);
+        size.inspect(|&size| self.start(&start, size));
+        self.tell_later(Notice::Title);
     }
 
     /// Calls this with everything that the window should know.
@@ -189,7 +201,11 @@ impl View {
                 self.with(|state| state.session = Some(session));
                 self.join_round();
             }
-            Err(error) => self.tell_later(Notice::Failed(error.to_string())),
+            Err(error) => {
+                // A shell in its place starts there too.
+                self.imp().first_folder.replace(start.folder());
+                self.tell_later(Notice::Failed(reason(&error)));
+            }
         }
     }
 

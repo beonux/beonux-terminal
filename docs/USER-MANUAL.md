@@ -133,8 +133,8 @@ A screen reader such as Orca gets the text that a shell shows, and the place of 
 
 | What you see | What it means |
 | :--- | :--- |
-| This program cannot start | The program behind `-e` is not there, or may not run. Its name stands behind the colon |
-| This program cannot start: Too many open files | The system gives the terminal no more files. Close a tab or a window, and try again. What is open goes on |
+| This program cannot start | The program behind `-e`, or your shell, is not there or may not run. **Open a shell** gives you one in its place |
+| Too many files are open | The system gives the terminal no more files. Close a tab or a window, and try again. What is open goes on |
 | A command makes no block | Its shell does not mark commands: see above |
 | A very long output is no block | Its first lines have left the history, and a part is never copied as the whole. Set `lines` higher |
 | A setting changes nothing | The line makes no sense to the program. The journal names it: `journalctl --user -b \| grep beonux-terminal` |

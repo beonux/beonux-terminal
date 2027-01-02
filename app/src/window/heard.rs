@@ -4,6 +4,7 @@
 use std::rc::Rc;
 use std::time::Duration;
 
+use beonux_look::button::Weight;
 use beonux_terminal::terminal::{Note, Status};
 use gtk::glib;
 use gtk::prelude::*;
@@ -136,21 +137,27 @@ impl Window {
         }
     }
 
-    /// Tells once that a program cannot start. Where files have run out, a window for each of many
+    /// Tells once that a program cannot start, and offers a shell in its place. Where files have run out, a window for each of many
     /// would take the last ones, and GTK ends the process then.
     fn say_failure(self: &Rc<Self>, view: &View, error: &str) {
         if self.program.tells(error) {
             return self.close(view);
         }
         let question = Question {
-            text: &say(&format!("This program cannot start: {error}")),
-            detail: "",
-            danger: None,
+            text: &say("This program cannot start."),
+            detail: &say(error),
+            other: Some((&say("Open a shell"), Weight::Plain)),
             main: &say("Close"),
         };
         let (weak, view) = (Rc::downgrade(self), view.clone());
-        let told = question.ask(&self.window, move |_| {
-            weak.upgrade().inspect(|window| window.close(&view));
+        let told = question.ask(&self.window, move |wants_shell| {
+            let Some(window) = weak.upgrade() else { return };
+            if wants_shell {
+                view.start_instead(window.program.other_shell(&view));
+                view.focus_soon();
+            } else {
+                window.close(&view);
+            }
         });
         self.program.note_failure(error, &told);
     }

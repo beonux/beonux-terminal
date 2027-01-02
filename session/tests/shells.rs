@@ -6,7 +6,9 @@
 mod support;
 
 use beonux_terminal_session::{shell, Line, Size};
-use std::io::{Read, Write};
+use std::fs::Permissions;
+use std::io::{ErrorKind, Read, Write};
+use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::process::Command;
 use std::time::{Duration, Instant};
@@ -135,7 +137,14 @@ fn the_line_ends_when_the_program_ends() {
 
 #[test]
 fn a_program_that_is_not_there_is_an_error() {
-    assert!(Line::start(STARTER.as_ref(), &Command::new("/nowhere/shell"), SIZE).is_err());
+    let start = |program: &str| {
+        let started = Line::start(STARTER.as_ref(), &Command::new(program), SIZE);
+        started.map(drop).unwrap_err().kind()
+    };
+    assert_eq!(start("/nowhere/shell"), ErrorKind::NotFound);
+    assert_eq!(start("no-program-has-this-name"), ErrorKind::NotFound);
+    assert_eq!(start("/"), ErrorKind::NotFound, "a folder is no program");
+    assert_eq!(start("/etc/passwd"), ErrorKind::PermissionDenied);
 }
 
 #[test]
@@ -216,11 +225,13 @@ fn without_the_starter_there_is_an_error() {
 
 #[test]
 fn the_starter_says_that_a_program_does_not_run() {
-    // A folder is no program, but only the attempt shows that this file is none either.
+    // This file may run, but only the attempt shows that what it needs is not there.
     let home = std::env::temp_dir().join(format!("beonux-damaged-{}", std::process::id()));
     std::fs::create_dir_all(&home).unwrap();
-    std::fs::write(home.join("damaged"), "").unwrap();
-    let mut session = Session::connect(Command::new(home.join("damaged")), home);
+    let file = home.join("damaged");
+    std::fs::write(&file, "#!/nowhere/program\n").unwrap();
+    std::fs::set_permissions(&file, Permissions::from_mode(0o700)).unwrap();
+    let mut session = Session::connect(Command::new(file), home);
     // `env` says it in the place of the starter when these tests run in the background.
     let says_it =
         |text: &str| text.starts_with("beonux-terminal-start: ") || text.starts_with("env: ");

@@ -23,6 +23,7 @@ use crate::portal;
 use crate::start::Start;
 use crate::texts::say;
 use crate::theme::{self, Palette};
+use crate::view::View;
 use crate::window::{Window, STYLE};
 
 /// Every shortcut: what it does, its keys, and how the menu shows them.
@@ -191,6 +192,18 @@ impl Program {
             &self.files,
             own.as_deref(),
         );
+        prepare(&mut command, folder);
+        Start::shell(command)
+    }
+
+    /// A shell in the place of a program that could not start. Where that was the shell of the
+    /// person, it is the one that every system has.
+    pub(crate) fn other_shell(&self, view: &View) -> Start {
+        let folder = view.first_folder();
+        if !view.is_shell() {
+            return self.shell(folder);
+        }
+        let mut command = shell::command(&shell::usual(None), &self.files, None);
         prepare(&mut command, folder);
         Start::shell(command)
     }

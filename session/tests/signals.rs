@@ -6,7 +6,9 @@
 #![warn(missing_docs)]
 
 use beonux_terminal_session::{Line, Size};
+use std::fs::Permissions;
 use std::io::{Read, Write};
+use std::os::unix::fs::PermissionsExt;
 use std::os::unix::process::ExitStatusExt;
 use std::process::{Command, ExitStatus};
 use std::time::{Duration, Instant};
@@ -70,7 +72,9 @@ fn the_starter_says_what_is_wrong_also_to_a_script() {
 #[test]
 fn a_damaged_program_is_told_also_where_nothing_puts_the_signals_back() {
     let damaged = std::env::temp_dir().join(format!("beonux-no-program-{}", std::process::id()));
-    std::fs::write(&damaged, "").unwrap();
+    // It may run, but what it needs is not there.
+    std::fs::write(&damaged, "#!/nowhere/program\n").unwrap();
+    std::fs::set_permissions(&damaged, Permissions::from_mode(0o700)).unwrap();
     let mut command = Command::new(&damaged);
     command.env("PATH", "/nowhere").env(STARTER.0, STARTER.1);
     let (mut line, mut child) = Line::start(SCRIPT.as_ref(), &command, Size::default()).unwrap();

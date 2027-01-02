@@ -2,12 +2,12 @@
 //! The line between the terminal and the program.
 
 use std::ffi::{OsStr, OsString};
-use std::fs::{File, OpenOptions};
+use std::fs::{File, Metadata, OpenOptions};
 use std::io::{self, Error, ErrorKind, Result};
 use std::os::fd::OwnedFd;
 use std::os::unix::ffi::OsStrExt;
-use std::os::unix::fs::OpenOptionsExt;
-use std::path::Path;
+use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command};
 
 use crate::files::{usual_limit, VARIABLE};
@@ -136,10 +136,12 @@ fn through(starter: &Path, command: &Command) -> Command {
     started
 }
 
-/// An error if there is no such program, so that the window can say it.
-fn find(command: &Command) -> Result<()> {
+/// Where the program of this order could be.
+fn places(command: &Command) -> Vec<PathBuf> {
     let program = Path::new(command.get_program());
-    let is_named = program.components().count() == 1;
+    if program.components().count() != 1 {
+        return vec![program.to_owned()];
+    }
     let set = command
         .get_envs()
         .find(|(name, _)| *name == "PATH")
@@ -148,14 +150,25 @@ fn find(command: &Command) -> Result<()> {
         Some(path) => path.unwrap_or_default().to_owned(),
         None => std::env::var_os("PATH").unwrap_or_default(),
     };
-    let is_there = if is_named {
-        std::env::split_paths(&folders).any(|folder| folder.join(program).is_file())
-    } else {
-        program.is_file()
-    };
-    is_there
+    let folders = std::env::split_paths(&folders);
+    folders.map(|folder| folder.join(program)).collect()
+}
+
+/// An error if there is no such program, or if it may not run, so that the window can say it.
+fn find(command: &Command) -> Result<()> {
+    let places = places(command).into_iter();
+    let files: Vec<_> = places
+        .filter_map(|place| place.metadata().ok().filter(Metadata::is_file))
+        .collect();
+    if files.is_empty() {
+        return Err(ErrorKind::NotFound.into());
+    }
+    let may_run = |file: &Metadata| file.permissions().mode() & 0o111 != 0;
+    files
+        .iter()
+        .any(may_run)
         .then_some(())
-        .ok_or_else(|| Error::from(ErrorKind::NotFound))
+        .ok_or_else(|| ErrorKind::PermissionDenied.into())
 }
 
 impl io::Read for Line {

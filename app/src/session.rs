@@ -26,6 +26,11 @@ const STACK: usize = 128 * 1024;
 /// A program that lets the reader wait for so long is not in a hurry.
 const PAUSE: Duration = Duration::from_millis(1);
 
+/// How long the reader collects small pieces for a tab that nobody sees. Programs that show that
+/// they work draw about twelve times a second, so this makes one piece of three. A program that
+/// writes more than the kernel holds meanwhile would have to wait, so for it the usual time counts.
+const BEHIND: Duration = Duration::from_millis(233);
+
 /// The kernel gives a little more than this at once while a program writes without end.
 const FULL: usize = 4000;
 
@@ -186,9 +191,13 @@ impl Session {
         self.shared.is_told.load(Ordering::Acquire)
     }
 
-    /// Says whether the window shows something else in its place. `tell` hears it.
+    /// Says whether the window shows something else in its place. `tell` hears it. Who comes to
+    /// the front sees at once what was written.
     pub fn set_behind(&self, is_behind: bool) {
         self.shared.is_behind.store(is_behind, Ordering::Release);
+        if !is_behind {
+            self.reader.unpark();
+        }
     }
 
     /// Lets the reader collect as long as this person can wait.
@@ -250,12 +259,21 @@ impl Drop for Session {
 struct Pace {
     /// How many small pieces came without a larger one between them.
     small: u32,
+    /// Whether a full piece came since the last rest.
+    is_hurried: bool,
 }
 
 impl Pace {
-    /// The rest after a piece of this length that came after this time. `collecting` is how long
-    /// the one who looks can wait.
-    fn rest(&mut self, length: usize, waited: Duration, collecting: Duration) -> Duration {
+    /// The rest after a piece of this length that came after this time. `usual` is how long
+    /// the one who looks can wait, and `calm` the same where the program writes little.
+    fn rest(
+        &mut self,
+        length: usize,
+        waited: Duration,
+        usual: Duration,
+        calm: Duration,
+    ) -> Duration {
+        self.is_hurried |= length >= FULL;
         self.small = if length < SMALL {
             self.small.saturating_add(1)
         } else {
@@ -263,7 +281,11 @@ impl Pace {
         };
         // A full piece has more behind it, even if the program was held up before it.
         if waited > PAUSE && length < FULL {
-            collecting
+            if std::mem::take(&mut self.is_hurried) {
+                usual
+            } else {
+                calm
+            }
         } else if self.small >= MANY {
             // The kernel holds what comes meanwhile.
             PAUSE
@@ -295,21 +317,27 @@ fn read(mut line: Line, shared: &Shared, answers: &Sender<Sent>, tell: impl Fn(b
     let mut asked = Instant::now();
     let mut pace = Pace::default();
     while let Ok(length @ 1..) = line.read(&mut bytes) {
+        let is_behind = shared.is_behind.load(Ordering::Acquire);
         let waited = asked.elapsed();
         if shared.is_closed.load(Ordering::Acquire) {
             break;
         }
         let answer = take(shared, &bytes[..length]);
-        let collecting = Duration::from_millis(shared.collecting.load(Ordering::Relaxed));
-        let rest = pace.rest(length, waited, collecting);
+        let usual = Duration::from_millis(shared.collecting.load(Ordering::Relaxed));
+        let calm = if is_behind { BEHIND } else { usual };
+        let rest = pace.rest(length, waited, usual, calm);
         // A program that asks something waits for more answers, so it is not held up.
         let is_asking = !answer.is_empty();
         if is_asking {
             shared.send_answer(answer, answers);
         }
-        if !shared.is_told.swap(true, Ordering::AcqRel) {
-            tell(shared.is_behind.load(Ordering::Acquire));
-        } else if !rest.is_zero() && !is_asking {
+        let is_news = !shared.is_told.swap(true, Ordering::AcqRel);
+        if is_news {
+            tell(is_behind);
+        }
+        // The first piece for an open window is drawn soon, and the next one may belong to it.
+        let can_rest = is_behind || !is_news;
+        if can_rest && !rest.is_zero() && !is_asking {
             // A key ends it early, so that its answer does not wait.
             std::thread::park_timeout(rest);
         }
@@ -326,14 +354,17 @@ mod tests {
     #[test]
     fn a_program_that_pauses_is_collected() {
         let mut pace = Pace::default();
-        assert_eq!(pace.rest(90, 2 * PAUSE, WAIT), WAIT);
-        assert_eq!(pace.rest(FULL, 2 * PAUSE, WAIT), Duration::ZERO);
+        let mut rest = |length| pace.rest(length, 2 * PAUSE, WAIT, BEHIND);
+        assert_eq!(rest(90), BEHIND);
+        assert_eq!(rest(FULL), Duration::ZERO);
+        assert_eq!(rest(90), WAIT, "it had to wait for the reader");
+        assert_eq!(rest(90), BEHIND);
     }
 
     #[test]
     fn only_many_small_pieces_hold_up_a_program_without_a_pause() {
         let mut pace = Pace::default();
-        let mut rest = |length| pace.rest(length, Duration::ZERO, WAIT);
+        let mut rest = |length| pace.rest(length, Duration::ZERO, WAIT, WAIT);
         for _ in 1..MANY {
             assert_eq!(rest(90), Duration::ZERO);
         }

@@ -3,11 +3,14 @@
 
 use gtk::prelude::*;
 
+use std::process::Command;
+
+use beonux_terminal_app::start::Start;
 use beonux_terminal_app::texts::say;
 
 use crate::acts::act;
 use crate::pointer::Pointer;
-use crate::questions::{escape, question};
+use crate::questions::{answer, escape, question};
 use crate::stage::{save, Stage};
 
 /// The window that stands beside the terminal with this title.
@@ -49,6 +52,37 @@ pub fn tells_about_itself() {
         window.close();
         stage.wait("its end", |_| beside(title).is_none());
     }
+}
+
+/// A program that cannot start says why, and a press gives a shell in its place.
+pub fn gives_a_shell_in_its_place() {
+    let stage = Stage::new("instead", "$ ");
+    let folder = stage.home.clone();
+    let start = |mut command: Command, is_shell: bool| {
+        command.current_dir(&folder);
+        let start = if is_shell {
+            Start::shell
+        } else {
+            Start::program
+        };
+        stage.window.open(start(command));
+        stage.wait("a question", |_| question().is_some());
+    };
+    start(Command::new("/nowhere/program"), false);
+    stage.settle();
+    save(&question().unwrap(), "cannot-start");
+    answer("plain");
+    stage.wait("a shell", |stage| stage.view().is_ready());
+    assert_eq!(stage.view().told_folder(), Some(folder.clone()));
+    assert!(question().is_none());
+    // The shell of the person may be the one that is broken.
+    start(Command::new("/etc/passwd"), true);
+    answer("plain");
+    stage.wait("the plain shell", |stage| stage.view().is_ready());
+    assert_eq!(stage.window.count(), 3);
+    start(Command::new("/nowhere/program"), false);
+    escape();
+    stage.wait("the other tabs", |stage| stage.window.count() == 3);
 }
 
 /// The way out asks where a command still runs, and closes the window where none does.

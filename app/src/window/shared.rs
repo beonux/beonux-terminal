@@ -3,6 +3,7 @@
 
 use std::rc::Rc;
 
+use beonux_look::button::Weight;
 use gtk::prelude::*;
 use gtk::Orientation;
 
@@ -157,7 +158,7 @@ impl Window {
         let question = Question {
             text: &say("A command is still running."),
             detail: &say("It stops if you close it."),
-            danger: Some(&say("Close")),
+            other: Some((&say("Close"), Weight::Danger)),
             main: &say("Keep it open"),
         };
         let weak = Rc::downgrade(self);

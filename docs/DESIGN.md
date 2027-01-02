@@ -115,7 +115,7 @@ A tab behind another one is not drawn at all. The window still listens for a tit
 
 All these numbers are from the Fibonacci series, so each step is close to a power of the golden ratio.
 
-A reader wakes up for each piece that a program writes. When the program pauses between them and the window has not drawn the last one yet, the reader collects for 13 milliseconds, or for 55 while another window is in use. A program that writes without a pause is read at full speed, unless it writes very small pieces: after four of less than 256 bytes the reader rests for a millisecond, and the kernel holds what comes meanwhile.
+A reader wakes up for each piece that a program writes. When the program pauses between them and the window has not drawn the last one yet, the reader collects for 13 milliseconds, or for 55 while another window is in use. For a tab that nobody sees it collects for 233, as long as the program writes less than the kernel holds meanwhile. It stops at once when the tab comes to the front. A program that writes without a pause is read at full speed, unless it writes very small pieces: after four of less than 256 bytes the reader rests for a millisecond, and the kernel holds what comes meanwhile.
 
 What programs tell the window, such as a title, a sign or how far they have come, is shown in one picture of the list, a tenth of a second after the first of it. A program that tells a thousand titles a second therefore costs ten pictures.
 

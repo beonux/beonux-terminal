@@ -18,14 +18,14 @@ pub struct Question<'a> {
     pub text: &'a str,
     /// What that means, or nothing.
     pub detail: &'a str,
-    /// The button that takes something away. Return never presses it.
-    pub danger: Option<&'a str>,
+    /// The other button and what it is like. Return never presses it.
+    pub other: Option<(&'a str, Weight)>,
     /// The main button. Escape does the same.
     pub main: &'a str,
 }
 
 impl Question<'_> {
-    /// Shows the question above a window, and tells once whether the person took the dangerous
+    /// Shows the question above a window, and tells once whether the person took the other
     /// button. Closing it in any other way means no. Returns the window of the question.
     pub fn ask(
         &self,
@@ -65,18 +65,18 @@ impl Question<'_> {
         window
     }
 
-    /// What takes away, then a space, then the main one.
+    /// The other one, then a space, then the main one.
     fn buttons(&self, main: &gtk::Button, is_taken: &Rc<Cell<bool>>) -> gtk::Box {
         let row = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         row.add_css_class("buttons");
-        if let Some(danger) = self.danger {
-            let danger = whole(words(danger, Weight::Danger));
+        if let Some((text, weight)) = self.other {
+            let other = whole(words(text, weight));
             let is_taken = Rc::clone(is_taken);
-            danger.connect_clicked(move |button| {
+            other.connect_clicked(move |button| {
                 is_taken.set(true);
                 end(button);
             });
-            row.append(&danger);
+            row.append(&other);
         }
         main.set_hexpand(true);
         main.set_halign(gtk::Align::End);

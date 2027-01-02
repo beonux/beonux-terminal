@@ -90,8 +90,13 @@ impl View {
         self.with(|state| state.session.is_some()) == Some(true)
     }
 
+    /// Whether it was started as a shell of the person.
+    pub(crate) fn is_shell(&self) -> bool {
+        self.imp().is_shell.get()
+    }
+
     /// The folder that a shell starts in. Some shells never tell where they are.
-    fn first_folder(&self) -> Option<PathBuf> {
+    pub(crate) fn first_folder(&self) -> Option<PathBuf> {
         self.imp().first_folder.borrow().clone()
     }
 

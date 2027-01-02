@@ -109,8 +109,8 @@ Le programme n’écrit jamais dans ce fichier. Une taille choisie avec une touc
 
 | Ce que vous voyez | Ce que cela veut dire |
 | :--- | :--- |
-| Ce programme ne peut pas démarrer | Le programme demandé n’existe pas ou ne peut pas être lancé. Son nom suit les deux-points |
-| Ce programme ne peut pas démarrer : Too many open files | Le système ne donne plus de fichiers au terminal. Fermez un onglet, puis réessayez |
+| Ce programme ne peut pas démarrer | Le programme après `-e`, ou votre shell, n’existe pas ou n’a pas le droit de s’exécuter. **Ouvrir un shell** en lance un à sa place |
+| Trop de fichiers sont ouverts | Le système ne donne plus de fichiers au terminal. Fermez un onglet ou une fenêtre, puis réessayez. Ce qui est ouvert continue |
 | Une commande ne fait pas de bloc | Son shell ne marque pas les commandes |
 | Un réglage ne change rien | La ligne n’a pas de sens pour le programme. Le journal la nomme : `journalctl --user -b \| grep beonux-terminal` |
 | Pas d’image | Le programme demande un genre d’image que ce terminal ne connaît pas |

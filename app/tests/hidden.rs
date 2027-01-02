@@ -28,7 +28,7 @@ mod shared;
 #[path = "support/stage.rs"]
 mod stage;
 
-const TRIES: [(&str, fn()); 55] = [
+const TRIES: [(&str, fn()); 56] = [
     (
         "a screen reader gets the text",
         lists::is_read_by_a_screen_reader,
@@ -179,6 +179,7 @@ const TRIES: [(&str, fn()); 55] = [
     ("a window comes back", shared::brings_a_window_back),
     ("the app tells about itself", about::tells_about_itself),
     ("two presses rename", about::renames_with_two_presses),
+    ("a shell takes the place", about::gives_a_shell_in_its_place),
     ("the way out asks", about::leaves_only_when_nothing_is_lost),
 ];
 
