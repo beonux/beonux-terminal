@@ -47,6 +47,7 @@ All notable changes to this project will be documented in this file.
 - Show pictures that programs send, in the way of Kitty or as Sixel, also in tmux. No program can make the terminal open a file for it.
 - Tell programs the size of the letters without the empty sides of the window, so that pictures have the right size.
 - Use the darker accent of Beonux in light, and the lighter quiet text in dark.
+- Digits have one width, so a number that changes moves nothing beside it. A test holds every size of letters to the golden steps of Beonux.
 - Show no setting before a command, such as `TOKEN=…`, in a notice, the list or a title. It may be a password.
 - Show the name of a folder without signs that turn the text around.
 - Go on working while the folder of another computer does not answer.

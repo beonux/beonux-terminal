@@ -53,7 +53,9 @@ fn everything(window: &gtk::Window) -> Option<gsk::RenderNode> {
     let snapshot = gtk::Snapshot::new();
     let point = graphene::Rect::new(0.0, 0.0, 1.0, 1.0);
     let letters = window.create_pango_layout(Some("Terminal"));
-    letters.set_font_description(Some(&pango::FontDescription::from_string("Sans 12")));
+    let mut font = pango::FontDescription::from_string("Beonux Sans");
+    font.set_absolute_size(13.0 * f64::from(pango::SCALE));
+    letters.set_font_description(Some(&font));
     // What lies below all has nothing to shine through, and is a program of its own.
     draw_ground(&snapshot, &point, gdk::RGBA::WHITE);
     draw_each(&snapshot, &point, &letters);

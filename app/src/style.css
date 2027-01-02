@@ -13,6 +13,8 @@ window.beonux.light { --bx-ground: #FFFFFF; --bx-needs: #5F3800; }
 .list .group { margin: 13px 21px 3px 21px; color: var(--bx-quiet); font-size: 13px; }
 .list .group.needed { color: var(--bx-needs); font-weight: 600; }
 .list .group .count { margin-left: 8px; }
+/* Digits of one width: a number that changes moves nothing beside it. */
+.list .count, .find { font-feature-settings: "tnum"; }
 /* 34 are seen of a line, and a finger has 44. */
 .tab { margin: 0 3px; }
 .tab > button { border: 5px solid transparent; border-radius: 18px; box-shadow: none; background: none; color: var(--bx-text); font-size: 13px; font-weight: 400; }
