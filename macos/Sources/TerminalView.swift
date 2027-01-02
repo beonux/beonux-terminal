@@ -244,20 +244,57 @@ struct TerminalView: View {
     }
 
     private var terminalGrid: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 0) {
-                ForEach(model.visibleLines) { line in
-                    Text(line.text.isEmpty ? " " : line.text)
-                        .font(.system(size: 13, design: .monospaced))
-                        .foregroundStyle(theme.text)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .textSelection(.enabled)
+        GeometryReader { geometry in
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        ForEach(model.visibleLines) { line in
+                            let isHit = !model.searchQuery.isEmpty
+                                && line.text.localizedCaseInsensitiveContains(model.searchQuery)
+                            let isCursorLine = model.cursor.isShown && line.number == model.cursor.line
+                            HStack(spacing: 0) {
+                                Text(line.text.isEmpty ? " " : line.text)
+                                    .font(.system(size: 13, design: .monospaced))
+                                    .foregroundStyle(theme.text)
+                                if isCursorLine {
+                                    Rectangle()
+                                        .fill(theme.accent)
+                                        .frame(width: 7, height: 15)
+                                        .padding(.leading, 1)
+                                }
+                                Spacer(minLength: 0)
+                            }
+                            .background(isHit ? theme.accent.opacity(0.22) : Color.clear)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .textSelection(.enabled)
+                            .id(line.number)
+                        }
+                    }
+                    .padding(.horizontal, TerminalGolden.outerPad)
+                    .padding(.bottom, TerminalGolden.outerPad)
+                }
+                .onChange(of: model.visibleLines.last?.number) { _, lastLine in
+                    if let lastLine {
+                        proxy.scrollTo(lastLine, anchor: .bottom)
+                    }
                 }
             }
-            .padding(.horizontal, TerminalGolden.outerPad)
-            .padding(.bottom, TerminalGolden.outerPad)
+            .onAppear {
+                resizeGridForCanvas(geometry.size)
+            }
+            .onChange(of: geometry.size) { _, nextSize in
+                resizeGridForCanvas(nextSize)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func resizeGridForCanvas(_ size: CGSize) {
+        let usableWidth = max(160, size.width - TerminalGolden.outerPad * 2)
+        let usableHeight = max(72, size.height - TerminalGolden.outerPad)
+        let nextCols = UInt16(max(20, Int(usableWidth / 7.8)))
+        let nextRows = UInt16(max(4, Int(usableHeight / 17.5)))
+        model.resizeGrid(rows: nextRows, columns: nextCols)
     }
 
     private var blocksSidebar: some View {
@@ -290,6 +327,16 @@ struct TerminalView: View {
                                             .font(.system(size: 11, weight: .semibold))
                                             .foregroundStyle(code == 0 ? theme.accent : theme.danger)
                                     }
+                                    Button(action: {
+                                        NSPasteboard.general.clearContents()
+                                        NSPasteboard.general.setString(block.command, forType: .string)
+                                    }) {
+                                        Image(systemName: "doc.on.doc")
+                                            .font(.system(size: 10))
+                                            .foregroundStyle(theme.quiet)
+                                    }
+                                    .buttonStyle(.plain)
+                                    .accessibilityLabel("Copy command")
                                 }
                                 Text("\(block.durationMs) ms")
                                     .font(.system(size: 11))
