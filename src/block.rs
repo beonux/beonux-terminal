@@ -104,4 +104,22 @@ impl Blocks {
     pub fn last(&self) -> Option<&Block> {
         self.blocks.back()
     }
+
+    /// How many blocks are kept.
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.blocks.len()
+    }
+
+    /// Whether no block has been recorded yet.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.blocks.is_empty()
+    }
+
+    /// The block at `index` in chronological order.
+    #[must_use]
+    pub fn at(&self, index: usize) -> Option<&Block> {
+        self.blocks.get(index)
+    }
 }

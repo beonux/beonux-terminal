@@ -11,10 +11,13 @@ _Static_assert(sizeof(BeonuxTheme) == 57, "theme");
 _Static_assert(sizeof(BeonuxLines) == 24, "lines");
 _Static_assert(sizeof(BeonuxCursor) == 16, "cursor");
 _Static_assert(sizeof(BeonuxRun) == 24, "run");
+_Static_assert(sizeof(BeonuxBlock) == 24, "block");
 _Static_assert(offsetof(BeonuxCursor, shape) == 12, "shape");
 _Static_assert(offsetof(BeonuxRun, link) == 8, "link");
 _Static_assert(offsetof(BeonuxRun, text) == 12, "text");
 _Static_assert(offsetof(BeonuxRun, has_ground) == 21, "ground");
+_Static_assert(offsetof(BeonuxBlock, exit) == 8, "block exit");
+_Static_assert(offsetof(BeonuxBlock, duration_ms) == 16, "block duration");
 _Static_assert(BEONUX_KEY_F1 == 0x11000E, "keys");
 
 static void write_text(BeonuxTerminal *terminal, const char *text) {
@@ -48,6 +51,18 @@ int main(void) {
   assert(memcmp(bytes, "\033[A", 3) == 0);
   assert(beonux_terminal_cursor(terminal).column == 14);
   assert(beonux_terminal_lines(terminal).end == 5);
+
+  write_text(terminal,
+             "\033]7;file://host/tmp/work\007\033]133;A\007$ \033]133;B\007ls\r\n"
+             "\033]133;C\007out\r\n\033]133;D;0\007");
+  assert(beonux_terminal_block_count(terminal) == 1);
+  BeonuxBlock block = beonux_terminal_block_at(terminal, 0);
+  assert(block.number == 1 && block.stage == 2 && block.has_exit && block.exit == 0);
+  assert(beonux_terminal_block_command(terminal, 0, bytes, sizeof bytes) == 2);
+  assert(memcmp(bytes, "ls", 2) == 0);
+  assert(beonux_terminal_block_folder(terminal, 0, bytes, sizeof bytes) == 9);
+  assert(memcmp(bytes, "/tmp/work", 9) == 0);
+
   beonux_terminal_free(terminal);
   puts("The program in C works.");
   return 0;

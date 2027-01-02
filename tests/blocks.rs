@@ -39,8 +39,12 @@ fn command(typed: &str, output: &str, exit: u8) -> String {
 
 #[test]
 fn a_command_and_its_output_are_one_block() {
+    assert!(after(2, 5, "").blocks().is_empty());
     let text = command("ls", "a\r\nb\r\n", 0) + &command("false", "", 1);
     let terminal = after(9, 20, &text);
+    assert!(!terminal.blocks().is_empty());
+    assert_eq!(terminal.blocks().len(), 2);
+    assert_eq!(terminal.blocks().at(0).unwrap().command, "ls");
     let marks = |number| terminal.screen().line(number).unwrap().marks;
     assert_eq!([marks(0).block, marks(1).block, marks(3).block], [1, 0, 2]);
     assert_eq!(

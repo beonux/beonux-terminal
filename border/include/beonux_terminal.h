@@ -93,6 +93,15 @@ enum {
   BEONUX_KEY_F1
 };
 
+/* A structured command block marked by the shell (OSC 133). */
+typedef struct {
+  uint32_t number;
+  uint8_t stage; /* 0 asking, 1 running, 2 ended */
+  bool has_exit;
+  int32_t exit;
+  uint64_t duration_ms;
+} BeonuxBlock;
+
 /* There is no such line. */
 #define BEONUX_NO_LINE SIZE_MAX
 
@@ -117,6 +126,12 @@ size_t beonux_terminal_key(const BeonuxTerminal *terminal, uint32_t key, uint8_t
                            size_t room);
 size_t beonux_terminal_paste(const BeonuxTerminal *terminal, const uint8_t *text, size_t length,
                              uint8_t *to, size_t room);
+size_t beonux_terminal_block_count(const BeonuxTerminal *terminal);
+BeonuxBlock beonux_terminal_block_at(const BeonuxTerminal *terminal, size_t index);
+size_t beonux_terminal_block_command(const BeonuxTerminal *terminal, size_t index, uint8_t *to,
+                                     size_t room);
+size_t beonux_terminal_block_folder(const BeonuxTerminal *terminal, size_t index, uint8_t *to,
+                                    size_t room);
 
 #ifdef __cplusplus
 }

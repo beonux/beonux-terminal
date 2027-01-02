@@ -13,9 +13,14 @@
 # make work      the work and the memory with one and with eight busy windows, held to their limits
 # make fuzz      run each fuzz target for a while (nightly)
 # make lean      what is proved about the rules, checked by Lean
-# make licences  every file names its licence (reuse)
+# make macos          build the native macOS Beonux Terminal.app bundle
+# make macos-test     run the native macOS Swift test suite
+# make macos-coverage measure Swift coverage of the macOS bridge and model
+# make macos-install  copy Beonux Terminal.app into /Applications (or MACOS_APP_DIR)
+# make macos-uninstall remove Beonux Terminal.app from /Applications (or MACOS_APP_DIR)
+# make licences       every file names its licence (reuse)
 
-.PHONY: check test border app build test-package inventory install uninstall verify-install verify-prefix window fmt lint doc deny complexity dependencies names tables pages coverage bench work fuzz lean licences clean
+.PHONY: check test border app build test-package inventory install uninstall verify-install verify-prefix window macos macos-test macos-coverage macos-install macos-uninstall fmt lint doc deny complexity dependencies names tables pages coverage bench work fuzz lean licences clean
 
 # The engine and the shells build without GTK. `make window` is for the window.
 CORE := -p beonux-terminal -p beonux-terminal-border -p beonux-terminal-session
@@ -102,6 +107,25 @@ window:
 	@RUSTDOCFLAGS='-D warnings' cargo doc -p beonux-terminal-app --no-deps --locked
 	@cargo build --locked -p beonux-terminal-session
 	@scripts/hidden_screen.sh cargo test --locked -p beonux-terminal-app
+
+MACOS_APP_DIR ?= /Applications
+
+macos:
+	@scripts/build_macos.sh app
+
+macos-test:
+	@scripts/build_macos.sh test
+
+macos-coverage:
+	@python3 -I scripts/coverage_swift.py
+
+macos-install: macos
+	@mkdir -p "$(MACOS_APP_DIR)"
+	@rm -rf "$(MACOS_APP_DIR)/Beonux Terminal.app"
+	@cp -R "dist/Beonux Terminal.app" "$(MACOS_APP_DIR)/Beonux Terminal.app"
+
+macos-uninstall:
+	@rm -rf "$(MACOS_APP_DIR)/Beonux Terminal.app"
 
 check: fmt lint doc deny complexity dependencies inventory names tables pages
 

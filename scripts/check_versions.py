@@ -31,6 +31,7 @@ PLACES = {
     "pkg/arch/PKGBUILD": rf"^pkgver={NUMBER}$",
     "pkg/fedora/*.spec": rf"^Version:\s+{NUMBER}$",
     "pkg/debian/changelog": rf"^\S+ \({NUMBER}-",
+    "macos/Resources/Info.plist": rf"<key>CFBundleShortVersionString</key>\s*<string>{NUMBER}</string>",
 }
 
 

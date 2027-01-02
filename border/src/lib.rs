@@ -17,7 +17,7 @@ mod shown;
 use beonux_terminal::keys;
 use beonux_terminal::terminal::{Event, Terminal};
 use memory::{give, items};
-pub use shown::{Cursor, Lines, Run, Theme};
+pub use shown::{Block, Cursor, Lines, Run, Theme};
 
 /// A session: the engine, and what waits for the caller.
 #[derive(Debug)]
@@ -324,6 +324,73 @@ pub unsafe extern "C" fn beonux_terminal_paste(
     let bytes = session.map(|session| keys::pasted(&text, session.terminal.modes()));
     // SAFETY: the caller promises that so much room is there.
     unsafe { give(&bytes.unwrap_or_default(), to, room) }.0
+}
+
+/// How many structured command blocks are kept.
+///
+/// # Safety
+///
+/// `session` is null or in use by this thread alone.
+#[no_mangle]
+pub unsafe extern "C" fn beonux_terminal_block_count(session: *const Session) -> usize {
+    // SAFETY: the caller promises it.
+    unsafe { session.as_ref() }.map_or(0, |session| session.terminal.blocks().len())
+}
+
+/// Metadata for the block at `index`, or zeroed defaults when out of range.
+///
+/// # Safety
+///
+/// `session` is null or in use by this thread alone.
+#[no_mangle]
+pub unsafe extern "C" fn beonux_terminal_block_at(session: *const Session, index: usize) -> Block {
+    // SAFETY: the caller promises it.
+    unsafe { session.as_ref() }
+        .and_then(|session| session.terminal.blocks().at(index))
+        .map_or_else(Block::default, Block::of)
+}
+
+/// The command text of the block at `index`. Says how many UTF-8 bytes it has.
+///
+/// # Safety
+///
+/// `session` is null or in use by this thread alone. `to` is null or has room for `room` bytes.
+#[no_mangle]
+pub unsafe extern "C" fn beonux_terminal_block_command(
+    session: *const Session,
+    index: usize,
+    to: *mut u8,
+    room: usize,
+) -> usize {
+    // SAFETY: the caller promises it.
+    let command = unsafe { session.as_ref() }
+        .and_then(|session| session.terminal.blocks().at(index))
+        .map(|block| block.command.as_bytes())
+        .unwrap_or_default();
+    // SAFETY: the caller promises that so much room is there.
+    unsafe { give(command, to, room) }.0
+}
+
+/// The working folder of the block at `index`. Says how many UTF-8 bytes it has.
+///
+/// # Safety
+///
+/// `session` is null or in use by this thread alone. `to` is null or has room for `room` bytes.
+#[no_mangle]
+pub unsafe extern "C" fn beonux_terminal_block_folder(
+    session: *const Session,
+    index: usize,
+    to: *mut u8,
+    room: usize,
+) -> usize {
+    // SAFETY: the caller promises it.
+    let folder = unsafe { session.as_ref() }
+        .and_then(|session| session.terminal.blocks().at(index))
+        .and_then(|block| block.folder.as_deref())
+        .map(str::as_bytes)
+        .unwrap_or_default();
+    // SAFETY: the caller promises that so much room is there.
+    unsafe { give(folder, to, room) }.0
 }
 
 /// A character, or one of the keys after them.

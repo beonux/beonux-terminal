@@ -84,6 +84,36 @@ fn a_line_is_handed_over_with_its_looks() {
 }
 
 #[test]
+fn structured_blocks_cross_the_border() {
+    let own = after(
+        "\x1b]7;file://host/tmp/work\x07\x1b]133;A\x07$ \x1b]133;B\x07echo hi\x1b]133;C\x07hi\r\n\x1b]133;D;0\x07\x1b]133;A\x07",
+    );
+    assert_eq!(unsafe { beonux_terminal_block_count(own.0) }, 2);
+    let first = unsafe { beonux_terminal_block_at(own.0, 0) };
+    assert_eq!(
+        (first.number, first.stage, first.has_exit, first.exit),
+        (1, 2, true, 0)
+    );
+    let second = unsafe { beonux_terminal_block_at(own.0, 1) };
+    assert_eq!(
+        (second.number, second.stage, second.has_exit),
+        (2, 0, false)
+    );
+    assert_eq!(
+        unsafe { beonux_terminal_block_at(own.0, 99) },
+        Block::default()
+    );
+    assert_eq!(unsafe { beonux_terminal_block_count(null_mut()) }, 0);
+    let folder = |to, room| unsafe { beonux_terminal_block_folder(own.0, 0, to, room) };
+    assert_eq!(text(folder), "/tmp/work");
+    let command = |to, room| unsafe { beonux_terminal_block_command(own.0, 0, to, room) };
+    assert_eq!(text(command), "echo hi");
+    write(&own, "$ \x1b]133;B\x07ls\x1b]133;C\x07");
+    let running = unsafe { beonux_terminal_block_at(own.0, 1) };
+    assert_eq!(running.stage, 1);
+}
+
+#[test]
 fn lines_and_cursor_say_where_they_are() {
     let own = after("1\r\n2\r\n3\r\n4\r\n5\r\n6");
     let lines = unsafe { beonux_terminal_lines(own.0) };

@@ -141,3 +141,42 @@ impl Run {
         }
     }
 }
+
+/// A structured command block marked by the shell (OSC 133).
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Block {
+    /// Block sequence number, or 0 when absent.
+    pub number: u32,
+    /// 0 asking, 1 running, 2 ended.
+    pub stage: u8,
+    /// Whether an exit status was reported.
+    pub has_exit: bool,
+    /// Exit code reported by the shell, or 0 when absent.
+    pub exit: i32,
+    /// Elapsed duration in milliseconds once ended.
+    pub duration_ms: u64,
+}
+
+impl Block {
+    pub(crate) fn of(block: &beonux_terminal::block::Block) -> Self {
+        use beonux_terminal::block::Stage;
+        let (stage, has_exit, exit, duration_ms) = match block.stage {
+            Stage::Asking => (0, false, 0, 0),
+            Stage::Running(_) => (1, false, 0, 0),
+            Stage::Ended { exit, time } => (
+                2,
+                exit.is_some(),
+                exit.unwrap_or(0),
+                time.as_millis() as u64,
+            ),
+        };
+        Self {
+            number: block.number,
+            stage,
+            has_exit,
+            exit,
+            duration_ms,
+        }
+    }
+}

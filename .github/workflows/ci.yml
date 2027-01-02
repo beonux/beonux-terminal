@@ -100,6 +100,9 @@ jobs:
       # Its tests need the shells of Linux in their usual places.
       - run: cargo check --locked -p beonux-terminal-session
       - run: make border
+      - run: make macos
+      - run: make macos-test
+      - run: make macos-coverage
 
   # The numbers of a shared runner say nothing; that every benchmark runs does.
   bench:

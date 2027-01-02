@@ -1,0 +1,4 @@
+module BeonuxTerminalBorder {
+    header "beonux_terminal.h"
+    export *
+}
